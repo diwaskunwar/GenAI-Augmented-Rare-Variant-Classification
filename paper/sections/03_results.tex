@@ -105,6 +105,107 @@ previous subsection localises the error to labels, this is the expected result -
 it was a pre-registered prediction that filtering \emph{would} flip a sign, and that
 prediction is falsified.
 
+\subsection{The apparent benefit is a pooling artefact}
+\label{sec:artefact}
+
+The delta table reports a gain of $+0.0637$ AUROC for the neighbour arm in the sparsest
+tier. That number is computed by pooling every variant in the tier and asking whether
+the score ranks pathogenic above benign across the pool. It is the wrong question.
+
+The clinical task is within one gene: a laboratory has a handful of classified variants
+in a protein and wants the next one ranked correctly \emph{in that protein}. Scored that
+way, the same arm on the same data moves in the opposite direction
+(Figure~\ref{fig:artefact}a):
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+\texttt{ultra\_sparse} & baseline & augmented & change \\
+\midrule
+pooled within tier & 0.6110 & 0.6747 & $+0.0637$ \\
+mean per protein   & 0.6230 & 0.5989 & $-0.0241$ \\
+\bottomrule
+\end{tabular}
+\caption{The same augmentation arm, the same test variants, two ways of averaging.
+Pooling across genes reports a gain; the per-gene task it is meant to serve reports a
+loss.}
+\label{tab:artefact}
+\end{table}
+
+Gene by gene, 22 proteins improved, 27 worsened and 138 were unchanged. A paired
+Wilcoxon signed-rank test over per-protein AUROC gives $p = 0.55$. The pooled gain comes
+from augmentation shifting score calibration \emph{between} proteins, which tidies the
+cross-gene ranking without helping any individual gene.
+
+We report this prominently because the pooled metric is the one an augmentation study
+would naturally reach for, and here it points the wrong way.
+
+\subsection{The sparsest tier cannot support per-gene evaluation}
+
+Correcting the metric exposes a second problem, and it is not fixable by choosing a
+better statistic.
+
+Every protein in the \texttt{ultra\_sparse} test split contributes between one and three
+variants, with a median of two (Figure~\ref{fig:artefact}b). A gene with one test
+variant has no defined AUROC. A gene with two, one of each class, can only score $0$ or
+$1$. Per-gene discrimination in this tier is therefore a coin flip by construction,
+whatever the model does.
+
+The scarcity that motivates augmentation destroys the ability to measure whether
+augmentation worked. Both facts have the same cause, and any study making per-gene
+claims about the sparsest genes runs into it.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{fig7_pooled_vs_protein}
+\caption{(a) The same arm evaluated two ways: pooling within the tier reports
+$+0.0637$ AUROC, the per-gene average reports $-0.0241$. (b) Why the per-gene number is
+itself unreliable here: every protein in this tier offers one to three test variants,
+so per-protein AUROC can take only a few values.}
+\label{fig:artefact}
+\end{figure}
+
+\subsection{What survives significance testing}
+\label{sec:significance}
+
+Every arm was retrained across five seeds, with confidence intervals from bootstrap
+resampling \emph{of proteins} rather than variants, and with paired Wilcoxon tests over
+per-protein AUROC. Resampling variants would give intervals that are far too narrow,
+since variants within a protein share a sequence and a label distribution.
+
+Of the twelve arm-by-tier comparisons, two reach $p < 0.05$, and both are in
+\texttt{sparse} rather than \texttt{ultra\_sparse}:
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llrrr}
+\toprule
+arm & tier & per-gene change & proteins & $p$ \\
+\midrule
+threshold, unfiltered & \texttt{sparse} & $+0.0893$ & 50 & 0.010 \\
+threshold, filtered   & \texttt{sparse} & $+0.0661$ & 45 & 0.037 \\
+neighbour, unfiltered & \texttt{ultra\_sparse} & $-0.0241$ & 49 & 0.55 \\
+neighbour, filtered   & \texttt{ultra\_sparse} & $-0.0401$ & 35 & 0.27 \\
+\bottomrule
+\end{tabular}
+\caption{Paired per-protein tests. The only effects distinguishable from noise are in
+\texttt{sparse}, and they belong to the \texttt{threshold} policy, not the
+\texttt{neighbour} policy that the pooled table appeared to favour.}
+\label{tab:significance}
+\end{table}
+
+This inverts the reading the pooled table invited. The arm with the largest pooled gain
+(neighbour in \texttt{ultra\_sparse}) is indistinguishable from noise and negative per
+gene. The effects that do survive belong to the other policy, in the adjacent tier, and
+are positive.
+
+The direction of the C2 result is untouched by this: the two policies still differ from
+each other, sharply, and still on labels alone. What changes is which policy looks
+better, and the answer now depends on the tier and on measuring it correctly.
+
 \subsection{Do the conclusions survive the disputed labels?}
 \label{sec:results-sensitivity}
 
@@ -250,11 +351,15 @@ the quantity the downstream classifier actually trains on.
 
 \subsection{Reproduction across scales}
 
-The direction of both principal findings was established independently three times,
-before the primary grid, at different scales and on different hardware: on CPU with
-ESM2-8M over 539 proteins, and on a Colab T4 with ESM2-35M over 150 proteins. In every
-case the benefit concentrated in the sparsest tier and filtering reduced rather than
-protected it. The splits themselves are reproducible across machines to the variant
+Before the primary grid we ran the same comparison twice more, at different scales and
+on different hardware: on CPU with ESM2-8M over 539 proteins, and on a Colab T4 with
+ESM2-35M over 150 proteins. The pooled tier-level pattern reproduced each time, and
+filtering reduced rather than protected the effect in every run.
+
+Reproducing a measurement is not the same as validating it. All three runs used the
+pooled metric, so all three reproduced the same artefact
+(Section~\ref{sec:artefact}). We report them because the consistency is real and
+because it illustrates how a metric choice can survive replication unchallenged. The splits themselves are reproducible across machines to the variant
 (2{,}300 proteins, 62{,}140 variants).
 
 \begin{table}[h]

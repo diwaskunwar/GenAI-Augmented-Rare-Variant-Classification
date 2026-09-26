@@ -1,0 +1,93 @@
+"""Prove the uncertainty machinery reports what it claims.
+
+These statistics are the basis for the paper's central correction -- that a pooled gain
+vanishes when measured per gene -- so they need to be right. Each test pins a property
+against data whose answer is known by construction.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from scripts.significance import bootstrap_ci, per_protein_auroc
+
+
+def make_test(n_proteins: int, per_protein: int, separable: bool, seed: int = 0) -> dict:
+    rng = np.random.default_rng(seed)
+    pid, label, tier = [], [], []
+    for p in range(n_proteins):
+        for i in range(per_protein):
+            pid.append(f"NP_{p:04d}")
+            label.append(i % 2)
+            tier.append("ultra_sparse")
+    label = np.array(label)
+    return {"protein_id": np.array(pid), "label": label, "tier": np.array(tier),
+            "scores": (label + rng.normal(0, 0.01, len(label)) if separable
+                       else rng.normal(0, 1, len(label)))}
+
+
+def test_per_protein_auroc_is_perfect_on_separable_scores():
+    d = make_test(6, 4, separable=True)
+    per = per_protein_auroc(d, d["scores"])
+    assert len(per) == 6
+    assert all(v == pytest.approx(1.0) for v in per.values())
+
+
+def test_single_class_proteins_are_excluded_not_imputed():
+    """A gene whose held-out variants are all one class has no defined AUROC. Silently
+    imputing 0.5 there would drag every average toward chance."""
+    d = make_test(3, 4, separable=True)
+    d["label"] = np.ones_like(d["label"])          # every variant one class
+    assert per_protein_auroc(d, d["scores"]) == {}
+
+
+def test_bootstrap_interval_brackets_the_point_estimate():
+    from models.train_eval import safe_auroc
+    d = make_test(20, 6, separable=True)
+    mask = np.ones(len(d["label"]), bool)
+    lo, hi = bootstrap_ci(d, d["scores"], mask, 200, np.random.default_rng(0))
+    point = safe_auroc(d["label"], d["scores"])
+    assert lo <= point <= hi
+
+
+def test_bootstrap_resamples_proteins_not_variants():
+    """Resampling variants would ignore clustering and give a far tighter interval.
+    With few proteins but many variants each, a protein-level bootstrap must stay wide.
+    """
+    d = make_test(4, 60, separable=False, seed=3)
+    mask = np.ones(len(d["label"]), bool)
+    lo, hi = bootstrap_ci(d, d["scores"], mask, 300, np.random.default_rng(1))
+    assert (hi - lo) > 0.02, "interval implausibly tight for 4 clustered proteins"
+
+
+def test_too_few_proteins_returns_nan_rather_than_a_fake_interval():
+    d = make_test(2, 4, separable=True)
+    mask = np.ones(len(d["label"]), bool)
+    lo, hi = bootstrap_ci(d, d["scores"], mask, 100, np.random.default_rng(0))
+    assert np.isnan(lo) and np.isnan(hi)
+
+
+def test_pooled_and_per_protein_can_disagree():
+    """The paper's central correction depends on these two averages being able to move
+    in opposite directions. Construct a case where they demonstrably do, so the
+    phenomenon is known to be real rather than an artefact of our scoring.
+
+    Two genes sit at different score offsets. Within each gene the ranking is wrong, so
+    per-gene AUROC is 0 for both. Pooled, the offset between genes dominates and the
+    ranking looks better than chance -- which is exactly the failure mode we report.
+    """
+    from models.train_eval import safe_auroc
+
+    pid = np.array(["A"] * 4 + ["B"] * 4)
+    label = np.array([0, 0, 0, 1, 1, 1, 1, 0])
+    scores = np.array([0.40, 0.35, 0.30, 0.10,   # gene A: the pathogenic one ranks last
+                       0.60, 0.65, 0.70, 0.95])  # gene B: the benign one ranks first
+    d = {"protein_id": pid, "label": label, "tier": np.array(["t"] * 8)}
+
+    pooled = safe_auroc(label, scores)
+    per_gene = np.mean(list(per_protein_auroc(d, scores).values()))
+
+    assert pooled > 0.5, pooled
+    assert per_gene < 0.5, per_gene
+    assert pooled - per_gene > 0.5, "the two averages should disagree sharply here"

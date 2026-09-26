@@ -310,6 +310,79 @@ def fig_case_study() -> None:
     save(fig, "fig6_case_study")
 
 
+# --------------------------------------------------------------------------- fig 7
+def fig_pooled_vs_protein() -> None:
+    """The metric artefact: pooling within a tier flatters augmentation, while the
+    per-gene task it is meant to serve shows no benefit."""
+    import sys
+    sys.path.insert(0, str(ROOT))
+    from models.train_eval import (concat_features, load, per_protein_scores,
+                                   safe_auroc)
+
+    tr = load(INTERIM / "features_train.npz")
+    te = load(INTERIM / "features_test.npz")
+    syn = load(INTERIM / "features_syn_neighbour_1x.npz")
+    base = per_protein_scores(tr, te, "combo", 0)
+    aug = per_protein_scores(concat_features([tr, syn]), te, "combo", 0)
+
+    m = te["tier"] == "ultra_sparse"
+    pooled = (safe_auroc(te["label"][m], base[m]), safe_auroc(te["label"][m], aug[m]))
+
+    pb, pa = [], []
+    for pid in np.unique(te["protein_id"][m]):
+        k = te["protein_id"] == pid
+        a = safe_auroc(te["label"][k], base[k])
+        b = safe_auroc(te["label"][k], aug[k])
+        if not (np.isnan(a) or np.isnan(b)):
+            pb.append(a); pa.append(b)
+    pb, pa = np.array(pb), np.array(pa)
+
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.2),
+                             gridspec_kw={"width_ratios": [1, 1.25]})
+
+    ax = axes[0]
+    ax.bar([0, 1], pooled, 0.55, color=[C_REAL, C_NEIGH])
+    ax.bar([2.2, 3.2], [pb.mean(), pa.mean()], 0.55, color=[C_REAL, C_NEIGH])
+    ax.set_xticks([0.5, 2.7])
+    ax.set_xticklabels(["pooled\nwithin tier", "per protein\n(clinical task)"])
+    ax.set_ylabel("AUROC")
+    ax.set_ylim(0, 0.85)
+    for x, v in zip([0, 1, 2.2, 3.2], list(pooled) + [pb.mean(), pa.mean()]):
+        ax.text(x, v + 0.015, f"{v:.3f}", ha="center", fontsize=7.5)
+    ax.annotate(f"{pooled[1]-pooled[0]:+.4f}", xy=(0.5, 0.78), ha="center",
+                fontsize=9, fontweight="bold", color=C_NEIGH)
+    ax.annotate(f"{pa.mean()-pb.mean():+.4f}", xy=(2.7, 0.78), ha="center",
+                fontsize=9, fontweight="bold", color=C_REAL)
+    ax.legend(handles=[mpatches.Patch(color=C_REAL, label="baseline"),
+                       mpatches.Patch(color=C_NEIGH, label="augmented")],
+              frameon=False, fontsize=7.5, loc="lower center", ncol=2,
+              bbox_to_anchor=(0.5, -0.32))
+    ax.set_title("(a) Same arm, opposite verdicts", fontsize=9)
+
+    # Panel (b): why the per-gene number is itself fragile here. Per-protein AUROC
+    # takes only a handful of values when a gene contributes two or three test
+    # variants, which is the case for every protein in this tier.
+    ax = axes[1]
+    import collections
+    counts = collections.Counter(te["protein_id"][m])
+    sizes = np.array(list(counts.values()))
+    edges = np.arange(0.5, sizes.max() + 1.5)
+    ax.hist(sizes, bins=edges, color=C_REAL, edgecolor="white", lw=0.8)
+    ax.set_xticks(range(1, int(sizes.max()) + 1))
+    ax.set_xlabel("test variants available per protein")
+    ax.set_ylabel("proteins")
+    ax.set_title("(b) Why the per-gene number is fragile", fontsize=9)
+    med = np.median(sizes)
+    ax.axvline(med, color=C_NEIGH, ls="--", lw=1.3)
+    ax.text(0.97, 0.94,
+            f"median {med:.0f} variants\n"
+            f"{(sizes <= 2).mean():.0%} of genes have $\\leq$2\n"
+            "with 2, AUROC is 0 or 1",
+            transform=ax.transAxes, ha="right", va="top", fontsize=7.5)
+    fig.tight_layout()
+    save(fig, "fig7_pooled_vs_protein")
+
+
 def main() -> None:
     print("figures ->", FIGS)
     fig_pipeline()
@@ -318,6 +391,7 @@ def main() -> None:
     fig_arm_effects()
     fig_scale()
     fig_case_study()
+    fig_pooled_vs_protein()
 
 
 if __name__ == "__main__":

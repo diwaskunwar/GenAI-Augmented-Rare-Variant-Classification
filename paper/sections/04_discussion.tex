@@ -8,12 +8,18 @@ Predictions were committed in writing, each with a stated falsifier, before the
 experiments were run. We report the outcome of each, including the one we got wrong.
 
 \begin{description}
-  \item[C1 --- scarcity governs the sign.] \emph{Partially supported, and the surviving
-    statement is narrower than the prediction.} The benefit is real but confined to the
-    sparsest tier. We predicted a monotone decline in benefit with increasing data; what
-    we observe is a benefit at the extreme of scarcity that turns negative as soon as a
-    protein has a moderate amount of real data to dilute. The interesting quantity is
-    therefore a boundary, not a gradient, and the paper is rewritten around it.
+  \item[C1 --- scarcity governs the sign.] \emph{Not supported.} We first read the
+    pooled tier-level table as showing a clear benefit at the extreme of scarcity. It
+    does not survive correct measurement. Scored per gene, which is the clinical task,
+    the same arm in the same tier moves from $+0.0637$ to $-0.0241$, with 138 of 187
+    genes unchanged and $p = 0.55$ (Section~\ref{sec:artefact}). The pooled figure was
+    an artefact of averaging across genes. The only effects that survive paired testing
+    sit in the adjacent tier and belong to the other labelling policy
+    (Section~\ref{sec:significance}).
+
+    We report this at length rather than quietly restating the claim, because the error
+    is easy to make and the metric that produces it is the one an augmentation study
+    reaches for by default.
 
   \item[C2. The labelling policy dominates.] \emph{Supported, and it is the strongest
     result.} With sequences, embeddings and zero-shot scores held bit-for-bit identical,
