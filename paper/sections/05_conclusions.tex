@@ -15,23 +15,33 @@ and zero-shot scores bit-for-bit identical and varying only the rule. The two ru
 disagreed about half the time, 49.9\%, on the same molecules, and their downstream
 effects differed by an order of magnitude. The sequences were never the variable.
 
-Three things follow. We got one of them wrong in advance.
+Four things follow. We got the first of them wrong in advance, and it is the one worth
+reading carefully.
 
-First, the benefit of augmentation is narrow. It appears only in the sparsest tier and
-turns negative as soon as a protein has a moderate amount of real data to dilute. The
-useful quantity is a boundary, not a gradient.
+First, we find no reliable benefit. Our initial reading, taken from the pooled
+tier-level table, was that augmentation helps at the extreme of scarcity. Measured per
+gene, which is the task a laboratory actually performs, the same arm on the same data
+moves the other way: $-0.0241$ instead of $+0.0637$, with 138 of 187 genes unchanged and
+$p = 0.55$. The pooled number was an averaging artefact. Of twelve comparisons only two
+survive paired testing, and both sit in the adjacent tier under the other labelling
+rule.
 
-Second, the safeguard this literature proposes does not address the failure. Sequence
-plausibility filters reduced the benefit where augmentation helped and failed to rescue
-it where augmentation hurt --- falsifying our registered prediction that filtering would
-reverse a harmful arm, and doing so consistently across three scales. This is what the
-central claim implies: a filter that inspects sequences cannot see a wrong label.
+Second, the sparsest genes cannot be evaluated per gene at all. Each contributes one to
+three held-out variants, a median of two, so per-gene discrimination takes two or three
+possible values regardless of the model. The scarcity that motivates augmentation is the
+same scarcity that prevents its assessment. Anyone making per-gene claims about genes
+this sparse is measuring something that cannot carry the weight.
 
-Third, and framing everything else, scaling the representation does not dissolve the
-problem. Moving from ESM2-8M to ESM2-150M lifted the untrained zero-shot score by
-roughly 0.19 AUROC while the per-protein supervised classifier failed to follow, ending
-0.14 behind it. On these genes, training a classifier on a dozen examples is worse than
-not training one at all, and a better encoder does not change that.
+Third, the safeguard this literature proposes does not address the failure. Sequence
+plausibility filters changed effect magnitudes without rescuing a harmful arm,
+falsifying our registered prediction and doing so consistently across three scales. A
+filter that inspects sequences cannot see a wrong label.
+
+Fourth, scaling the representation does not dissolve the problem. Moving from ESM2-8M to
+ESM2-150M lifted the untrained zero-shot score by roughly 0.19 AUROC while the
+per-protein supervised classifier failed to follow, ending 0.14 behind it. On these
+genes, training a classifier on a dozen examples is worse than not training one, and a
+better encoder does not change that.
 
 We also report a constraint on what any result in this area can mean. In 12.1\% of
 matched benchmark variants the submitting clinical laboratories themselves record
@@ -40,10 +50,16 @@ those variants are removed, the ranking of arms in the sparsest tier does not su
 Effect sizes in this literature should be reported against that floor, and the check is
 cheap enough that it should be routine.
 
-What should a laboratory take from this? The practical reading is narrow. Augmentation
-may help in genes carrying fewer than roughly ten classified variants; beyond that it
-will probably hurt. The labelling rule matters more than the generator. And filtering
-sequences is not a safeguard, whatever it looks like.
+What should a laboratory take from this? Our reading is that generative augmentation is
+not ready for this use. We could not demonstrate a benefit that survives per-gene
+measurement, and the one place a pooled metric suggested a large gain turned out to be
+the place where the metric was least trustworthy. The labelling rule matters more than
+the generator, and filtering sequences is not a safeguard whatever it looks like.
+
+We would rather state that plainly than report a positive result we do not believe. A
+laboratory that adopted augmentation on the strength of a pooled tier-level improvement
+would be deploying a method that, gene by gene, did nothing for 138 of 187 genes and
+made 27 of them worse.
 
 For methods work, the direction we would pursue is to stop manufacturing labels
 altogether. Letting synthetic variants shape representations instead of supervising

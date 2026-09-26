@@ -34,15 +34,22 @@ sequences, embeddings and zero-shot scores were verified **bit-for-bit identical
 
 | | |
 |---|---|
-| Label disagreement between policies | **49.9%** on the same molecules |
-| Downstream effect | **+0.0637** vs **+0.0045** AUROC (ultra-sparse tier) |
-| Plausibility filtering | reduced the benefit; never rescued a harmful arm |
-| Benchmark labels disputed between labs | **12.1%** of matched variants |
+| Label disagreement between the two policies | **49.9%** on the same molecules |
+| Apparent benefit, pooled across genes | **+0.0637** AUROC (ultra-sparse) |
+| Same arm, measured per gene | **−0.0241**, p = 0.55, 138 of 187 genes unchanged |
+| Effects surviving paired testing | 2 of 12, both in the adjacent tier |
+| Benchmark labels disputed between labs | **12.1%**, resolved toward benign 67% of the time |
 
-Training a classifier on a dozen examples also turned out worse than not training one:
-at ESM2-150M the untrained zero-shot score reached 0.8256 macro-AUROC against 0.6876 for
-the per-protein supervised model. Scaling the encoder widened that gap rather than
-closing it.
+**We find no reliable benefit from augmentation here.** The headline gain turned out to
+be an averaging artefact: pooling variants across genes flatters the method, while the
+per-gene task a laboratory actually performs shows no improvement. In the sparsest tier
+the median protein offers two held-out variants, so per-gene discrimination is barely
+measurable at all — the scarcity that motivates augmentation is the same scarcity that
+prevents assessing it.
+
+Training on a dozen examples also proved worse than not training: at ESM2-150M the
+untrained zero-shot score reached 0.8256 macro-AUROC against 0.6876 supervised. Scaling
+the encoder widened that gap.
 
 ## Reproducing
 

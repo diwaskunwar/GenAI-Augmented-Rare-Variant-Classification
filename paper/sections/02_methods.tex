@@ -126,6 +126,49 @@ We take this as the benchmark's reliability floor: roughly one matched variant i
 eight is disputed by the people who classify variants professionally. We return to its
 consequences in Section~\ref{sec:discussion}.
 
+\subsubsection{What laboratories disagree about}
+\label{sec:contested}
+
+Reporting a contested rate without saying where the disagreement lives gives a reader
+nothing to act on, so we characterised the 6{,}617 contested variants.
+
+\paragraph{Disagreement is resolved toward benign.}
+Among contested variants the benchmark records 4{,}450 benign against 2{,}167
+pathogenic, so 67.3\% are called benign. Across all matched variants the benign share is
+48.2\%. When laboratories cannot agree, the benchmark label lands on benign roughly
+twice as often as the base rate would suggest.
+
+The direction matters. A classifier evaluated on these variants is rewarded for calling
+uncertain cases benign, and a false benign is the error a diagnostic laboratory least
+wants to make. Any accuracy figure computed on this benchmark carries that bias.
+
+\paragraph{Disagreement clusters by gene.}
+Among genes with at least 20 matched variants, the most contested decile accounts for
+30\% of all contested variants. Disagreement is not uniform noise sprinkled across the
+benchmark; it concentrates, so a model evaluated mainly on the affected genes is being
+scored against labels that working laboratories dispute.
+
+\paragraph{Disagreement is roughly flat across sparsity tiers.}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+tier & matched & contested & rate \\
+\midrule
+\texttt{ultra\_sparse} & 5{,}258  & 547   & 10.4\% \\
+\texttt{sparse}        & 13{,}702 & 1{,}616 & 11.8\% \\
+\texttt{moderate}      & 18{,}578 & 2{,}457 & 13.2\% \\
+\texttt{rich}          & 16{,}645 & 1{,}957 & 11.8\% \\
+\bottomrule
+\end{tabular}
+\caption{Contested rate by sparsity tier. The range is narrow, so label disagreement is
+not what distinguishes the sparse genes; their problem is the amount of evidence, not
+its consistency.}
+\label{tab:contested-tier}
+\end{table}
+
 \subsubsection{The unlabelled deployment set}
 
 The same ClinVar release contains 626{,}880 variants of uncertain significance

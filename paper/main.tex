@@ -88,19 +88,26 @@ inspected or filtered.
 \noindent\textbf{Results}\quad
 We isolate the labelling step by holding the generated sequences, their embeddings and
 their model scores identical across conditions while varying only the labelling rule.
-Two defensible rules disagree on 49.9\% of the labels they assign to the same molecules,
-and their downstream effects differ by an order of magnitude. Benefit appears only in
-proteins with ten or fewer classified variants and turns negative beyond that boundary.
-Sequence-level plausibility filters reduce the benefit rather than preventing the harm,
-falsifying a prediction we registered in advance. Enlarging the encoder does not help:
-the untrained score gains 0.19 in discrimination while the supervised classifier does
-not follow.
+Two defensible rules disagree on 49.9\% of the labels they assign to the same molecules.
+The apparent benefit of augmentation, however, does not survive being measured
+correctly: pooling variants across genes reports a gain of $+0.064$ in the sparsest
+tier, while the per-gene task it is meant to serve reports $-0.024$, with 138 of 187
+genes unchanged and $p = 0.55$. In that tier the median protein offers two test
+variants, so per-gene discrimination is barely measurable at all. Across twelve
+comparisons only two survive paired testing, both in the adjacent tier and both
+belonging to the other labelling rule. Enlarging the encoder does not help: the
+untrained score gains 0.19 in discrimination while the supervised classifier does not
+follow.
 
 \noindent\textbf{Conclusions}\quad
-The manufactured label, not sequence realism, is the dominant error channel here, and
-current safeguards cannot detect it. We further show that in 12.1\% of matched benchmark
-variants the submitting laboratories themselves disagree, and that method rankings in
-the sparsest proteins do not survive removing those variants.
+We find no reliable benefit from generative augmentation in this setting. The
+manufactured label, not sequence realism, is where the uncertainty sits, and the
+safeguards currently proposed cannot inspect it. Two measurement problems compound the
+difficulty: pooling across genes flatters augmentation, and the genes that most need
+help supply too few held-out variants to evaluate. We also find that in 12.1\% of
+matched benchmark variants the submitting laboratories disagree, that such variants are
+resolved toward benign about twice as often as the benchmark average, and that method
+rankings in the sparsest proteins do not survive their removal.
 \end{abstract}
 
 \vspace{0.4em}

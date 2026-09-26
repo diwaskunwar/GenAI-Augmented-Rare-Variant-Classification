@@ -207,3 +207,56 @@ at this scale are suggestive, not established. Nothing here belongs in a results
 it belongs in a pipeline-validation subsection. What it *does* establish is that the
 full experiment is correctly implemented and will produce a signed, interpretable
 answer when run at scale.
+
+---
+
+# Correction after significance testing (2026-09-26)
+
+Adding seed variance, protein-level bootstrap intervals and paired per-protein tests
+overturned the reading of C1, and the correction is recorded here rather than quietly
+folded into the text.
+
+## What changed
+
+The pooled tier-level table reports **+0.0637** AUROC for the neighbour arm in
+`ultra_sparse`. Scored per gene, which is the clinical task, the same arm on the same
+test variants gives **-0.0241**: 22 genes improved, 27 worsened, 138 unchanged,
+paired Wilcoxon p = 0.55.
+
+The pooled gain came from augmentation shifting score calibration *between* proteins,
+tidying the cross-gene ranking without helping any individual gene.
+
+## A second problem the correction exposed
+
+Every protein in the `ultra_sparse` test split contributes 1-3 variants, median 2. A
+gene with one has no defined AUROC; a gene with two, one per class, can only score 0 or
+1. Per-gene discrimination in that tier is a coin flip by construction.
+
+The scarcity that motivates augmentation is the same scarcity that prevents measuring
+whether it worked. Both facts have one cause.
+
+## What survives
+
+Of twelve arm-by-tier comparisons, two reach p < 0.05, both in `sparse` and both under
+the `threshold` policy: +0.0893 (p = 0.010) unfiltered and +0.0661 (p = 0.037)
+filtered. This inverts the pooled reading, which favoured the other policy in the other
+tier.
+
+## Status of each claim after correction
+
+- **C1** (scarcity governs the sign) --- **not supported.** The apparent benefit was an
+  averaging artefact.
+- **C2** (labelling policy dominates) --- **still supported.** The policies still
+  disagree on 49.9% of labels with sequences held identical, and still produce different
+  downstream behaviour. What changed is which policy looks better.
+- **C3** (filtering flips the sign) --- **still falsified.**
+- **C4** (ratio non-monotonicity) --- still untested.
+- **C5** (effects exceed the label-noise floor) --- moot for the arms that no longer
+  show an effect; the contested-label characterisation stands on its own.
+
+## Why this is the right outcome
+
+The paper now reports no reliable benefit from generative augmentation. That is a more
+useful result for a laboratory than a marginal positive would have been, and the
+mechanism explaining it --- the manufactured label, which no sequence filter can
+inspect --- is unchanged and still the contribution.
