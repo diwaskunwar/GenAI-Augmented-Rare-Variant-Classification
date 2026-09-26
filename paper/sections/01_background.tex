@@ -3,29 +3,26 @@
 \label{sec:background}
 
 Clinical genetics laboratories routinely return results that answer nothing. A variant
-of uncertain significance (VUS) is a mutation observed in a patient that cannot be
-confidently called pathogenic or benign, and for rare disease genes it is the modal
-outcome rather than an edge case. The bottleneck is not algorithmic sophistication but
-labelled data: a supervised classifier trained on a gene with a dozen classified
-variants has almost nothing to learn from.
+of uncertain significance is a mutation found in a patient that cannot be confidently
+called pathogenic or benign, and in rare disease genes it is not an edge case but the
+usual outcome. The reason is rarely algorithmic. It is that a supervised classifier
+trained on a gene with a dozen classified variants has almost nothing to learn from.
 
-The scale of that scarcity is easy to understate. Across the 2{,}525 proteins in
-ProteinGym's clinical substitution benchmark \citep{notin2023proteingym}, the median
-protein carries \textbf{12} labelled variants. In our splits, the ClinVar
-\citep{landrum2020clinvar} records for the same proteins contain \textbf{626{,}880}
-variants of uncertain significance --- an order of magnitude more unlabelled variants
-than labelled ones, sitting in exactly the genes where a classifier would be most
-useful.
+How little data that means is easy to underestimate. ProteinGym's clinical substitution
+benchmark spans 2{,}525 human proteins \citep{notin2023proteingym}; the median one
+carries fourteen classified variants. For the same proteins, ClinVar
+\citep{landrum2020clinvar} holds 626{,}880 variants of uncertain significance --- an
+order of magnitude more unlabelled than labelled, concentrated in exactly the genes
+where a predictor would earn its keep.
 
-Generative protein language models offer an obvious-looking remedy. If ESM2
+Generative protein language models look like the obvious answer. If ESM2
 \citep{lin2023esm2} or Evo \citep{nguyen2024evo} can propose plausible mutant sequences,
-a sparse gene's training set can be enlarged synthetically. The equally obvious risk is
-that generative models in biology hallucinate: they produce outputs that are
-statistically likely under the model and biologically meaningless, a concern raised
-directly for omics applications by \citet{burger2026genai}.
+a sparse gene's training set can be enlarged on demand. The objection usually raised is
+that such models hallucinate: they emit sequences that are statistically likely under
+the model and biologically meaningless, a concern \citet{burger2026genai} sets out
+directly for omics.
 
-That framing --- \emph{are the generated sequences real enough?} --- is, we argue,
-looking in the wrong place.
+We think that objection, while reasonable, points at the wrong part of the pipeline.
 
 \subsection{The VUS bottleneck in rare disease genes}
 
@@ -94,12 +91,17 @@ We quantify this for the benchmark we use rather than assuming it away, and argu
 reported effect sizes in this area should be interpreted relative to it.
 
 \subsection{The overlooked channel}
+
 A synthetic variant has no experimental or clinical evidence behind it. Whatever label
-it carries was not observed; it was \emph{manufactured} by whatever rule the pipeline
-used. Sequence realism is a property one can at least inspect and filter. The
-manufactured label is invisible: it looks exactly like a real label to the classifier
-that consumes it, and no plausibility filter operating on sequences can detect that it
-is wrong. If generative augmentation fails, we should expect it to fail here.
+it carries was not observed; some rule invented it. And a rule that invents labels
+leaves nothing behind to check.
+
+That asymmetry is the whole problem. A sequence can be scored, compared against known
+variants, tested against a substitution matrix. A label cannot: to the classifier that
+consumes it, a manufactured label is indistinguishable from a real one, and no filter
+operating on sequences will ever say otherwise. If generative augmentation fails in this
+setting, this is where we should expect the failure to originate --- and it is the one
+place the current safeguards do not look.
 
 \subsection{Contributions}
 We test that hypothesis with a controlled design in which the generated sequences are
