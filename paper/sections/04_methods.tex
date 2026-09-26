@@ -1,0 +1,156 @@
+% 04_methods
+\section{Methods}
+\label{sec:methods}
+
+\subsection{System overview}
+\label{sec:system}
+
+Figure~\ref{fig:pipeline} shows the whole system. Two public sources enter on the left;
+a single ESM2 checkpoint is used for three distinct jobs --- scoring variants, embedding
+them, and generating new ones --- and the arms diverge at exactly one point, the box
+where a label is attached to a generated sequence.
+
+That convergence is deliberate. Because the same model, the same seed and the same
+sampling distribution feed both arms, everything upstream of the label box is shared,
+and everything downstream is identical machinery. The only quantity that varies across
+the comparison is the rule that manufactures a label.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{fig1_pipeline}
+\caption{System overview. ProteinGym supplies labelled variants; ClinVar supplies an
+independent cross-check and the unlabelled deployment pool. ESM2 is used for feature
+extraction, zero-shot scoring and generation. The plausibility filters act on sequences
+only --- they cannot see the label. The two coloured boxes are the sole point of
+divergence between the arms.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Features and baselines}
+
+For each variant we extract, with ESM2 \citep{lin2023esm2}:
+
+\begin{itemize}
+  \item \texttt{zero\_shot} --- the wild-type-marginal log-odds
+    $\log p(x_{\text{mut}}) - \log p(x_{\text{wt}})$ at the masked position of the
+    \emph{wild-type} sequence. One masked forward pass per (protein, position), cached
+    across variants sharing a position.
+  \item \texttt{emb\_mut} --- mean-pooled representation of the mutated sequence.
+  \item \texttt{emb\_delta} --- the per-residue representation at the mutated position,
+    minus the wild-type representation at the same position.
+\end{itemize}
+
+A sign convention deserves explicit statement because getting it wrong is silent. The
+wild-type-marginal score is \emph{negative} for substitutions the model finds unlikely,
+and unlikely substitutions are the disruptive ones; every metric here assumes higher
+means pathogenic. The score must therefore be negated before use as a classifier
+output. An inverted sign does not crash and does not look obviously wrong --- it
+reports an AUROC below $0.5$, which reads as ``no signal'' rather than ``backwards''.
+We found exactly this error in our own first run and now confine the convention to a
+single function with a regression test.
+
+Four baselines are reported, in increasing order of what they assume:
+\texttt{zero\_shot} (no training at all); \texttt{logreg\_mut} and
+\texttt{logreg\_delta} (regularised logistic regression on the respective embedding);
+and \texttt{logreg\_combo} (both plus the zero-shot score). Each is fit two ways:
+\emph{per-protein}, trained only on that protein's own variants, which is the clinical
+setting; and \emph{pooled} across all proteins, reported as an upper reference that sees
+far more data than the rare-gene setting ever would. Regularisation is deliberately
+strong ($C = 0.01$): with of order ten training examples against a high-dimensional
+embedding, anything weaker overfits outright. Where a protein has too few training
+variants, or only one class, no classifier can be fit and the method falls back to the
+zero-shot score.
+
+\subsection{Generation}
+
+For a protein's training variants we propose new single substitutions at positions that
+already carry a known variant, sampling the substituted residue from ESM2's masked
+distribution at that position, restricted to the twenty standard amino acids.
+
+Generation samples at positions known to harbour variants, so its candidate space
+overlaps the held-out splits by construction. Unless prevented, it occasionally
+reconstructs a real test variant and trains on it. We observed this directly --- 8 of
+2{,}763 synthetic variants collided with the test split in an early run --- and now
+exclude all held-out \texttt{(protein, mutant)} pairs from the candidate space, with the
+training script additionally refusing to train on any augmented set that collides with
+the test set.
+
+\subsection{The label channel: two policies}
+
+A synthetic variant has no observed label. We implement two rules for manufacturing one,
+chosen to represent the two natural intuitions:
+
+\begin{description}
+  \item[\texttt{neighbour}] The variant inherits the label of the real seed variant it
+    was derived from. This assumes what matters is \emph{where} a substitution lands,
+    not which residue it is.
+  \item[\texttt{threshold}] The label is assigned by thresholding the ESM2
+    wild-type-marginal score, with the cut-off calibrated per protein as the midpoint
+    between the median scores of that protein's known pathogenic and known benign
+    variants. This assumes the model's own fitness estimate is a usable proxy.
+\end{description}
+
+\paragraph{The controlled comparison.}
+Both policies are driven by the same random seed and the same sampling distribution, so
+they propose \emph{the identical set of sequences}. They differ only in the label
+attached. We verify this rather than assert it: the generated variants, their
+embeddings and their zero-shot scores are checked to be bit-for-bit equal across
+policies before any downstream comparison. Any difference in classifier performance is
+therefore attributable to label assignment alone --- which is precisely the isolation
+that makes the central claim testable. Figure~\ref{fig:controlled} states the design and
+the measured divergence.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{fig3_controlled}
+\caption{The controlled comparison. Everything up to the boxed stage is shared and was
+verified bit-for-bit identical across the two arms; only the label-assignment rule
+differs, and the two rules disagree on close to half the variants they label.}
+\label{fig:controlled}
+\end{figure}
+
+\subsection{Plausibility filters}
+
+Three sequence-level filters are implemented, matching the safeguards proposed in the
+reliability literature:
+
+\begin{description}
+  \item[\texttt{blosum}] reject substitutions scoring below a BLOSUM62 threshold. The
+    default cut-off is deliberately permissive ($\geq -3$): genuinely pathogenic
+    variants are often the chemically drastic ones, and a strict cut-off removes signal
+    along with noise. We verify it retains $>95\%$ of \emph{real} clinical variants.
+  \item[\texttt{score\_floor}] reject proposals whose zero-shot score falls outside the
+    range spanned by that protein's real variants, keeping generation inside the region
+    where the model demonstrably tracks reality.
+  \item[\texttt{embedding}] reject proposals further from every real variant of the
+    protein than the real variants are from each other.
+\end{description}
+
+A conservation filter using per-protein multiple sequence alignments is specified but
+not implemented; it requires an alignment download we did not perform, and we report it
+as absent rather than approximating it.
+
+Crucially, \emph{none of these can inspect a label}. That asymmetry is the point: the
+safeguards available operate on the channel that is observable, while the error we
+measure enters through the channel that is not.
+
+\subsection{Evaluation}
+
+Arms are compared as AUROC differences against the real-data-only baseline on an
+identical test set with a fixed seed, stratified by sparsity tier. We additionally
+report the macro-average of per-protein AUROC, because a few variant-rich proteins
+otherwise dominate the pooled figure, and the question is about typical rare genes
+rather than aggregate variants.
+
+\subsection{Reproducibility and correctness}
+
+Dependencies are pinned with a lockfile and the pipeline is driven by a single script on
+commodity free GPU time. Because most ways this pipeline can be wrong are silent ---
+producing plausible numbers rather than errors --- correctness is established by a test
+suite rather than by inspection. It pins the ESM token-indexing convention against the
+real alphabet, the absence of split leakage, the correspondence between each
+\texttt{mutated\_sequence} and its stated substitution, the metric behaviour on inputs
+whose answer is known by construction, the parsing of real ClinVar and ProteinGym
+records, the generation guard against reconstructing held-out variants, and the
+resumability of feature extraction. Two real defects were caught this way and are
+reported in Section~\ref{sec:discussion} rather than quietly fixed.

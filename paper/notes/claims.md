@@ -1,0 +1,209 @@
+# What the paper claims, and what would falsify each claim
+
+Written **before** the proof run finished, deliberately. Predictions committed in
+advance cannot be retrofitted to whatever the numbers turn out to be, and a claim with
+no stated falsifier is not a finding — it is a story. Each claim below names the
+measurement that supports it *and* the result that would kill it.
+
+Status of each claim is updated only from `code/results/tables/`, never from
+expectation.
+
+---
+
+## The contribution, in one sentence
+
+Synthetic variant augmentation from a protein language model is not uniformly good or
+bad for rare-variant pathogenicity classification; **it has a sign, and the sign is
+predictable from label scarcity and from whether the synthetic labels are inferred or
+inherited.** The paper's job is to measure that sign and say when to trust it.
+
+This is worth publishing whichever way the sign goes. A clean negative — "augmentation
+does not help, here is the mechanism by which it hurts" — is a more useful result for a
+clinical lab than another marginal benchmark win, because it tells them not to deploy
+something that looks appealing.
+
+---
+
+## C1 — Label scarcity determines whether augmentation helps
+
+**Claim.** The effect of augmentation on AUROC is positive in the `ultra_sparse` tier
+and non-positive in `moderate` / `rich`.
+
+**Measurement.** Per-tier AUROC, baseline vs augmented, same test set, same seed.
+`results/tables/metrics_*.csv`.
+
+**Falsified if.** The augmented arm fails to beat baseline in `ultra_sparse`, or beats
+it just as much in `moderate`. Either outcome means scarcity is not the governing
+variable and the framing is wrong.
+
+**Honest risk.** With few proteins per tier the per-tier differences may not separate
+from noise. Then the correct claim is "no measurable effect at this scale", not a
+softened version of C1.
+
+---
+
+## C2 — The labelling policy matters more than the generation
+
+**Claim.** `neighbour` (inherit the seed variant's label) and `threshold` (infer the
+label from an ESM2 score) produce materially different downstream accuracy, even with
+identical generated sequences.
+
+**Why this is the interesting claim.** Most of the discussion around generative
+augmentation in biology is about whether the *sequences* are realistic. This says the
+harder problem is that a synthetic variant has no ground truth at all, so the label is
+manufactured — and that manufacturing step, not sequence realism, is where the error
+enters. This is the paper's actual novelty; C1 alone would be unsurprising.
+
+**Measurement.** Same generated set, both policies, compared per tier.
+
+**Falsified if.** The two policies land within noise of each other. That would mean the
+label channel is not where the damage happens, and the hallucination framing from
+Burger (2026) does not apply the way this project assumes.
+
+---
+
+## C3 — Plausibility filtering changes the sign, not just the magnitude
+
+**Claim.** There is at least one (tier, ratio) setting where unfiltered augmentation
+hurts and filtered augmentation helps.
+
+**Measurement.** Three arms — baseline, unfiltered, filtered — at ratios 1x / 5x / 20x.
+
+**Falsified if.** Filtering only ever scales the effect without flipping it. Then
+filtering is a tuning knob, not a safeguard, and the paper should say so.
+
+---
+
+## C4 — More synthetic data stops helping, then starts hurting
+
+**Claim.** AUROC as a function of synthetic-to-real ratio is non-monotone: it rises to
+an optimum and falls, because at high ratios the manufactured labels outnumber and
+outvote the real ones.
+
+**Measurement.** Ratio sweep 1x / 5x / 20x per tier.
+
+**Falsified if.** The curve is monotone in either direction across the whole sweep.
+
+---
+
+## C5 — The gains, where they exist, exceed the benchmark's own label noise
+
+**Claim.** Any improvement claimed is larger than the disagreement rate already present
+between independent labellings of the same variants.
+
+**Status: measured. 12.1%.**
+
+`code/data/processed/clinvar_contested.parquet` — **6,617 of the 54,673** matched
+variants (12.1%) carry ClinVar's `conflicting classifications of pathogenicity`,
+meaning the submitting laboratories actively disagree about them, while ProteinGym
+assigns each one a confident binary label (4,450 Benign / 2,167 Pathogenic).
+
+This is the right noise floor and it does not depend on the two sources being
+independent, because the disagreement is measured *inside* ClinVar, between labs. The
+earlier candidate — 99.975% ProteinGym/ClinVar agreement — was discarded: ProteinGym's
+clinical set is Invitae-sourced and Invitae submits to ClinVar, so that number measures
+round-trip consistency and would have badly overstated how solid the labels are.
+
+**Consequence.** Roughly one benchmark variant in eight is contested by the people who
+classify variants professionally. An augmentation effect smaller than that is not
+distinguishable from disagreement about the right answer. The paper should report
+effect sizes against this floor and run a sensitivity analysis that drops contested
+variants from the test set.
+
+---
+
+## What the proof run can and cannot settle
+
+The CPU proof run (ESM2-8M, 539 proteins ≤400 residues) is a **feasibility and
+correctness** demonstration. It can show that every stage executes on real weights, that
+the comparison produces a signed effect, and that the per-tier contrast is measurable.
+
+It cannot settle C1–C4 for the paper, for reasons recorded in
+`code/data/processed/proof/README.md`: the `rich` tier is nearly absent, short proteins
+are over-represented, the pathogenic base rate shifts by up to 31 points against the
+full benchmark, and ESM2-8M is the weakest model in the family. Numbers from the proof
+run belong in a "pipeline validation" subsection, never in the results table.
+
+The full claims need ESM2-650M over all 2,300 proteins on a GPU. The proof run's purpose
+is to make that GPU run a matter of changing two flags, not of debugging.
+
+---
+
+# Proof-run evidence (2026-09-09)
+
+ESM2-8M, 539 proteins ≤400 residues, ratio 1x, single seed 0, classifier
+`per_protein_logreg_combo`. Source: `code/results/tables/proof_arm_comparison.md`.
+
+AUROC change against the real-data-only baseline:
+
+| arm | ultra_sparse | sparse | moderate | rich | all | macro/protein |
+|---|---|---|---|---|---|---|
+| neighbour unfiltered | **+0.0637** | −0.0069 | 0.0000 | 0.0000 | +0.0364 | −0.0190 |
+| neighbour filtered   | +0.0279 | −0.0122 | 0.0000 | 0.0000 | +0.0124 | −0.0333 |
+| threshold unfiltered | +0.0045 | −0.0410 | 0.0000 | 0.0000 | +0.0118 | +0.0192 |
+| threshold filtered   | −0.0117 | −0.0439 | 0.0000 | 0.0000 | −0.0063 | +0.0141 |
+
+`moderate` and `rich` are exactly 0.0000 because those tiers were not augmented. That is
+a control confirming the per-protein models for untouched proteins are unaffected — it
+is **not** evidence about augmentation in variant-rich genes.
+
+## C1 — partially supported, and the real result is sharper
+
+The gain is real but confined to `ultra_sparse` (+0.064). The `sparse` tier **loses in
+all four arms** (−0.007 to −0.044), which C1 did not predict. The honest statement is
+narrower and more interesting than the claim as written: augmentation helps only at the
+extreme of scarcity, and begins to hurt as soon as there is a moderate amount of real
+data to dilute. C1 should be rewritten around that boundary.
+
+## C2 — supported, and it is the strongest result
+
+The two policies generated **byte-identical sequences, embeddings, and zero-shot
+scores** — verified directly — and differ *only* in the manufactured label, on which
+they disagree for **49.9%** of variants. Downstream, in `ultra_sparse`:
+neighbour **+0.0637** vs threshold **+0.0045**, a fourteen-fold difference in effect
+from label assignment alone.
+
+This is as clean a demonstration as the design allows that the label channel, not
+sequence realism, carries the damage. It is the paper's novelty claim and it survived.
+
+## C3 — falsified as stated
+
+Filtering never flipped a sign. It **reduced** the neighbour gain (+0.064 → +0.028) and
+pushed threshold from marginally positive to negative (+0.005 → −0.012). On this
+evidence the plausibility filters remove useful synthetic data along with noise, acting
+as a magnitude damper rather than a safeguard. C3 must be rewritten, and the paper
+should report that BLOSUM + score-floor filtering did not rescue a failing arm.
+
+## C4 — untested
+
+Only ratio 1x was run. The non-monotonicity claim needs the 1x/5x/20x sweep, which is
+what the Colab GPU run is for.
+
+## C5 — now answered, and it exposes a fragility
+
+`scripts/sensitivity_contested.py` re-evaluates every arm with the clinically contested
+variants dropped from the test set. This is the valid form of the test: not "is the
+effect bigger than 12.1%" (a unit error — a fraction of variants against an AUROC
+difference), but **does the ordering of arms survive when the disputed labels go?**
+
+On the proof data (1,665 test variants, 127 contested = 7.6%):
+
+| tier | ranking |
+|---|---|
+| all | **PRESERVED** — neighbour > threshold > baseline |
+| sparse | **PRESERVED** — baseline > neighbour > threshold |
+| `ultra_sparse` | **CHANGED** — threshold drops below baseline |
+
+The change lands in exactly the tier the headline effect lives in. The neighbour
+policy's lead survives, so C2's direction holds; but the marginal threshold-policy
+effect in `ultra_sparse` depends on variants whose correct label clinical laboratories
+dispute, and must not be reported without that caveat.
+
+## What these numbers are not
+
+Single seed, single ratio, smallest ESM2 model, length-biased subset, no significance
+testing, and per-tier test sets of a few hundred variants. Effects of ±0.01–0.06 AUROC
+at this scale are suggestive, not established. Nothing here belongs in a results table;
+it belongs in a pipeline-validation subsection. What it *does* establish is that the
+full experiment is correctly implemented and will produce a signed, interpretable
+answer when run at scale.

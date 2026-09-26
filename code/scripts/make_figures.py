@@ -1,0 +1,324 @@
+"""Generate every figure in the paper from the real data and result tables.
+
+No figure is drawn from remembered or hand-entered numbers: each one reads the parquet
+files or the metric CSVs, so a rerun of the pipeline regenerates the figures to match.
+Two exceptions are explicitly marked in the code -- the pipeline schematic (Figure 1)
+and the controlled-comparison schematic (Figure 3) are diagrams of the method, not
+plots of data.
+
+Outputs to results/figures/ as both PNG (for the Word build) and PDF (for LaTeX).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.patches as mpatches  # noqa: E402
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+PROCESSED = ROOT / "data" / "processed"
+INTERIM = ROOT / "data" / "interim" / "proof"
+TABLES = ROOT / "results" / "tables"
+FIGS = ROOT / "results" / "figures"
+
+# One palette for the whole paper. Blue = real data, orange = neighbour policy,
+# green = threshold policy, grey = structure. Chosen to stay distinguishable in
+# greyscale print: the three differ in lightness as well as hue.
+C_REAL = "#2F5C8A"
+C_NEIGH = "#C4622D"
+C_THRESH = "#3F7A5E"
+C_GREY = "#8A8A8A"
+C_LIGHT = "#D8DEE6"
+
+plt.rcParams.update({
+    "font.size": 9,
+    "axes.titlesize": 10,
+    "axes.labelsize": 9,
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "figure.dpi": 200,
+})
+
+CASE_PID = "NP_002992.1"   # SDHC
+CASE_GENE = "SDHC"
+
+
+def save(fig, name: str) -> None:
+    FIGS.mkdir(parents=True, exist_ok=True)
+    for ext in ("png", "pdf"):
+        fig.savefig(FIGS / f"{name}.{ext}", bbox_inches="tight")
+    plt.close(fig)
+    print(f"  {name}.png / .pdf")
+
+
+# --------------------------------------------------------------------------- fig 1
+def fig_pipeline() -> None:
+    """Schematic of the method. A diagram, not a plot of data."""
+    fig, ax = plt.subplots(figsize=(7.2, 2.9))
+    ax.set_xlim(0, 10); ax.set_ylim(0, 4.2); ax.axis("off")
+
+    def box(x, y, w, h, text, fc, ec=C_GREY, fs=8.5, bold=False):
+        ax.add_patch(mpatches.FancyBboxPatch(
+            (x, y), w, h, boxstyle="round,pad=0.06", fc=fc, ec=ec, lw=0.9))
+        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center",
+                fontsize=fs, fontweight="bold" if bold else "normal")
+
+    def arrow(x1, y1, x2, y2):
+        ax.annotate("", xy=(x2, y2), xytext=(x1, y1),
+                    arrowprops=dict(arrowstyle="-|>", color=C_GREY, lw=1.0))
+
+    box(0.1, 2.6, 1.9, 0.9, "ProteinGym\nclinical\n2,300 proteins", C_LIGHT)
+    box(0.1, 1.3, 1.9, 0.9, "ClinVar\ncross-check\n+ VUS pool", C_LIGHT)
+    box(2.4, 1.95, 1.7, 0.9, "within-protein\nsplits\nby sparsity tier", "white")
+    box(4.5, 3.05, 2.2, 0.85, "ESM2 features\nembeddings +\nzero-shot score", "white")
+
+    box(4.5, 1.5, 2.2, 0.95, "ESM2 generation\nmasked sampling at\nobserved positions", "white")
+    box(4.5, 0.1, 2.2, 0.95, "plausibility filters\nBLOSUM / score floor\n(sequences only)", "white")
+
+    box(7.1, 2.15, 1.35, 0.8, "label:\nneighbour", C_NEIGH, ec=C_NEIGH, fs=8.5, bold=True)
+    box(7.1, 1.15, 1.35, 0.8, "label:\nthreshold", C_THRESH, ec=C_THRESH, fs=8.5, bold=True)
+    box(8.75, 1.65, 1.15, 0.8, "train &\ncompare\nper tier", "white")
+
+    arrow(2.0, 3.05, 2.4, 2.7); arrow(2.0, 1.75, 2.4, 2.1)
+    arrow(4.1, 2.6, 4.5, 3.2); arrow(4.1, 2.25, 4.5, 2.1)
+    arrow(5.6, 1.5, 5.6, 1.05)
+    arrow(6.7, 2.1, 7.1, 2.4); arrow(6.7, 1.9, 7.1, 1.6)
+    arrow(8.45, 2.3, 8.75, 2.15); arrow(8.45, 1.45, 8.75, 1.8)
+    arrow(6.7, 3.4, 9.3, 3.4); ax.text(8.0, 3.5, "features", ha="center", fontsize=7.5,
+                                       color=C_GREY)
+    arrow(9.3, 3.4, 9.3, 2.45)
+
+    ax.text(7.775, 3.02, "the only difference", ha="center", fontsize=7.5,
+            style="italic", color="black")
+    save(fig, "fig1_pipeline")
+
+
+# --------------------------------------------------------------------------- fig 2
+def fig_scarcity() -> None:
+    manifest = pd.read_csv(PROCESSED / "protein_manifest.csv")
+    counts = manifest["n_protein_variants"]
+
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.7))
+
+    ax = axes[0]
+    ax.hist(counts, bins=60, range=(0, 120), color=C_REAL, edgecolor="white", lw=0.4)
+    med = counts.median()
+    ax.axvline(med, color=C_NEIGH, ls="--", lw=1.4, label=f"median = {med:.0f}")
+    ax.set_xlabel("labelled variants per protein")
+    ax.set_ylabel("proteins")
+    ax.set_title("(a) Most proteins carry very few labels")
+    ax.legend(frameon=False)
+
+    ax = axes[1]
+    tiers = ["ultra_sparse", "sparse", "moderate", "rich"]
+    labels = ["ultra-sparse\n(≤10)", "sparse\n(11–30)",
+              "moderate\n(31–100)", "rich\n(>100)"]
+    stats = pd.read_csv(TABLES / "dataset_stats.csv").set_index("tier").reindex(tiers)
+    x = np.arange(len(tiers)); w = 0.38
+    prot_share = stats["proteins"] / stats["proteins"].sum() * 100
+    var_share = stats["variants"] / stats["variants"].sum() * 100
+    ax.bar(x - w / 2, prot_share, w, label="% of proteins", color=C_REAL)
+    ax.bar(x + w / 2, var_share, w, label="% of variants", color=C_LIGHT,
+           edgecolor=C_GREY, lw=0.6)
+    ax.set_xticks(x); ax.set_xticklabels(labels, fontsize=7.5)
+    ax.set_ylabel("share (%)")
+    ax.set_title("(b) Where the proteins are vs.\nwhere the labels are")
+    ax.legend(frameon=False, fontsize=8)
+
+    fig.tight_layout()
+    save(fig, "fig2_scarcity")
+
+
+# --------------------------------------------------------------------------- fig 3
+def fig_controlled() -> None:
+    """Schematic of the controlled comparison, annotated with the measured
+    disagreement rate read from the generated files."""
+    n = pd.read_parquet(INTERIM / "synthetic_neighbour_1x.parquet",
+                        columns=["protein_id", "mutant", "label"])
+    t = pd.read_parquet(INTERIM / "synthetic_threshold_1x.parquet",
+                        columns=["protein_id", "mutant", "label"])
+    m = n.merge(t, on=["protein_id", "mutant"], suffixes=("_n", "_t"))
+    disagree = (m["label_n"] != m["label_t"]).mean()
+
+    fig, ax = plt.subplots(figsize=(7.2, 2.5))
+    ax.set_xlim(0, 10); ax.set_ylim(0, 3.4); ax.axis("off")
+
+    def box(x, y, w, h, text, fc, ec, fs=8.5):
+        ax.add_patch(mpatches.FancyBboxPatch((x, y), w, h,
+                     boxstyle="round,pad=0.06", fc=fc, ec=ec, lw=1.0))
+        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=fs)
+
+    box(0.2, 1.2, 2.0, 1.0, "real variants\nof one protein", C_LIGHT, C_GREY)
+    box(2.7, 1.2, 2.2, 1.0, "ESM2 masked\nsampling\n(one seed)", "white", C_GREY)
+    box(5.4, 1.2, 2.1, 1.0, "identical\nsequences,\nembeddings,\nzero-shot", "white", "black", 8)
+
+    box(8.0, 2.0, 1.8, 0.7, "neighbour label", C_NEIGH, C_NEIGH)
+    box(8.0, 0.55, 1.8, 0.7, "threshold label", C_THRESH, C_THRESH)
+
+    for x1, x2 in ((2.2, 2.7), (4.9, 5.4)):
+        ax.annotate("", xy=(x2, 1.7), xytext=(x1, 1.7),
+                    arrowprops=dict(arrowstyle="-|>", color=C_GREY, lw=1.1))
+    ax.annotate("", xy=(8.0, 2.35), xytext=(7.5, 1.85),
+                arrowprops=dict(arrowstyle="-|>", color=C_NEIGH, lw=1.3))
+    ax.annotate("", xy=(8.0, 0.9), xytext=(7.5, 1.55),
+                arrowprops=dict(arrowstyle="-|>", color=C_THRESH, lw=1.3))
+
+    ax.add_patch(mpatches.FancyBboxPatch((5.35, 1.15), 2.2, 1.1,
+                 boxstyle="round,pad=0.08", fc="none", ec="black", lw=1.6, ls="-"))
+    ax.text(6.45, 2.55, "verified bit-for-bit equal", ha="center", fontsize=8,
+            style="italic")
+    ax.text(8.9, 1.5, f"labels differ on\n{disagree:.1%} of variants",
+            ha="center", va="center", fontsize=8.5, fontweight="bold")
+    save(fig, "fig3_controlled")
+
+
+# --------------------------------------------------------------------------- fig 4
+def fig_arm_effects() -> None:
+    delta = pd.read_csv(TABLES / "proof_arm_comparison_delta.csv", index_col=0)
+    order = ["proof_neighbour_1x_unfiltered", "proof_neighbour_1x_filtered",
+             "proof_threshold_1x_unfiltered", "proof_threshold_1x_filtered"]
+    order = [a for a in order if a in delta.index]
+    names = ["neighbour,\nunfiltered", "neighbour,\nfiltered",
+             "threshold,\nunfiltered", "threshold,\nfiltered"]
+    colours = [C_NEIGH, C_NEIGH, C_THRESH, C_THRESH]
+    hatches = ["", "///", "", "///"]
+
+    tiers = [c for c in ("ultra_sparse", "sparse") if c in delta.columns]
+    fig, ax = plt.subplots(figsize=(6.4, 3.0))
+    x = np.arange(len(tiers)); w = 0.2
+
+    for i, (arm, nm, col, ht) in enumerate(zip(order, names, colours, hatches)):
+        vals = [delta.loc[arm, t] for t in tiers]
+        ax.bar(x + (i - 1.5) * w, vals, w, label=nm, color=col, hatch=ht,
+               edgecolor="white", lw=0.6)
+
+    ax.axhline(0, color="black", lw=0.9)
+    ax.set_xticks(x)
+    ax.set_xticklabels(["ultra-sparse (≤10 variants)", "sparse (11–30)"])
+    ax.set_ylabel("Δ AUROC vs. baseline")
+    ax.set_title("Augmentation helps only at the extreme of scarcity,\n"
+                 "and the labelling policy decides how much")
+    ax.legend(frameon=False, fontsize=7.5, ncol=4, loc="upper center",
+              bbox_to_anchor=(0.5, -0.18))
+    fig.tight_layout()
+    save(fig, "fig4_arm_effects")
+
+
+# --------------------------------------------------------------------------- fig 5
+def fig_scale() -> None:
+    small = pd.read_csv(TABLES / "metrics_proof_baseline.csv")
+    large = pd.read_csv(TABLES / "metrics_esm150m_baseline.csv")
+
+    def get(df, method, tier):
+        row = df[(df["method"] == method) & (df["tier"] == tier)]
+        return float(row["auroc"].iloc[0]) if len(row) else np.nan
+
+    methods = [("zero_shot", "zero-shot\n(no training)", C_REAL),
+               ("per_protein_logreg_combo", "per-protein\ntrained", C_NEIGH)]
+    fig, ax = plt.subplots(figsize=(5.4, 3.0))
+    x = np.arange(2); w = 0.33
+    for i, (key, label, col) in enumerate(methods):
+        vals = [get(small, key, "macro_per_protein"), get(large, key, "macro_per_protein")]
+        bars = ax.bar(x + (i - 0.5) * w, vals, w, label=label, color=col)
+        for b, v in zip(bars, vals):
+            ax.text(b.get_x() + b.get_width() / 2, v + 0.012, f"{v:.3f}",
+                    ha="center", fontsize=8)
+
+    ax.set_xticks(x); ax.set_xticklabels(["ESM2-8M\n(539 proteins)",
+                                          "ESM2-150M\n(1,512 proteins)"])
+    ax.set_ylabel("macro-averaged AUROC per protein")
+    ax.set_ylim(0, 1.0)
+    ax.set_title("A better representation lifts the untrained score,\n"
+                 "but not the supervised one")
+    ax.legend(frameon=False, fontsize=8, loc="upper left")
+    fig.tight_layout()
+    save(fig, "fig5_scale")
+
+
+# --------------------------------------------------------------------------- fig 6
+def fig_case_study() -> None:
+    tr = pd.read_parquet(PROCESSED / "proof" / "variants_train.parquet")
+    n = pd.read_parquet(INTERIM / "synthetic_neighbour_1x.parquet")
+    t = pd.read_parquet(INTERIM / "synthetic_threshold_1x.parquet")
+
+    real = tr[tr["protein_id"] == CASE_PID][["mutant", "label"]]
+    syn = (n[n["protein_id"] == CASE_PID][["mutant", "seed_mutant", "esm_score", "label"]]
+           .merge(t[t["protein_id"] == CASE_PID][["mutant", "label"]],
+                  on="mutant", suffixes=("_n", "_t"))
+           .sort_values("esm_score"))
+
+    fig, axes = plt.subplots(1, 2, figsize=(7.4, 3.2),
+                             gridspec_kw={"width_ratios": [1, 1.6]})
+
+    ax = axes[0]
+    y = np.arange(len(real))
+    ax.barh(y, [1] * len(real),
+            color=[C_NEIGH if l == 1 else C_REAL for l in real["label"]])
+    ax.set_yticks(y); ax.set_yticklabels(real["mutant"], fontsize=8)
+    ax.set_xticks([]); ax.set_xlim(0, 1.35); ax.invert_yaxis()
+    ax.set_title(f"(a) Every real label for {CASE_GENE}\n"
+                 f"{int(real['label'].sum())} pathogenic, "
+                 f"{int((1 - real['label']).sum())} benign", fontsize=9)
+    ax.legend(handles=[mpatches.Patch(color=C_NEIGH, label="pathogenic"),
+                       mpatches.Patch(color=C_REAL, label="benign")],
+              frameon=False, fontsize=7.5, loc="upper right",
+              bbox_to_anchor=(1.02, -0.04), ncol=2)
+
+    # Panel (b): one row per synthetic variant, the two policies on separate offsets so
+    # they cannot occlude each other. Filled = pathogenic, hollow = benign; a connecting
+    # bar marks the rows where the policies disagree.
+    ax = axes[1]
+    y = np.arange(len(syn), dtype=float)
+    off = 0.19
+    disagree_mask = (syn["label_n"] != syn["label_t"]).to_numpy()
+
+    for yi, dis in zip(y, disagree_mask):
+        if dis:
+            ax.plot([ax.get_xlim()[0]] * 2, [yi - off, yi + off], lw=0)
+    for xi, yi, dis in zip(syn["esm_score"], y, disagree_mask):
+        if dis:
+            ax.plot([xi, xi], [yi - off, yi + off], color="black", lw=1.0, zorder=1)
+
+    for lbl, yy, colour, name in (
+            (syn["label_n"], y - off, C_NEIGH, "neighbour"),
+            (syn["label_t"], y + off, C_THRESH, "threshold")):
+        path = lbl == 1
+        ax.scatter(syn["esm_score"][path.to_numpy()], yy[path.to_numpy()],
+                   facecolor=colour, edgecolor=colour, s=58, zorder=3,
+                   label=f"{name}: pathogenic")
+        ax.scatter(syn["esm_score"][~path.to_numpy()], yy[~path.to_numpy()],
+                   facecolor="white", edgecolor=colour, s=58, lw=1.5, zorder=3,
+                   label=f"{name}: benign")
+
+    ax.set_yticks(y)
+    ax.set_yticklabels([f"{m}  (seed {s})" for m, s in
+                        zip(syn["mutant"], syn["seed_mutant"])], fontsize=7.5)
+    ax.set_ylim(len(syn) - 0.5, -0.5)
+    ax.set_xlabel("ESM2 wild-type-marginal score  (lower = more disruptive)")
+    disagree = int(disagree_mask.sum())
+    ax.set_title(f"(b) Same sequences, different labels:\n"
+                 f"the policies disagree on {disagree} of {len(syn)}", fontsize=9)
+    ax.axvline(0, color=C_GREY, lw=0.8, ls=":")
+    ax.legend(frameon=False, fontsize=7, ncol=2, loc="upper center",
+              bbox_to_anchor=(0.5, -0.22))
+    fig.tight_layout()
+    save(fig, "fig6_case_study")
+
+
+def main() -> None:
+    print("figures ->", FIGS)
+    fig_pipeline()
+    fig_scarcity()
+    fig_controlled()
+    fig_arm_effects()
+    fig_scale()
+    fig_case_study()
+
+
+if __name__ == "__main__":
+    main()
