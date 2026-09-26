@@ -15,13 +15,13 @@ experiments were run. We report the outcome of each, including the one we got wr
     protein has a moderate amount of real data to dilute. The interesting quantity is
     therefore a boundary, not a gradient, and the paper is rewritten around it.
 
-  \item[C2 --- the labelling policy dominates.] \emph{Supported, and it is the strongest
+  \item[C2. The labelling policy dominates.] \emph{Supported, and it is the strongest
     result.} With sequences, embeddings and zero-shot scores held bit-for-bit identical,
     the two policies disagree on close to half the labels they assign and produce
     downstream effects that differ by an order of magnitude. This is the paper's central
     claim and the design isolates it cleanly.
 
-  \item[C3 --- filtering flips the sign.] \emph{Falsified.} We predicted that
+  \item[C3; filtering flips the sign.] \emph{Falsified.} We predicted that
     plausibility filtering would convert a harmful arm into a helpful one in at least
     one setting. It never did. Filtering consistently \emph{damped} the effect: it
     reduced the benefit where augmentation helped, and did not rescue it where
@@ -35,7 +35,7 @@ experiments were run. We report the outcome of each, including the one we got wr
     session survived long enough to reach them. We report the claim as open rather than
     interpolating a curve from a single point.
 
-  \item[C5 --- gains exceed the benchmark's own label noise.] \emph{Not testable as
+  \item[C5, gains exceed the benchmark's own label noise.] \emph{Not testable as
     originally posed.} The contested-label fraction (12.1\%, Section~\ref{sec:noisefloor})
     and an AUROC difference are different units; comparing them directly is a unit
     error, and we decline to make it. The valid form of the test is a sensitivity
@@ -43,19 +43,19 @@ experiments were run. We report the outcome of each, including the one we got wr
     ranking of arms survives. We flag this as the most important immediate extension.
 \end{description}
 
-That C3 failed is worth dwelling on. Filtering is the safeguard the reliability
-literature most naturally suggests, and it is the safeguard that operates on sequences.
-Our results say it does not address the failure mode we can actually measure. That is
-consistent with our central claim rather than incidental to it: a filter that inspects
-sequences cannot see a wrong label.
+C3's failure deserves more than a line. Filtering is the safeguard this literature
+reaches for first, and it is a safeguard that acts on sequences. Our results say it does
+not touch the failure mode we can actually measure. The result follows from our central
+claim rather than sitting beside it: a filter that inspects sequences cannot see a wrong
+label.
 
 \subsection{Why the label channel is the hard one}
 
-The asymmetry is structural. A synthetic sequence is an object that can be examined:
-one can score it, compare it to known variants, check it against a substitution matrix
-or an alignment. A synthetic \emph{label} is a claim about an unobserved biological fact.
-Nothing in the generated artefact carries information about whether that claim is
-correct, so no amount of inspection of the artefact can validate it.
+The asymmetry is structural, not incidental. A synthetic sequence is an object you can
+examine. Score it, compare it against known variants, run it past a substitution matrix
+or an alignment. A synthetic \emph{label} is something else: a claim about a biological
+fact nobody has observed. The generated artefact carries no information about whether
+that claim holds, so inspecting the artefact, however carefully, cannot validate it.
 
 This suggests the safeguards worth building are not better sequence filters but methods
 that either (i) avoid manufacturing labels at all --- treating synthetic variants as
@@ -75,7 +75,7 @@ labels has an irreducible ceiling, and effects small relative to that disagreeme
 should not be read as established.
 
 \paragraph{Model scale, and an honest account of the compute.} The complete grid uses
-ESM2-8M --- the smallest model in the family --- over 539 proteins. We attempted the
+ESM2-8M, the smallest model in the family, over 539 proteins. We attempted the
 same grid at ESM2-150M over 1{,}512 proteins; five free-tier cloud sessions were
 reclaimed mid-run, one after four hours of GPU time, and only the baseline stage ever
 completed at that scale. The augmentation effect sizes reported here are therefore
@@ -104,7 +104,7 @@ and both were silent.
 
 The zero-shot score's sign was inverted in the first complete run. Because the
 wild-type-marginal score is negative for disruptive substitutions while every metric
-assumes higher-means-pathogenic, the baseline reported an AUROC of $0.366$ --- which
+assumes higher-means-pathogenic, the baseline reported an AUROC of $0.366$. Which
 reads as a model with no signal rather than a model that is exactly backwards. It was
 caught only by noticing that $0.366$ and $0.634$ are complements.
 
@@ -112,7 +112,7 @@ Generation reconstructed held-out variants. Because proposals are sampled at pos
 that already carry known variants, the candidate space overlaps the test split by
 construction; 8 of 2{,}763 synthetic variants in an early run were test variants.
 At a $1\times$ ratio this is a 0.3\% contamination; it grows with the augmentation
-ratio, which is precisely the regime where augmentation is most aggressively applied.
+ratio, which is the regime where augmentation is most aggressively applied.
 
 We report these because both are easy to reproduce accidentally, neither produces an
 error, and both inflate results in the direction an author would prefer.
@@ -150,7 +150,7 @@ in the sparsest tier does not survive their removal.
 
 \paragraph{Ratio sweep incomplete.}
 Only the $1\times$ ratio was run. Whether the effect is non-monotone in the amount of
-synthetic data --- a prediction we registered and could not test --- remains open.
+synthetic data --- a prediction we registered and could not test; remains open.
 
 \subsubsection{Components specified but not built}
 

@@ -11,7 +11,7 @@ trained on a gene with a dozen classified variants has almost nothing to learn f
 How little data that means is easy to underestimate. ProteinGym's clinical substitution
 benchmark spans 2{,}525 human proteins \citep{notin2023proteingym}; the median one
 carries fourteen classified variants. For the same proteins, ClinVar
-\citep{landrum2020clinvar} holds 626{,}880 variants of uncertain significance --- an
+\citep{landrum2020clinvar} holds 626{,}880 variants of uncertain significance, an
 order of magnitude more unlabelled than labelled, concentrated in exactly the genes
 where a predictor would earn its keep.
 
@@ -59,8 +59,7 @@ feature extractor for supervised classifiers. The novelty is not in the predicto
 what we do with the generative capability of the same model.
 
 \subsection{Synthetic data augmentation}
-Augmentation is standard practice where labels are scarce, and generative augmentation
---- sampling new training examples from a learned model --- has been applied across
+Augmentation is standard practice where labels are scarce, and generative augmentation, sampling new training examples from a learned model, has been applied across
 modalities. The implicit assumption is that a sampled input inherits, or can be assigned,
 a trustworthy label. In vision and language that assumption is often benign: a rotated
 cat is still a cat, and a paraphrase usually preserves sentiment. In variant effect
@@ -68,7 +67,7 @@ prediction it is not. Two substitutions at the same residue can differ in clinic
 consequence, so a synthetic variant cannot inherit its seed's label by construction, and
 no cheap oracle exists to supply the correct one.
 
-This is the gap we target. To our knowledge the augmentation literature in this domain
+That gap is what we set out to fill. To our knowledge the augmentation literature in this domain
 evaluates end-to-end accuracy without separating the contribution of sequence
 generation from the contribution of label assignment --- which makes a negative result
 uninterpretable, because it cannot say which half to fix.
@@ -96,11 +95,11 @@ A synthetic variant has no experimental or clinical evidence behind it. Whatever
 it carries was not observed; some rule invented it. And a rule that invents labels
 leaves nothing behind to check.
 
-That asymmetry is the whole problem. A sequence can be scored, compared against known
+The asymmetry is the whole problem. A sequence can be scored, compared against known
 variants, tested against a substitution matrix. A label cannot: to the classifier that
 consumes it, a manufactured label is indistinguishable from a real one, and no filter
 operating on sequences will ever say otherwise. If generative augmentation fails in this
-setting, this is where we should expect the failure to originate --- and it is the one
+setting, this is where we should expect the failure to originate. And it is the one
 place the current safeguards do not look.
 
 \subsection{Contributions}
@@ -117,7 +116,7 @@ held \emph{byte-identical} across conditions and only the label-assignment rule 
     classification differs by an order of magnitude between them.
   \item A negative result on plausibility filtering. Sequence-level filters
     (BLOSUM62, model-likelihood floors) reduce the benefit of augmentation rather than
-    protecting against its harm --- they remove useful synthetic data along with noise,
+    protecting against its harm; they remove useful synthetic data along with noise,
     and never convert a harmful arm into a helpful one.
   \item A measured label-noise floor for the benchmark itself. In
     \textbf{12.1\%} of matched variants, ClinVar's own submitting laboratories record
