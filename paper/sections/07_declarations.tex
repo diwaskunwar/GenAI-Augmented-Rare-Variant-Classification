@@ -1,0 +1,59 @@
+% 07_declarations
+\section*{Declarations}
+\addcontentsline{toc}{section}{Declarations}
+
+\paragraph{Ethics approval and consent to participate}
+Not applicable. This study analyses previously published, de-identified, aggregated
+variant classifications from public databases. No human participants, human tissue or
+animals were involved, and no individual-level patient data was accessed.
+
+\paragraph{Consent for publication}
+Not applicable.
+
+\paragraph{Availability of data and materials}
+All data analysed in this study are publicly available and none are redistributed here;
+the pipeline retrieves them from their original sources. The clinical substitution
+benchmark is ProteinGym \citep{notin2023proteingym}, obtained from the AWS Open Data
+registry (\texttt{s3://proteingym}). Clinical classifications are from ClinVar
+\citep{landrum2020clinvar}, GRCh38 release retrieved 2026-09-09 from the NCBI FTP site.
+Byte sizes and SHA-256 checksums of every file used are recorded in the accompanying
+\texttt{code/data/MANIFEST.md}, so a reader can verify they obtained exactly the files
+these results were computed from.
+
+Three derived datasets are released with the code: the within-protein train/validation/
+test splits with sparsity-tier annotations; the 6{,}617 benchmark variants for which
+ClinVar records conflicting laboratory classifications; and the unlabelled deployment
+set of 626{,}880 ClinVar variants of uncertain significance occurring in the benchmark's
+proteins.
+
+\paragraph{Code availability}
+All code is released under the MIT licence, comprising data preparation, feature
+extraction, generation, filtering, training, evaluation, figure generation and the GPU
+launcher. Dependencies are pinned with a lockfile. Correctness is covered by an
+automated suite of 69 tests requiring no model weights and no network access. Every
+table and figure in this manuscript is generated directly from the result files rather
+than transcribed.
+
+\paragraph{Competing interests}
+The author declares no competing interests.
+
+\paragraph{Funding}
+This research received no specific grant from any funding agency in the public,
+commercial or not-for-profit sectors. Computation used free-tier cloud GPU sessions and
+a personal computer; the resulting constraints are stated in
+Section~\ref{sec:discussion}.
+
+\paragraph{Authors' contributions}
+D.K.\ conceived the study, designed and implemented the pipeline, ran the experiments,
+analysed the results, and wrote the manuscript. The author read and approved the final
+manuscript.
+
+\paragraph{Acknowledgements}
+The author thanks the maintainers of ProteinGym, ClinVar and ESM for making their
+resources openly available, without which this work would not have been possible.
+
+\paragraph{Use of generative artificial intelligence}
+Claude (Anthropic) was used as a coding and drafting assistant during implementation and
+manuscript preparation. All experimental results reported here were produced by the
+released code. The author reviewed all content and is responsible for the analysis and
+the conclusions.

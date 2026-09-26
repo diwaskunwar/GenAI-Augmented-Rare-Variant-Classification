@@ -1,0 +1,190 @@
+% 04_discussion
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Pre-registered predictions, and which of them died}
+
+Predictions were committed in writing, each with a stated falsifier, before the
+experiments were run. We report the outcome of each, including the one we got wrong.
+
+\begin{description}
+  \item[C1 --- scarcity governs the sign.] \emph{Partially supported, and the surviving
+    statement is narrower than the prediction.} The benefit is real but confined to the
+    sparsest tier. We predicted a monotone decline in benefit with increasing data; what
+    we observe is a benefit at the extreme of scarcity that turns negative as soon as a
+    protein has a moderate amount of real data to dilute. The interesting quantity is
+    therefore a boundary, not a gradient, and the paper is rewritten around it.
+
+  \item[C2 --- the labelling policy dominates.] \emph{Supported, and it is the strongest
+    result.} With sequences, embeddings and zero-shot scores held bit-for-bit identical,
+    the two policies disagree on close to half the labels they assign and produce
+    downstream effects that differ by an order of magnitude. This is the paper's central
+    claim and the design isolates it cleanly.
+
+  \item[C3 --- filtering flips the sign.] \emph{Falsified.} We predicted that
+    plausibility filtering would convert a harmful arm into a helpful one in at least
+    one setting. It never did. Filtering consistently \emph{damped} the effect: it
+    reduced the benefit where augmentation helped, and did not rescue it where
+    augmentation hurt. The filters remove useful synthetic variants along with noisy
+    ones. This result has been reproduced independently at three scales and on two
+    different machines.
+
+  \item[C4 --- the ratio curve is non-monotone.] \emph{Untested.} Only the $1\times$
+    ratio was run. The sweep was attempted at $1\times$/$5\times$ but the $5\times$ arms
+    require roughly five times the synthetic feature extraction, and no free cloud GPU
+    session survived long enough to reach them. We report the claim as open rather than
+    interpolating a curve from a single point.
+
+  \item[C5 --- gains exceed the benchmark's own label noise.] \emph{Not testable as
+    originally posed.} The contested-label fraction (12.1\%, Section~\ref{sec:noisefloor})
+    and an AUROC difference are different units; comparing them directly is a unit
+    error, and we decline to make it. The valid form of the test is a sensitivity
+    analysis that removes contested variants from the test set and asks whether the
+    ranking of arms survives. We flag this as the most important immediate extension.
+\end{description}
+
+That C3 failed is worth dwelling on. Filtering is the safeguard the reliability
+literature most naturally suggests, and it is the safeguard that operates on sequences.
+Our results say it does not address the failure mode we can actually measure. That is
+consistent with our central claim rather than incidental to it: a filter that inspects
+sequences cannot see a wrong label.
+
+\subsection{Why the label channel is the hard one}
+
+The asymmetry is structural. A synthetic sequence is an object that can be examined:
+one can score it, compare it to known variants, check it against a substitution matrix
+or an alignment. A synthetic \emph{label} is a claim about an unobserved biological fact.
+Nothing in the generated artefact carries information about whether that claim is
+correct, so no amount of inspection of the artefact can validate it.
+
+This suggests the safeguards worth building are not better sequence filters but methods
+that either (i) avoid manufacturing labels at all --- treating synthetic variants as
+unlabelled data for representation learning rather than as labelled training examples;
+(ii) propagate label uncertainty explicitly, so a classifier can discount synthetic
+examples in proportion to how confidently their label was assigned; or (iii) ground the
+label in an independent signal rather than in the same model that generated the
+sequence.
+
+\subsection{An honest reading of the effect sizes}
+
+Several features of this study limit how much weight the numbers bear.
+
+\paragraph{Contested labels.} 12.1\% of matched benchmark variants are classified
+inconsistently by the submitting laboratories themselves. A test set built on such
+labels has an irreducible ceiling, and effects small relative to that disagreement
+should not be read as established.
+
+\paragraph{Model scale, and an honest account of the compute.} The complete grid uses
+ESM2-8M --- the smallest model in the family --- over 539 proteins. We attempted the
+same grid at ESM2-150M over 1{,}512 proteins; five free-tier cloud sessions were
+reclaimed mid-run, one after four hours of GPU time, and only the baseline stage ever
+completed at that scale. The augmentation effect sizes reported here are therefore
+small-model measurements. Their \emph{direction} was reproduced independently at two
+scales on two machines, and the framing result (Table~\ref{tab:scale}) was confirmed at
+the larger scale; the magnitudes should not be assumed to transfer.
+
+This is a limitation of resources, not of the method: the pipeline runs unchanged at any
+scale, checkpoints its expensive stage, and resumes after a lost session. What it cannot
+do is finish a multi-hour job on infrastructure that reclaims the machine without
+warning.
+
+\paragraph{Statistical testing.} Effects are reported as differences at a fixed seed,
+not as significance tests over repeated runs. Per-tier test sets number in the
+thousands, and repeated-seed variance is not characterised. We therefore speak of
+directions and orders of magnitude, not of significance.
+
+\paragraph{Scope restriction.} The primary grid augments only the two sparsest tiers.
+Tiers that are not augmented are unchanged by construction for per-protein models --- a
+control confirming the machinery, not a finding about variant-rich genes.
+
+\subsection{What running it actually taught us}
+
+Two defects in our own pipeline were found by execution and testing rather than review,
+and both were silent.
+
+The zero-shot score's sign was inverted in the first complete run. Because the
+wild-type-marginal score is negative for disruptive substitutions while every metric
+assumes higher-means-pathogenic, the baseline reported an AUROC of $0.366$ --- which
+reads as a model with no signal rather than a model that is exactly backwards. It was
+caught only by noticing that $0.366$ and $0.634$ are complements.
+
+Generation reconstructed held-out variants. Because proposals are sampled at positions
+that already carry known variants, the candidate space overlaps the test split by
+construction; 8 of 2{,}763 synthetic variants in an early run were test variants.
+At a $1\times$ ratio this is a 0.3\% contamination; it grows with the augmentation
+ratio, which is precisely the regime where augmentation is most aggressively applied.
+
+We report these because both are easy to reproduce accidentally, neither produces an
+error, and both inflate results in the direction an author would prefer.
+
+\subsection{Limitations and future work}
+
+We separate limitations that bound how far the reported numbers generalise from
+components that were specified but not built.
+
+\subsubsection{Bounds on the reported effects}
+
+\paragraph{Model and dataset scale.}
+The complete four-arm grid uses ESM2-8M over the 539 benchmark proteins of at most 400
+residues. We attempted the same grid at ESM2-150M over 1{,}512 proteins on free cloud
+GPU time; five sessions were reclaimed mid-run by the provider, one after four hours,
+and only the baseline stage completed at that scale. The augmentation effect sizes are
+therefore small-model measurements. Their direction was reproduced independently at two
+scales on two machines, and the framing result was confirmed at the larger scale, but
+the magnitudes should not be assumed to transfer. This is a resource limitation rather
+than a methodological one: the pipeline runs unchanged at any scale and resumes after a
+lost session.
+
+\paragraph{No significance testing.}
+Effects are differences at a fixed seed, not significance tests over repeated runs.
+Per-tier test sets number in the thousands and repeated-seed variance is not
+characterised, so we speak of directions and orders of magnitude rather than
+significance. Establishing confidence intervals over seeds is the most direct
+strengthening available and requires only compute.
+
+\paragraph{Contested labels bound what is measurable.}
+12.1\% of matched benchmark variants are classified inconsistently by the submitting
+laboratories. A test set built on such labels has an irreducible ceiling, and our
+sensitivity analysis (Section~\ref{sec:results-sensitivity}) shows the ranking of arms
+in the sparsest tier does not survive their removal.
+
+\paragraph{Ratio sweep incomplete.}
+Only the $1\times$ ratio was run. Whether the effect is non-monotone in the amount of
+synthetic data --- a prediction we registered and could not test --- remains open.
+
+\subsubsection{Components specified but not built}
+
+\paragraph{Conservation filter.}
+A filter using per-protein multiple sequence alignments is specified in
+Section~\ref{sec:methods} but unimplemented; it requires an alignment download we did
+not perform. We report it as absent rather than approximating it. It is the filter most
+likely to behave differently from the two we did evaluate, because conservation is
+evidence about the position that is independent of the model doing the generating.
+
+\paragraph{Evo is unused.}
+All generation and scoring is ESM2 \citep{lin2023esm2}. Whether a genome-scale model
+such as Evo \citep{nguyen2024evo} shows the same label-channel behaviour is untested,
+and it is a meaningful gap: a model trained on different data at a different scale might
+manufacture labels with different failure characteristics.
+
+\paragraph{``Low homology'' is approximated.}
+The property that most directly defines a rare gene is shallow evolutionary coverage.
+We approximate it with labelled-variant count because the benchmark's reference files
+carry alignment filenames but no depth statistic. The two are correlated but not
+identical, and computing true alignment depth would sharpen the tier definition.
+
+\subsubsection{The most valuable next step}
+
+The 626{,}880 ClinVar variants of uncertain significance in these same proteins are the
+real deployment target, and they are already prepared as an unlabelled inference set.
+Asking whether augmented models rank them differently from baseline models is a
+qualitative evaluation that does not require ground truth to be informative: systematic
+disagreement concentrated in particular genes or substitution types would itself be a
+finding, and would connect this work to the clinical decision it is meant to support.
+
+Beyond that, the mechanism we identify suggests three concrete directions, in increasing
+order of ambition: treat synthetic variants as unlabelled data for representation
+learning rather than as labelled examples; propagate label uncertainty so a classifier
+discounts synthetic examples in proportion to how confidently their label was assigned;
+or ground the synthetic label in a signal independent of the model that generated the
+sequence, such as a functional assay or an orthogonal predictor.
