@@ -1,10 +1,16 @@
-\documentclass[11pt]{article}
+% Manuscript for journal submission: 12pt, double-spaced, continuously line-numbered,
+% with a separate title page. These are review-copy conventions, not the journal's
+% typeset appearance.
+\documentclass[12pt]{article}
 
 \usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{newtxtext}  % Times Roman for text (Springer: "10-point Times Roman")
+\usepackage[left]{lineno}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{amsmath,amssymb}
-\usepackage[numbers,sort&compress]{natbib}
+\usepackage[round,authoryear]{natbib}
 \usepackage[hidelinks]{hyperref}
 \usepackage{titlesec}
 
@@ -16,53 +22,81 @@
 
 \title{The Label, Not the Sequence: Locating the Failure Mode of\\
        Generative Data Augmentation for Rare-Variant Classification}
-\author{Diwas Kunwar\thanks{Independent researcher. Code, tests and the unlabelled
-deployment set accompany this manuscript; see Declarations.}}
+\author{Diwas Kunwar\textsuperscript{1}}
 \date{\today}
 
 \begin{document}
+
+% ------------------------------------------------------------------ title page
 \maketitle
+\thispagestyle{empty}
+
+\begin{center}
+\begin{minipage}{0.86\textwidth}
+\raggedright\normalsize
+
+\textbf{Affiliation.}\ \ \textsuperscript{1}Independent researcher, Kathmandu, Nepal.
+
+\smallskip
+\textbf{Corresponding author.}\ \ Diwas Kunwar.
+Email: \texttt{[to be supplied]}.
+ORCID: \texttt{[to be supplied]}.
+
+\smallskip
+\textbf{Article type.}\ \ Research article.
+
+\smallskip
+\textbf{Declarations summary.}\ \ The author declares no competing interests. This
+research received no external funding. No ethics approval was required: the study
+analyses public, de-identified, aggregated variant classifications. Full statements
+appear under \emph{Statements and Declarations}.
+
+\end{minipage}
+\end{center}
+
+\newpage
+
+% ------------------------------------------------------- abstract page
+\doublespacing
+\linenumbers
 
 % ---------------------------------------------------------------- structured abstract
 \begin{abstract}
-\noindent\textbf{Background.}
-Variants of uncertain significance are the modal outcome of clinical sequencing in rare
-disease genes, and the obstacle is labelled data: across a standard clinical benchmark
-the median protein carries only fourteen classified variants, while ten times as many
-uncertain ones await a call. Generative protein language models promise a remedy by
-synthesising additional training variants. The risk usually attached to that promise is
-that such models hallucinate implausible sequences. We argue the risk has been located
-in the wrong place: a synthetic variant carries no observed label, so its label is
-manufactured by a rule, and unlike a sequence a manufactured label cannot be inspected
-or filtered.
+\noindent\textbf{Background}\quad
+Variants of uncertain significance are the usual outcome of clinical sequencing in rare
+disease genes, and the obstacle is labelled data: in a standard clinical benchmark the
+median protein carries only fourteen classified variants. Generative protein language
+models promise a remedy by synthesising additional training variants, and the risk
+usually attached to that promise is that such models produce implausible sequences. We
+argue the risk lies elsewhere. A synthetic variant carries no observed label, so its
+label is manufactured by a rule, and unlike a sequence a manufactured label cannot be
+inspected or filtered.
 
-\noindent\textbf{Results.}
-We isolate the label channel with a design that holds the generated sequences, their
-embeddings and their zero-shot scores bit-for-bit identical across conditions while
-varying only the label-assignment rule. The two rules disagree on 49.9\% of the labels
-they assign to the same molecules, and their downstream effect on classification differs
-by an order of magnitude ($+0.0637$ versus $+0.0045$ AUROC in the sparsest tier).
-Benefit appears only where proteins carry ten or fewer classified variants and turns
-negative beyond it. Sequence-level plausibility filters reduce the benefit rather than
-protecting against the harm, falsifying a pre-registered prediction and doing so
-consistently at three scales. Scaling the encoder does not dissolve the problem: moving
-from ESM2-8M to ESM2-150M lifts the untrained zero-shot score by 0.19 AUROC while the
-supervised per-protein classifier fails to follow.
+\noindent\textbf{Results}\quad
+We isolate the labelling step by holding the generated sequences, their embeddings and
+their model scores identical across conditions while varying only the labelling rule.
+Two defensible rules disagree on 49.9\% of the labels they assign to the same molecules,
+and their downstream effects differ by an order of magnitude. Benefit appears only in
+proteins with ten or fewer classified variants and turns negative beyond that boundary.
+Sequence-level plausibility filters reduce the benefit rather than preventing the harm,
+falsifying a prediction we registered in advance. Enlarging the encoder does not help:
+the untrained score gains 0.19 in discrimination while the supervised classifier does
+not follow.
 
-\noindent\textbf{Conclusions.}
-In this setting the manufactured label, not sequence realism, is the dominant error
-channel, and the safeguards currently proposed cannot detect it. We additionally
-quantify a bound on what any such result can mean: in 12.1\% of matched benchmark
-variants the submitting clinical laboratories record conflicting classifications, and
-the ranking of methods in the sparsest tier does not survive their removal.
+\noindent\textbf{Conclusions}\quad
+The manufactured label, not sequence realism, is the dominant error channel here, and
+current safeguards cannot detect it. We further show that in 12.1\% of matched benchmark
+variants the submitting laboratories themselves disagree, and that method rankings in
+the sparsest proteins do not survive removing those variants.
 \end{abstract}
 
 \vspace{0.4em}
-\noindent\textbf{Keywords}\ \ Variant of uncertain significance $\cdot$ Rare disease
-genomics $\cdot$ Protein language models $\cdot$ Data augmentation $\cdot$ Label noise
-$\cdot$ ESM2 $\cdot$ ProteinGym $\cdot$ ClinVar
+\noindent\textbf{Keywords:}\ \ Variant of uncertain significance $\cdot$ Rare
+disease genomics $\cdot$ Protein language models $\cdot$ Data augmentation $\cdot$
+Label noise $\cdot$ Clinical variant classification
 \vspace{0.8em}
 
+\newpage
 \input{sections/01_background}
 \input{sections/02_methods}
 \input{sections/03_results}
@@ -71,7 +105,9 @@ $\cdot$ ESM2 $\cdot$ ProteinGym $\cdot$ ClinVar
 \input{sections/06_abbreviations}
 \input{sections/07_declarations}
 
-\bibliographystyle{plainnat}
+\newpage
+\nolinenumbers
+\bibliographystyle{apalike}
 \bibliography{references}
 
 \end{document}

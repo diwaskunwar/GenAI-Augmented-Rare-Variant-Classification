@@ -23,7 +23,7 @@ if [[ "$what" == "all" || "$what" == "docx" ]]; then
   # --lua-filter: LaTeX \paragraph becomes a level-4 heading, which --number-sections
   # would render as "4.3.0.1"; those are run-in lead-ins, not numbered subsections.
   "$PANDOC" main.tex --from=latex --to=docx \
-    --bibliography=references.bib --citeproc \
+    --bibliography=references.bib --citeproc --csl=template/apa.csl \
     --metadata reference-section-title="References" \
     --number-sections --lua-filter=unnumber-paragraphs.lua --lua-filter=figures-png.lua \
     --reference-doc=template/reference-submission.docx \
