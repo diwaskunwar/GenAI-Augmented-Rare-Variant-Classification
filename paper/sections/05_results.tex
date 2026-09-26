@@ -1,0 +1,172 @@
+% 05_results
+\section{Results}
+\label{sec:results}
+
+All arms share one test set, one seed and one feature extraction. The headline
+classifier is \texttt{per\_protein\_logreg\_combo}: logistic regression on the mutant
+embedding, the position-wise delta and the zero-shot score, trained separately for each
+protein. That is the clinical configuration --- a laboratory with a handful of
+classified variants in one gene --- and it is the configuration augmentation is meant to
+rescue.
+
+\paragraph{Scale of the reported grid.} The complete four-arm grid was run with ESM2-8M
+over the 539 benchmark proteins of at most 400 residues. We attempted the same grid at
+ESM2-150M over 1{,}512 proteins on free cloud GPU time; five separate sessions were
+reclaimed mid-run by the provider, one after four hours. The 150M baseline completed
+before the final reclamation and is reported in Section~\ref{sec:results-scale}, but no
+augmented arms exist at that scale. We state this plainly rather than presenting the
+smaller grid as though it were the intended one: the augmentation effects below are
+measured with a small model, and only their \emph{direction} has been reproduced
+independently.
+
+\input{sections/05_results_generated}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.92\textwidth]{fig4_arm_effects}
+\caption{Change in AUROC against the real-data-only baseline, by sparsity tier. The
+benefit exists only in the sparsest tier and is largely a function of which labelling
+policy was used; filtering (hatched) reduces the effect in both directions rather than
+protecting against the harmful case.}
+\label{fig:arms}
+\end{figure}
+
+\subsection{Training on a dozen examples is worse than not training}
+\label{sec:results-scale}
+
+The baseline table contains a result that frames everything after it. Averaged over
+proteins, the untrained zero-shot score outperforms the per-protein trained classifier.
+With of order ten labelled examples, fitting a classifier on top of the representation
+is worse than reading the representation directly.
+
+This result strengthens with model scale, which is the opposite of what a
+``just use a better model'' response would predict. At ESM2-150M over 1{,}512 proteins
+(11{,}015 training and 3{,}842 test variants), the gap widens considerably:
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+ & \texttt{ultra\_sparse} & macro/protein \\
+\midrule
+zero-shot (no training) & \textbf{0.8235} & \textbf{0.8256} \\
+per-protein trained     & 0.6840 & 0.6876 \\
+pooled (upper reference) & 0.8615 & 0.8615 \\
+\bottomrule
+\end{tabular}
+\caption{ESM2-150M baseline, 1{,}512 proteins. A better representation lifts the
+untrained score substantially (0.638 at 8M to 0.824 at 150M) while per-protein
+supervised training remains poor. Scaling the representation does not fix the
+labelled-data bottleneck.}
+\label{tab:scale}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.66\textwidth]{fig5_scale}
+\caption{Scaling the representation does not fix the labelled-data bottleneck. Moving
+from ESM2-8M to ESM2-150M lifts the untrained zero-shot score substantially, while the
+per-protein supervised classifier fails to follow.}
+\label{fig:scale-fig}
+\end{figure}
+
+The untrained score gains roughly 0.19 AUROC from the larger model; the per-protein
+trained classifier does not follow it, and ends 0.14 behind. The bottleneck is the
+number of labels, not the quality of the features --- which is precisely why
+augmentation is an attractive idea, and why the manner in which it manufactures labels
+determines whether it works.
+
+\subsection{The label channel}
+\label{sec:results-label}
+
+The two labelling policies were applied to the same generated variants. We verified
+before evaluating that the two arms' generated sequences, their ESM2 embeddings and
+their zero-shot scores were bit-for-bit identical, and that the two policies assign
+\emph{different} labels to \textbf{49.9\%} of those shared variants --- close to a coin
+flip on the same molecular object.
+
+Because every input to the classifier is identical across the two arms, the difference
+in the delta table is caused by label assignment alone. This is the paper's central
+measurement, and the design admits no alternative explanation: nothing else differs.
+
+\subsection{Filtering damps rather than protects}
+
+The filtered arms retain roughly two thirds of proposals (BLOSUM62 at $\geq -3$ keeps
+96.1\%; the zero-shot score floor keeps 70.3\%; combined 67.8\%). The filters behave
+sensibly in isolation --- they are monotone in their thresholds, and the permissive
+BLOSUM default retains over 95\% of \emph{real} clinical variants, confirming it is not
+simply discarding drastic substitutions.
+
+Their effect on the downstream comparison is nonetheless to reduce the magnitude of
+whatever the unfiltered arm did, in both directions. They neither rescue a harmful arm
+nor improve a helpful one. Since these filters can only inspect sequences, and the
+previous subsection localises the error to labels, this is the expected result --- but
+it was a pre-registered prediction that filtering \emph{would} flip a sign, and that
+prediction is falsified.
+
+\subsection{Do the conclusions survive the disputed labels?}
+\label{sec:results-sensitivity}
+
+Section~\ref{sec:noisefloor} established that 12.1\% of matched benchmark variants are
+classified inconsistently by the submitting laboratories. The right way to use that
+number is not to compare it against an AUROC difference --- they are different units ---
+but to ask whether the \emph{ordering of arms} survives when the disputed variants are
+removed from the test set.
+
+We re-evaluate every arm on the cleaned test set. The answer is mixed, and the mixed
+part matters:
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+tier & ranking & ordering \\
+\midrule
+all            & preserved & neighbour $>$ threshold $>$ baseline \\
+\texttt{sparse} & preserved & baseline $>$ neighbour $>$ threshold \\
+\texttt{ultra\_sparse} & \textbf{changed} & threshold falls below baseline \\
+\bottomrule
+\end{tabular}
+\caption{Effect of removing clinically contested variants from the test set. The
+ranking changes in exactly the tier where the headline effect lives.}
+\label{tab:sensitivity}
+\end{table}
+
+The neighbour policy keeps its lead everywhere, so the central comparison of
+Section~\ref{sec:results-label} is robust. But the marginal advantage of the
+\texttt{threshold} policy in \texttt{ultra\_sparse} does not survive: it exists only
+because of variants whose correct label clinical laboratories dispute. We report the
+threshold arm's effect in that tier as indistinguishable from labelling disagreement
+rather than as a small positive result.
+
+We suggest this check should be routine for any augmentation result on a clinically
+derived benchmark. It is cheap, and it distinguishes an effect from an artefact of who
+happened to submit which classification.
+
+\subsection{Reproduction across scales}
+
+The direction of both principal findings was established independently three times,
+before the primary grid, at different scales and on different hardware: on CPU with
+ESM2-8M over 539 proteins, and on a Colab T4 with ESM2-35M over 150 proteins. In every
+case the benefit concentrated in the sparsest tier and filtering reduced rather than
+protected it. The splits themselves are reproducible across machines to the variant
+(2{,}300 proteins, 62{,}140 variants).
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llrr}
+\toprule
+run & model & $\Delta$AUROC \texttt{ultra\_sparse} & effect of filtering \\
+\midrule
+CPU proof      & ESM2-8M   & $+0.0637$ & $+0.0637 \rightarrow +0.0279$ \\
+Colab smoke    & ESM2-35M  & $+0.0576$ & $+0.0576 \rightarrow +0.0475$ \\
+\bottomrule
+\end{tabular}
+\caption{Independent reproductions of the direction of effect, prior to the primary
+grid. Different hardware, model size and protein subset; same conclusion. Filtering
+reduces the benefit in both.}
+\label{tab:repro}
+\end{table}

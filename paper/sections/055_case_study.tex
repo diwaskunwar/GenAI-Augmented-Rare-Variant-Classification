@@ -1,0 +1,103 @@
+% 055_case_study
+\section{Case Study: \textit{SDHC}}
+\label{sec:case}
+
+Aggregate AUROC differences are easy to report and hard to interpret. This section
+follows one protein through the whole pipeline so the mechanism behind the numbers is
+visible on a concrete example.
+
+\subsection{The gene}
+
+\textit{SDHC} (succinate dehydrogenase complex subunit C, RefSeq \texttt{NP\_002992.1},
+169 residues) is a hereditary paraganglioma--pheochromocytoma gene. It is a fair
+representative of the target regime: a real clinical gene, short enough to be
+inexpensive to model, and carrying exactly the handful of classified variants that makes
+supervised learning marginal.
+
+In our splits it has \textbf{seven} labelled training variants and two held-out test
+variants. Of the seven, six are pathogenic and one is benign
+(Figure~\ref{fig:case}a). This imbalance is not unusual --- clinical sequencing is
+targeted at suspected disease genes, so the variants that get classified are
+disproportionately the ones someone suspected.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+split & variants & labels \\
+\midrule
+train & P54S, S68P, G75R, G75D, S98P, H127Y, H127R & 6 pathogenic, 1 benign \\
+test  & R72L, Y126C & 2 pathogenic \\
+\bottomrule
+\end{tabular}
+\caption{All labelled \textit{SDHC} variants available to the classifier. Seven training
+examples against a 169-residue protein is the entire evidence base.}
+\label{tab:case-real}
+\end{table}
+
+\subsection{What generation produces}
+
+Generation proposes substitutions at positions that already carry a known variant. For
+\textit{SDHC} at a $1\times$ ratio it produced seven synthetic variants, drawn from four
+seed positions (68, 75, 127). Every one is a plausible single substitution, and every
+one is a sequence that no laboratory has ever classified.
+
+\subsection{Where the two policies diverge}
+
+This is the point of the case study. The seven synthetic sequences are identical across
+both arms. The labels are not.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llrcc}
+\toprule
+synthetic & seed & ESM2 score & neighbour & threshold \\
+\midrule
+S68W  & S68P  & $-0.791$ & pathogenic & pathogenic \\
+G75T  & G75R  & $-0.553$ & pathogenic & pathogenic \\
+S68E  & S68P  & $-0.266$ & pathogenic & \textbf{benign} \\
+G75A  & G75D  & $+0.282$ & pathogenic & \textbf{benign} \\
+G75L  & G75D  & $+0.384$ & pathogenic & \textbf{benign} \\
+H127I & H127R & $+0.954$ & pathogenic & \textbf{benign} \\
+H127L & H127Y & $+2.073$ & pathogenic & \textbf{benign} \\
+\bottomrule
+\end{tabular}
+\caption{The same seven synthetic \textit{SDHC} variants under both labelling policies.
+They disagree on five of seven. \texttt{neighbour} inherits the seed's label, and every
+seed here happened to be pathogenic, so it labels everything pathogenic. \texttt{threshold}
+reads the ESM2 score and flips to benign as the substitution becomes less disruptive.}
+\label{tab:case-synth}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{fig6_case_study}
+\caption{\textit{SDHC} end to end. (a) The seven real labels the classifier has to learn
+from. (b) The seven synthetic variants, ordered by ESM2 wild-type-marginal score, with
+both policies' labels shown. Filled markers are pathogenic, hollow benign; the vertical
+bars mark the five variants where the policies disagree.}
+\label{fig:case}
+\end{figure}
+
+\subsection{Why this is the failure mode}
+
+Both policies are defensible in the abstract, and both are wrong in an instructive way.
+
+\texttt{neighbour} assumes the position is what matters. On this gene it inherits from a
+set of seeds that are 86\% pathogenic, so it manufactures a training set in which
+essentially every synthetic variant is pathogenic --- including \texttt{H127L}, which
+ESM2 scores at $+2.073$, i.e.\ \emph{more} favourable than the wild-type residue. Calling
+that pathogenic is not a subtle error.
+
+\texttt{threshold} assumes the model's fitness estimate is a proxy for clinical
+consequence. It avoids that particular absurdity, but it has effectively replaced the
+label with the feature: a classifier trained on threshold-assigned labels is being
+taught to reproduce the zero-shot score it already has as an input.
+
+Neither failure is visible to a plausibility filter. Every one of these seven sequences
+is a chemically reasonable single substitution at a position known to tolerate
+variation; BLOSUM62 and a likelihood floor pass them. The sequences are fine. What is
+manufactured, unverifiable, and wrong about half the time is the label --- and that is
+the quantity the downstream classifier actually trains on.

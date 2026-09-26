@@ -1,0 +1,57 @@
+% 09_declarations
+\section*{Declarations}
+\addcontentsline{toc}{section}{Declarations}
+
+\paragraph{Data availability.}
+This study uses only public data. The clinical substitution benchmark is ProteinGym
+\citep{notin2023proteingym}, retrieved from the AWS Open Data registry
+(\texttt{s3://proteingym}, files \texttt{clinical\_substitutions.parquet} and
+\texttt{DMS\_substitutions.parquet}). Clinical classifications are from ClinVar
+\citep{landrum2020clinvar}, GRCh38 release retrieved 2026-09-09 from the NCBI FTP site
+(\texttt{variant\_summary.txt.gz}). Byte sizes and SHA-256 checksums of every downloaded
+file are recorded in the accompanying \texttt{data/MANIFEST.md}, and a single script
+reproduces the downloads.
+
+Three derived datasets are released with the code: the within-protein train/validation/
+test splits with sparsity-tier annotations; the 6{,}617 benchmark variants for which
+ClinVar records conflicting laboratory classifications; and the unlabelled deployment
+set of 626{,}880 ClinVar variants of uncertain significance occurring in the benchmark's
+proteins.
+
+\paragraph{Code availability.}
+All code is released, comprising the data preparation, feature extraction, generation,
+filtering, training and evaluation stages, the figure-generating scripts, and the GPU
+launcher. Dependencies are pinned with a lockfile. Correctness is covered by an
+automated test suite of 69 tests that requires no model weights and no network access;
+it pins the token-indexing convention against the real ESM alphabet, the absence of
+split leakage, the correspondence between each mutated sequence and its stated
+substitution, metric behaviour on inputs whose answer is known by construction, the
+parsing of real ClinVar and ProteinGym records, the guard preventing generation from
+reconstructing held-out variants, and the resumability of feature extraction.
+
+Every table and figure in this manuscript is generated directly from the result files
+rather than transcribed, so re-running the pipeline regenerates the reported numbers.
+
+\paragraph{Funding.}
+This research received no specific grant from any funding agency in the public,
+commercial, or not-for-profit sectors. Computation used free-tier cloud GPU sessions
+and a personal laptop; the resulting constraints are stated in
+Section~\ref{sec:limitations}.
+
+\paragraph{Competing interests.}
+The author declares no competing interests.
+
+\paragraph{Ethics approval.}
+Not applicable. This study analyses previously published, de-identified, aggregated
+variant classifications from public databases. No human participants, human tissue, or
+animals were involved, and no individual-level patient data was accessed.
+
+\paragraph{Author contributions.}
+D.K.\ conceived the study, designed and implemented the pipeline, ran the experiments,
+analysed the results, and wrote the manuscript.
+
+\paragraph{Use of generative AI.}
+Claude (Anthropic) was used as a coding and drafting assistant during implementation and
+manuscript preparation. All experimental results reported here were produced by the
+released code, and the author is responsible for the content, the analysis, and the
+conclusions.

@@ -1,0 +1,77 @@
+# ---------------------------------------------------------------------------
+# What this repository does and does not carry
+#
+# Everything excluded below is REGENERABLE by a collaborator from committed code:
+#   raw data        -> bash code/scripts/download_data.sh   (checksums in MANIFEST.md)
+#   splits          -> uv run python code/scripts/build_splits.py
+#   ESM features    -> GPU stage, see train/README.md
+#   environments    -> uv sync   (exact versions pinned in uv.lock)
+#
+# What IS committed: all source, tests, the pinned lockfiles, the result tables and
+# figures the paper is built from, the manuscript sources, and the built PDF/DOCX.
+# Total checkout is a few MB rather than the ~2.8 GB working tree.
+# ---------------------------------------------------------------------------
+
+# --- Python environments (regenerate: uv sync) -----------------------------
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# --- Downloaded data (regenerate: code/scripts/download_data.sh) -----------
+# ~818 MB. Byte sizes and SHA-256 checksums are committed in data/MANIFEST.md
+# so a collaborator can verify they fetched exactly what these results used.
+code/data/raw/
+
+# --- Derived data (regenerate: build_splits.py, clinvar_crosscheck.py) -----
+code/data/processed/
+code/data/interim/
+
+# --- Upstream source checkouts (regenerate: download_data.sh) --------------
+# Shallow clones of ProteinGym / esm / evo, ~333 MB. Not ours to vendor.
+code/external/
+
+# --- Model weights and large binaries --------------------------------------
+*.pt
+*.ckpt
+*.safetensors
+*.npz
+*.parquet
+*.h5
+torch_hub/
+.cache/
+
+# --- GPU run artefacts ------------------------------------------------------
+# Feature files pulled off a Colab VM mid-run, and archives downloaded back.
+train/artifacts/
+train/results/
+*.tar.gz
+
+# --- Logs -------------------------------------------------------------------
+code/results/logs/
+*.log
+
+# --- Reference PDFs ---------------------------------------------------------
+# Published papers. Freely available from the DOIs in paper/references.bib, but
+# redistributing publisher PDFs is not ours to do.
+paper/refs/*.pdf
+
+# --- LaTeX intermediates ----------------------------------------------------
+*.aux
+*.bbl
+*.blg
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# --- OS / editor ------------------------------------------------------------
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
