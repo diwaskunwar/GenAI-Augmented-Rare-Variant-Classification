@@ -32,14 +32,14 @@ divergence between the arms.}
 \subsubsection{Benchmark}
 
 We use the clinical substitution track of ProteinGym
-\citep{notin2023proteingym}: \textbf{62{,}727} missense variants across \textbf{2{,}525}
+\citep{notin2023proteingym}: 62{,}727 missense variants across 2{,}525
 human proteins, each labelled Pathogenic or Benign (32{,}000 / 30{,}727). Each record
 supplies the wild-type sequence, the mutated sequence, the substitution in one-letter
 form (e.g.\ \texttt{R327Q}) and a RefSeq protein accession.
 
 The property that makes this benchmark suitable is its sparsity. After discarding
-proteins with fewer than four labelled variants, \textbf{2{,}300} proteins and
-\textbf{62{,}140} variants remain, with a \emph{median of 14 labelled variants per
+proteins with fewer than four labelled variants, 2{,}300 proteins and
+62{,}140 variants remain, with a \emph{median of 14 labelled variants per
 protein}. The benchmark is not small by accident. It reflects the regime a clinical
 laboratory actually works in.
 
@@ -103,7 +103,7 @@ with the stated residues.
 
 We join the benchmark to ClinVar \citep{landrum2020clinvar} (GRCh38 release retrieved
 2026-09-09) on gene symbol and protein-level substitution, parsed from ClinVar's
-\texttt{Name} field. Of 60{,}461 joinable variants, \textbf{54{,}673} (90.4\%) match a
+\texttt{Name} field. Of 60{,}461 joinable variants, 54{,}673 (90.4\%) match a
 ClinVar record.
 
 Two findings matter for interpreting any result on this benchmark.
@@ -117,7 +117,7 @@ We report it only as a check that the join is correct.
 
 \paragraph{One matched variant in eight is contested.}
 A measure that does not depend on source independence is available inside ClinVar
-itself. \textbf{6{,}617 of 54{,}673} matched variants (\textbf{12.1\%}) carry ClinVar's
+itself. 6{,617 of 54{,}673} matched variants (12.1\%) carry ClinVar's
 \texttt{conflicting classifications of pathogenicity}, submitting laboratories
 actively disagree, while the benchmark assigns each a confident binary label
 (4{,}450 Benign, 2{,}167 Pathogenic).
@@ -128,7 +128,7 @@ consequences in Section~\ref{sec:discussion}.
 
 \subsubsection{The unlabelled deployment set}
 
-The same ClinVar release contains \textbf{626{,}880} variants of uncertain significance
+The same ClinVar release contains 626{,}880 variants of uncertain significance
 in 2{,}360 of these proteins that the benchmark does not label, ten times the size of
 the labelled set. These are the variants a deployed classifier would actually be asked
 to triage. We release them as an unlabelled inference set but do not evaluate on them,
