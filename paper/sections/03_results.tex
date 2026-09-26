@@ -5,8 +5,8 @@
 All arms share one test set, one seed and one feature extraction. The headline
 classifier is \texttt{per\_protein\_logreg\_combo}: logistic regression on the mutant
 embedding, the position-wise delta and the zero-shot score, trained separately for each
-protein. That is the clinical configuration --- a laboratory with a handful of
-classified variants in one gene --- and it is the configuration augmentation is meant to
+protein. That is the clinical configuration, a laboratory with a handful of
+classified variants in one gene, and it is the configuration augmentation is meant to
 rescue.
 
 \paragraph{Scale of the reported grid.} The complete four-arm grid was run with ESM2-8M
@@ -39,8 +39,8 @@ proteins, the untrained zero-shot score outperforms the per-protein trained clas
 With of order ten labelled examples, fitting a classifier on top of the representation
 is worse than reading the representation directly.
 
-This result strengthens with model scale, which is the opposite of what a
-``just use a better model'' response would predict. At ESM2-150M over 1{,}512 proteins
+Scale makes the gap worse, not better, which is the opposite of what a
+``just use a bigger model'' reply would predict. At ESM2-150M over 1{,}512 proteins
 (11{,}015 training and 3{,}842 test variants), the gap widens considerably:
 
 \begin{table}[h]
@@ -73,7 +73,7 @@ per-protein supervised classifier fails to follow.}
 
 The untrained score gains roughly 0.19 AUROC from the larger model; the per-protein
 trained classifier does not follow it, and ends 0.14 behind. The bottleneck is the
-number of labels, not the quality of the features --- which is precisely why
+number of labels, not the quality of the features --- which is why
 augmentation is an attractive idea, and why the manner in which it manufactures labels
 determines whether it works.
 
@@ -83,7 +83,7 @@ determines whether it works.
 The two labelling policies were applied to the same generated variants. We verified
 before evaluating that the two arms' generated sequences, their ESM2 embeddings and
 their zero-shot scores were bit-for-bit identical, and that the two policies assign
-\emph{different} labels to \textbf{49.9\%} of those shared variants --- close to a coin
+\emph{different} labels to \textbf{49.9\%} of those shared variants. Close to a coin
 flip on the same molecular object.
 
 Because every input to the classifier is identical across the two arms, the difference
@@ -94,7 +94,7 @@ measurement, and the design admits no alternative explanation: nothing else diff
 
 The filtered arms retain roughly two thirds of proposals (BLOSUM62 at $\geq -3$ keeps
 96.1\%; the zero-shot score floor keeps 70.3\%; combined 67.8\%). The filters behave
-sensibly in isolation --- they are monotone in their thresholds, and the permissive
+sensibly in isolation; they are monotone in their thresholds, and the permissive
 BLOSUM default retains over 95\% of \emph{real} clinical variants, confirming it is not
 simply discarding drastic substitutions.
 
@@ -110,8 +110,7 @@ prediction is falsified.
 
 Section~\ref{sec:noisefloor} established that 12.1\% of matched benchmark variants are
 classified inconsistently by the submitting laboratories. The right way to use that
-number is not to compare it against an AUROC difference --- they are different units ---
-but to ask whether the \emph{ordering of arms} survives when the disputed variants are
+number is not to compare it against an AUROC difference --- they are different units, but to ask whether the \emph{ordering of arms} survives when the disputed variants are
 removed from the test set.
 
 We re-evaluate every arm on the cleaned test set. The answer is mixed, and the mixed
@@ -163,7 +162,7 @@ supervised learning marginal.
 
 In our splits it has \textbf{seven} labelled training variants and two held-out test
 variants. Of the seven, six are pathogenic and one is benign
-(Figure~\ref{fig:case}a). This imbalance is not unusual --- clinical sequencing is
+(Figure~\ref{fig:case}a). Such imbalance is common --- clinical sequencing is
 targeted at suspected disease genes, so the variants that get classified are
 disproportionately the ones someone suspected.
 
@@ -192,7 +191,7 @@ one is a sequence that no laboratory has ever classified.
 
 \subsubsection{Where the two policies diverge}
 
-This is the point of the case study. The seven synthetic sequences are identical across
+Here is the point of the case study. The seven synthetic sequences are identical across
 both arms. The labels are not.
 
 \begin{table}[h]
@@ -234,7 +233,7 @@ Both policies are defensible in the abstract, and both are wrong in an instructi
 
 \texttt{neighbour} assumes the position is what matters. On this gene it inherits from a
 set of seeds that are 86\% pathogenic, so it manufactures a training set in which
-essentially every synthetic variant is pathogenic --- including \texttt{H127L}, which
+essentially every synthetic variant is pathogenic. Including \texttt{H127L}, which
 ESM2 scores at $+2.073$, i.e.\ \emph{more} favourable than the wild-type residue. Calling
 that pathogenic is not a subtle error.
 
@@ -246,7 +245,7 @@ taught to reproduce the zero-shot score it already has as an input.
 Neither failure is visible to a plausibility filter. Every one of these seven sequences
 is a chemically reasonable single substitution at a position known to tolerate
 variation; BLOSUM62 and a likelihood floor pass them. The sequences are fine. What is
-manufactured, unverifiable, and wrong about half the time is the label --- and that is
+manufactured, unverifiable, and wrong about half the time is the label; and that is
 the quantity the downstream classifier actually trains on.
 
 \subsection{Reproduction across scales}

@@ -5,14 +5,14 @@
 Rare-variant classification has a circular problem at its centre: the genes that most
 need a predictor are the genes with the fewest labels to build one. Generative
 augmentation offers a way out, and the objection usually raised against it is that these
-models hallucinate --- that the sequences are not real.
+models hallucinate, that the sequences are not real.
 
 Our results put the risk somewhere else.
 
 A synthetic variant arrives without a label, so a rule has to supply one, and a supplied
 label leaves nothing to inspect. We isolated that step by holding sequences, embeddings
 and zero-shot scores bit-for-bit identical and varying only the rule. The two rules then
-disagreed about half the time --- 49.9\% --- on the same molecules, and their downstream
+disagreed about half the time, 49.9\%, on the same molecules, and their downstream
 effects differed by an order of magnitude. The sequences were never the variable.
 
 Three things follow. We got one of them wrong in advance.
@@ -46,6 +46,6 @@ will probably hurt. The labelling rule matters more than the generator. And filt
 sequences is not a safeguard, whatever it looks like.
 
 For methods work, the direction we would pursue is to stop manufacturing labels
-altogether --- letting synthetic variants shape representations instead of supervising
+altogether. Letting synthetic variants shape representations instead of supervising
 them, or carrying the uncertainty of an invented label into the objective rather than
 discarding it the moment the label is written down.

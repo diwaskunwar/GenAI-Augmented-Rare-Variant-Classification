@@ -6,11 +6,11 @@
 \label{sec:system}
 
 Figure~\ref{fig:pipeline} shows the whole system. Two public sources enter on the left;
-a single ESM2 checkpoint is used for three distinct jobs --- scoring variants, embedding
-them, and generating new ones --- and the arms diverge at exactly one point, the box
+a single ESM2 checkpoint is used for three distinct jobs, scoring variants, embedding
+them, and generating new ones, and the arms diverge at one point, the box
 where a label is attached to a generated sequence.
 
-That convergence is deliberate. Because the same model, the same seed and the same
+We built it that way deliberately. Because the same model, the same seed and the same
 sampling distribution feed both arms, everything upstream of the label box is shared,
 and everything downstream is identical machinery. The only quantity that varies across
 the comparison is the rule that manufactures a label.
@@ -40,12 +40,12 @@ form (e.g.\ \texttt{R327Q}) and a RefSeq protein accession.
 The property that makes this benchmark suitable is its sparsity. After discarding
 proteins with fewer than four labelled variants, \textbf{2{,}300} proteins and
 \textbf{62{,}140} variants remain, with a \emph{median of 14 labelled variants per
-protein}. This is not a benchmark that happens to be small; it is a faithful
-representation of the regime a clinical laboratory works in.
+protein}. The benchmark is not small by accident. It reflects the regime a clinical
+laboratory actually works in.
 
 \subsubsection{Sparsity tiers}
 
-Because the research question is conditional --- when does augmentation help --- every
+Because the research question is conditional --- when does augmentation help. Every
 result is stratified by how much real data a protein has. We bin proteins by labelled
 variant count:
 
@@ -77,7 +77,7 @@ the proteins are and where the labels are.
 \includegraphics[width=\textwidth]{fig2_scarcity}
 \caption{Label scarcity in the clinical benchmark. (a) Distribution of labelled variants
 per protein; the median protein has 14. (b) The two sparsest tiers contain most of the
-proteins but a minority of the labelled variants --- the regime augmentation is
+proteins but a minority of the labelled variants; the regime augmentation is
 proposed for.}
 \label{fig:scarcity}
 \end{figure} Those two tiers are the target of
@@ -94,7 +94,7 @@ Within each protein we stratify by class and allocate approximately 20\% to test
 15\% to validation, with rounding that guarantees at least one test example per class
 wherever the protein has two of that class. Leakage is verified rather than assumed: we
 test that no \texttt{(protein, mutant)} pair appears in two splits, that every test
-protein has training data, and --- on a sample from each split --- that the
+protein has training data, and (on a sample from each split) that the
 \texttt{mutated\_sequence} differs from the wild type at exactly the stated position
 with the stated residues.
 
@@ -118,18 +118,18 @@ We report it only as a check that the join is correct.
 \paragraph{One matched variant in eight is contested.}
 A measure that does not depend on source independence is available inside ClinVar
 itself. \textbf{6{,}617 of 54{,}673} matched variants (\textbf{12.1\%}) carry ClinVar's
-\texttt{conflicting classifications of pathogenicity} --- submitting laboratories
-actively disagree --- while the benchmark assigns each a confident binary label
+\texttt{conflicting classifications of pathogenicity}, submitting laboratories
+actively disagree, while the benchmark assigns each a confident binary label
 (4{,}450 Benign, 2{,}167 Pathogenic).
 
-This is the honest reliability floor for the benchmark: roughly one matched variant in
+We take this as the benchmark's reliability floor: roughly one matched variant in
 eight is disputed by the people who classify variants professionally. We return to its
 consequences in Section~\ref{sec:discussion}.
 
 \subsubsection{The unlabelled deployment set}
 
 The same ClinVar release contains \textbf{626{,}880} variants of uncertain significance
-in 2{,}360 of these proteins that the benchmark does not label --- ten times the size of
+in 2{,}360 of these proteins that the benchmark does not label, ten times the size of
 the labelled set. These are the variants a deployed classifier would actually be asked
 to triage. We release them as an unlabelled inference set but do not evaluate on them,
 because by construction no ground truth exists.
@@ -148,14 +148,17 @@ For each variant we extract, with ESM2 \citep{lin2023esm2}:
     minus the wild-type representation at the same position.
 \end{itemize}
 
-A sign convention deserves explicit statement because getting it wrong is silent. The
-wild-type-marginal score is \emph{negative} for substitutions the model finds unlikely,
-and unlikely substitutions are the disruptive ones; every metric here assumes higher
-means pathogenic. The score must therefore be negated before use as a classifier
-output. An inverted sign does not crash and does not look obviously wrong --- it
-reports an AUROC below $0.5$, which reads as ``no signal'' rather than ``backwards''.
-We found exactly this error in our own first run and now confine the convention to a
-single function with a regression test.
+One sign convention needs stating outright, because getting it wrong fails quietly.
+The wild-type-marginal score goes \emph{negative} for substitutions the model finds
+unlikely, and those are the disruptive ones. Every metric here assumes the opposite:
+higher means pathogenic. So the score has to be negated before it is used as a
+classifier output.
+
+Get that backwards and nothing breaks. You obtain an AUROC below $0.5$, which reads as a
+model with no signal rather than a model running in reverse. We made this mistake in our
+own first complete run, and caught it only by noticing that $0.366$ and $0.634$ are
+complements. The convention now lives in one function, with a test that fails if anyone
+flips it back.
 
 Four baselines are reported, in increasing order of what they assume:
 \texttt{zero\_shot} (no training at all); \texttt{logreg\_mut} and
@@ -175,13 +178,12 @@ For a protein's training variants we propose new single substitutions at positio
 already carry a known variant, sampling the substituted residue from ESM2's masked
 distribution at that position, restricted to the twenty standard amino acids.
 
-Generation samples at positions known to harbour variants, so its candidate space
-overlaps the held-out splits by construction. Unless prevented, it occasionally
-reconstructs a real test variant and trains on it. We observed this directly --- 8 of
-2{,}763 synthetic variants collided with the test split in an early run --- and now
-exclude all held-out \texttt{(protein, mutant)} pairs from the candidate space, with the
-training script additionally refusing to train on any augmented set that collides with
-the test set.
+Because generation samples at positions already known to harbour variants, its
+candidate space overlaps the held-out splits by construction. Left alone, it will
+occasionally rebuild a real test variant and then train on it. We saw this happen: 8 of
+2{,}763 synthetic variants collided with the test split in an early run. Generation now
+excludes every held-out \texttt{(protein, mutant)} pair, and the training script refuses
+outright to train on an augmented set that overlaps the test data.
 
 \subsection{The label channel: two policies}
 
@@ -204,7 +206,7 @@ they propose \emph{the identical set of sequences}. They differ only in the labe
 attached. We verify this rather than assert it: the generated variants, their
 embeddings and their zero-shot scores are checked to be bit-for-bit equal across
 policies before any downstream comparison. Any difference in classifier performance is
-therefore attributable to label assignment alone --- which is precisely the isolation
+therefore attributable to label assignment alone. Which is the isolation
 that makes the central claim testable. Figure~\ref{fig:controlled} states the design and
 the measured divergence.
 
@@ -238,9 +240,9 @@ A conservation filter using per-protein multiple sequence alignments is specifie
 not implemented; it requires an alignment download we did not perform, and we report it
 as absent rather than approximating it.
 
-Crucially, \emph{none of these can inspect a label}. That asymmetry is the point: the
-safeguards available operate on the channel that is observable, while the error we
-measure enters through the channel that is not.
+Note what none of them can do: inspect a label. Every safeguard available to us acts on
+the channel we can see, while the error we go on to measure enters through the one we
+cannot.
 
 \subsection{Evaluation}
 
@@ -253,8 +255,7 @@ rather than aggregate variants.
 \subsection{Reproducibility and correctness}
 
 Dependencies are pinned with a lockfile and the pipeline is driven by a single script on
-commodity free GPU time. Because most ways this pipeline can be wrong are silent ---
-producing plausible numbers rather than errors --- correctness is established by a test
+commodity free GPU time. Because most ways this pipeline can be wrong are silent (producing plausible numbers rather than errors) correctness is established by a test
 suite rather than by inspection. It pins the ESM token-indexing convention against the
 real alphabet, the absence of split leakage, the correspondence between each
 \texttt{mutated\_sequence} and its stated substitution, the metric behaviour on inputs
