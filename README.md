@@ -3,7 +3,9 @@
 Code, data preparation and manuscript for a study of **where generative data augmentation
 fails in rare-variant pathogenicity classification**.
 
-Authors: Diwas Kunwar, Anil Bhusal, Pushkari Niroula.
+Authors: **Diwas Kunwar** and **Pushkar Niroula** (artificial intelligence engineering),
+**Anil Bhusal** (pharmaceutical sciences, B.Pharm).
+Who is doing what, and what is still open: [`COLLABORATION.md`](COLLABORATION.md).
 Manuscript: [`paper/build/`](paper/build) (PDF and DOCX). Licence: MIT (code); see
 [`NOTICE.md`](NOTICE.md) for the data and model terms.
 
@@ -94,6 +96,7 @@ Not done, and stated as such in the manuscript:
 3. **Evo** is referenced but unused; all generation and scoring is ESM2.
 4. **The conservation filter** is specified but unimplemented (needs the MSA download).
 
-Before submission, three placeholders need filling: ORCIDs for all three authors, and
-the authors' contributions statement, which currently carries a note that it must be
-corrected to reflect what each person actually did.
+Before submission: ORCIDs for all three authors, and each author confirming their own
+line in the contributions statement. Both are tracked in
+[`COLLABORATION.md`](COLLABORATION.md), along with the work that would most strengthen
+the paper.
