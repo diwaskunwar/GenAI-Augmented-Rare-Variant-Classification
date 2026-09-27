@@ -112,6 +112,7 @@ for f in \
   scripts/significance.py \
   scripts/pooled_vs_pergene.py \
   scripts/gain_vs_size.py \
+  scripts/verify_policy_identity.py \
   models/esm_features.py \
   models/train_eval.py \
   generation/synthesize.py \

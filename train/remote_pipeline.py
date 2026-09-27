@@ -324,6 +324,26 @@ def main() -> None:
 
         run([py, "scripts/compare_arms.py", "--baseline", "baseline", "--arms", *arms],
             label="comparison")
+
+        # The controlled design is load-bearing for the central claim, and nothing
+        # enforces it: the two policies receive identical molecules only because the
+        # proposal sampler consumes the same random draws either way. Check it rather
+        # than assume it. A failure here invalidates the label-disagreement number, so
+        # the stage exits nonzero and the pipeline stops.
+        for ratio in RATIOS:
+            pair = [INTERIM / f"synthetic_{policy}_{ratio}x.parquet"
+                    for policy in ("neighbour", "threshold")]
+            feats = [INTERIM / f"features_syn_{policy}_{ratio}x.npz"
+                     for policy in ("neighbour", "threshold")]
+            if not all(p.exists() for p in pair):
+                continue
+            cmd = [py, "scripts/verify_policy_identity.py",
+                   "--a", str(pair[0]), "--b", str(pair[1]),
+                   "--tag", f"policy_identity_{ratio}x"]
+            if all(f.exists() for f in feats):
+                cmd += ["--a-features", str(feats[0]), "--b-features", str(feats[1])]
+            run(cmd, label=f"policy identity [{ratio}x]",
+                produces=[f"results/tables/policy_identity_{ratio}x.csv"])
         archive_results()
 
     # --- deployment on real unlabelled variants -------------------------------------
