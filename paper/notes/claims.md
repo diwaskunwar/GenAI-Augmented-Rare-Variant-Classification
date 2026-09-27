@@ -365,3 +365,40 @@ data untouched; only the evaluation set narrows.
 
 Reported because the check could have gone the other way, and the version of this result
 that omitted it would have been the more impressive one.
+
+### Mechanism check, 2026-09-27: is pooling just compensating for scarcity?
+
+The obvious explanation for the estimator result is starvation: a per-gene classifier
+fitted on three variants should be rescued more by borrowing than one fitted on fifteen.
+If so, the gain from pooling would fall as a gene's training set grows.
+
+It does not. `scripts/gain_vs_size.py`:
+
+| | ESM2-8M | ESM2-150M |
+|---|---|---|
+| Spearman(training-set size, gain) | -0.016 (p = 0.77) | -0.018 (p = 0.58) |
+| mean gain, ~3 training variants | | +0.1914 |
+| mean gain, ~15 training variants | | +0.1464 |
+
+Flat at both scales. The Discussion previously explained the result as sample starvation;
+that explanation is now removed, because the data do not support it. The reading the paper
+gives instead: what pooling adds is not evidence about the gene (the cold-start result
+shows a gene's own variants can be deleted without cost) but the prior that the
+pathogenic/benign boundary is largely shared between genes. A per-gene fit discards that
+prior to gain specificity, and over this range the specificity is not worth its cost.
+
+This matters for the paper's central argument. If the shortage were of labels in the
+gene of interest, the genes with fewest labels would gain most from borrowing. They do
+not, so manufacturing more labels for that gene was never addressing the binding
+constraint. Three tests plant a gradient in synthetic data and require the procedure to
+find it, so the null is a result rather than an absence of one.
+
+### Also corrected today
+
+The `--min-test-variants 4` restriction removes the `ultra_sparse` tier entirely: no gene
+in it has more than three held-out variants. The manuscript said "279 genes" without
+saying they are all `sparse`. Fixed, together with an explanation of why the
+`ultra_sparse` comparison remains valid while Section 3.5's warning also stands: coarse
+two-variant AUROCs are noise both estimators carry equally, so a paired test over 424 of
+them costs power, not validity. No claim about an individual sparse gene is supportable;
+a claim about the average of many is.
