@@ -75,3 +75,8 @@ Thumbs.db
 *.swp
 .vscode/
 .idea/
+
+# --- Manuscript build ---------------------------------------------------------------
+# tectonic's intermediate output. The submission PDF is the one named after the paper,
+# and keeping both in the repository stores the same document twice on every rebuild.
+paper/build/main.pdf
