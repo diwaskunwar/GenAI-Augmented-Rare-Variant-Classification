@@ -241,6 +241,12 @@ def estimator_table() -> str | None:
         return None
     cols = ["per-gene", "zero-shot (untrained)", "pooled across genes"]
     names = ["one model per gene", "no training (zero-shot)", "one model across genes"]
+    # The cold-start column is evaluated on a sample of genes rather than all of them, so
+    # it appears only where it was actually run.
+    if all("cold start (gene unseen)" in df.columns
+           and df["cold start (gene unseen)"].notna().any() for _, df in frames):
+        cols.append("cold start (gene unseen)")
+        names.append("across genes, gene unseen")
     lines = [
         r"\begin{tabular}{l" + "r" * len(frames) + "}",
         r"\toprule",

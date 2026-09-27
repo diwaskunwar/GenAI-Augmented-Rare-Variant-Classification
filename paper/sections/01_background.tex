@@ -122,6 +122,14 @@ held \emph{byte-identical} across conditions and only the label-assignment rule 
     12.1\% of matched variants, ClinVar's own submitting laboratories record
     conflicting classifications while the benchmark assigns a confident binary label.
     Any claimed improvement must be read against that.
+  \item Two measurement results that bear on how this literature reports effects. Pooling
+    variants across genes inverts the verdict on the same scores, reporting a gain where
+    the per-gene task shows none; and in the sparsest tier the median gene supplies two
+    held-out variants, which is too few for per-gene discrimination to be measured at all.
+  \item A cheaper alternative that does work. One classifier fitted across all genes beats
+    one fitted per gene by $+0.173$ macro per-gene AUROC at ESM2-150M and $+0.125$ at
+    ESM2-8M, roughly twice the largest augmentation effect that survives testing, without
+    generating a sequence or manufacturing a label.
   \item A reproducible pipeline that runs end-to-end on free commodity GPU time, with
     the correctness of each stage established by tests rather than by inspection.
 \end{enumerate}

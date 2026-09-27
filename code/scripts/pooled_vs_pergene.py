@@ -16,9 +16,16 @@ This is *not* the pooling artefact of Section 3.4. That concerns how scores are
 the same scores. This script concerns how the classifier is *fitted*. Both are evaluated
 here by the same per-gene measure, so the comparison is about the estimator alone.
 
+``--cold-start N`` adds the case that matters most and is easiest to overlook. The pooled
+model above saw each gene's own training variants, so it does not answer what happens to a
+gene that arrives newly implicated with nothing classified in it at all. That gene is also
+the one augmentation cannot help by construction: with no real variants, there is nothing
+to generate from. The cold-start estimator refits on every *other* gene and scores the
+held-out one, which is the honest form of the question.
+
 Outputs (results/tables/):
-    pooled_vs_pergene.csv  -- per-gene AUROC under both estimators
-    pooled_vs_pergene.md   -- the paired test and what it implies
+    pooled_vs_pergene.csv  -- per-gene AUROC under each estimator
+    pooled_vs_pergene.md   -- the paired tests and what they imply
 """
 
 from __future__ import annotations
@@ -29,6 +36,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from joblib import Parallel, delayed
 from scipy.stats import wilcoxon
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,7 +51,7 @@ TABLES = ROOT / "results" / "tables"
 
 
 def leave_one_gene_out_scores(train: dict, test: dict, kind: str, seed: int,
-                              genes: list[str]) -> np.ndarray:
+                              genes: list[str], n_jobs: int = -1) -> np.ndarray:
     """Score each gene with a model fitted on every *other* gene's variants.
 
     This is the cold-start case, and it is the one rare-disease genetics actually faces: a
@@ -53,18 +61,29 @@ def leave_one_gene_out_scores(train: dict, test: dict, kind: str, seed: int,
     honest question --- can the rest of the panel score a gene it has never seen?
 
     Refitting once per gene is the cost. It is why the caller can restrict `genes` to a
-    sample: the test is paired across genes, so a few hundred is ample.
+    sample: the test is paired across genes, so a few hundred is ample. The fits are
+    independent, so they run in parallel; on eight cores that turns an hour into minutes,
+    which is the difference between a check that gets run and one that does not.
     """
-    scores = np.full(len(test["label"]), np.nan, dtype=float)
     xtr_all, xte_all = feature_matrix(train, kind), feature_matrix(test, kind)
-    for pid in genes:
+
+    def fit_one(pid: str) -> tuple[np.ndarray, np.ndarray] | None:
         held_out = train["protein_id"] != pid
         y = train["label"][held_out]
         if len(np.unique(y)) < 2:
-            continue
+            return None
         model = fit_logreg(xtr_all[held_out], y, seed)
-        te = test["protein_id"] == pid
-        scores[te] = model.predict_proba(xte_all[te])[:, 1]
+        te = np.flatnonzero(test["protein_id"] == pid)
+        return te, model.predict_proba(xte_all[te])[:, 1]
+
+    results = Parallel(n_jobs=n_jobs, prefer="processes")(
+        delayed(fit_one)(pid) for pid in genes)
+
+    scores = np.full(len(test["label"]), np.nan, dtype=float)
+    for result in results:
+        if result is not None:
+            idx, values = result
+            scores[idx] = values
     return scores
 
 
@@ -117,6 +136,8 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--bootstrap", type=int, default=2000)
     ap.add_argument("--tag", default="pooled_vs_pergene")
+    ap.add_argument("--jobs", type=int, default=-1,
+                    help="parallel workers for the cold-start refits (-1 = all cores)")
     ap.add_argument("--model", default="", help="model name for the report header")
     ap.add_argument("--cold-start", type=int, default=0, metavar="N",
                     help="also evaluate the cold-start case on N sampled genes: each is "
@@ -144,7 +165,8 @@ def main() -> None:
                                      size=min(args.cold_start, len(eligible)),
                                      replace=False))
         print(f"cold start: refitting on {len(cold_genes)} held-out genes", flush=True)
-        cold = leave_one_gene_out_scores(train, test, args.kind, args.seed, cold_genes)
+        cold = leave_one_gene_out_scores(train, test, args.kind, args.seed, cold_genes,
+                                         n_jobs=args.jobs)
         estimators["cold start (gene unseen)"] = cold
         per_gene["cold start (gene unseen)"] = {
             k: v for k, v in per_gene_auroc(test, cold).items() if k in set(cold_genes)}
