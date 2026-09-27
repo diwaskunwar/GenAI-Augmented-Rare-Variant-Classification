@@ -17,8 +17,10 @@ machinery. The only quantity that varies is the rule that manufactures a label.
 \includegraphics[width=\textwidth]{fig1_pipeline}
 \caption{System overview. ProteinGym supplies labelled variants; ClinVar supplies a
 cross-check and the unlabelled deployment pool. ESM2 is used for feature extraction,
-zero-shot scoring and generation. The plausibility filters act on sequences only: they
-cannot see the label. The two coloured boxes are the sole point of divergence.}
+zero-shot scoring and generation. The plausibility filters act on sequences only and
+cannot see the label. The two tinted boxes at the label-assignment stage are the sole
+point of divergence between the arms; everything upstream of them is shared and verified
+identical, and everything downstream is the same machinery.}
 \label{fig:pipeline}
 \end{figure}
 
