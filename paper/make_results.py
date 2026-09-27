@@ -129,7 +129,7 @@ def delta_table(auroc: pd.DataFrame, baseline_tag: str, columns: list[str]) -> s
     return "\n".join(lines)
 
 
-def significance_table() -> str | None:
+def significance_table(tag: str = "") -> str | None:
     """Paired per-protein tests, straight from ``significance.csv``.
 
     This table used to be typed into the results section by hand. It is the table most
@@ -137,8 +137,13 @@ def significance_table() -> str | None:
     analysis was corrected, which is exactly the combination that should never depend on
     someone remembering to retype four p-values.
     """
-    path = TABLES / "significance.csv"
-    if not path.exists():
+    # The pipelines tag this by model so two scales do not overwrite each other, while
+    # the original untagged name is still what older runs produced. Prefer an explicit
+    # name, fall back to the untagged one, then to whichever tagged file exists.
+    candidates = ([TABLES / f"{tag}.csv"] if tag else []) + [TABLES / "significance.csv"]
+    candidates += sorted(TABLES.glob("significance_*.csv"))
+    path = next((c for c in candidates if c.exists()), None)
+    if path is None:
         return None
     df = pd.read_csv(path)
     df = df[(df["arm"] != "baseline") & (df["tier"] != "all") & df["p_value"].notna()]
@@ -304,6 +309,9 @@ def main() -> None:
     ap.add_argument("--baseline", default="baseline")
     ap.add_argument("--arms", nargs="+", required=True)
     ap.add_argument("--method", default="per_protein_logreg_combo")
+    ap.add_argument("--significance", default="",
+                    help="basename of the significance CSV to tabulate; defaults to "
+                         "whichever of significance.csv or significance_*.csv exists")
     ap.add_argument("--model", default="ESM2-150M",
                     help="model name, written into the captions")
     args = ap.parse_args()
@@ -354,7 +362,7 @@ def main() -> None:
         "",
     ]
 
-    sig = significance_table()
+    sig = significance_table(args.significance)
     if sig:
         sig_parts = [
             r"\begin{table}[h]",
