@@ -63,10 +63,13 @@ if [[ -f data/interim/features_train.npz && -f data/interim/features_test.npz ]]
   # Needs no synthetic data at all: it compares two ways of fitting on the real
   # variants, and it is the comparison that produced the paper's only positive
   # recommendation.
+  # --cold-start refits once per sampled gene, so it is the expensive part of an
+  # otherwise cheap stage. 300 genes is ample for a paired test across genes.
   uv run python scripts/pooled_vs_pergene.py \
     --train data/interim/features_train.npz \
     --test data/interim/features_test.npz \
-    --tag pooled_vs_pergene --model "${ESM_MODEL:-ESM2}"
+    --tag pooled_vs_pergene --model "${ESM_MODEL:-ESM2}" \
+    --cold-start "${COLD_START:-300}"
 fi
 
 if [[ $GPU -eq 0 ]]; then

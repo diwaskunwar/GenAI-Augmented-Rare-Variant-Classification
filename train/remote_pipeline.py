@@ -47,6 +47,11 @@ STAGES = os.environ.get("STAGES", "grid,vus,stats").split(",")
 # 626,880 and does not fit in a free session; capping per protein keeps every gene
 # represented rather than spending the budget on the few heavily sequenced ones.
 VUS_PER_PROTEIN = os.environ.get("VUS_PER_PROTEIN", "20")
+# Cold start refits a classifier once per sampled gene. The fits run in parallel, but a
+# Colab VM has few cores and they are better spent keeping the GPU stages fed, so the
+# remote default is half what the laptop uses. The test is paired across genes, and 150 is
+# still ample for it.
+COLD_START = os.environ.get("COLD_START", "150")
 # When set, shrink the benchmark to proteins at most this long before doing anything.
 # Used for smoke tests: it exercises every stage on a fraction of the data.
 SUBSET_MAX_LEN = os.environ.get("SUBSET_MAX_LEN", "").strip()
@@ -382,7 +387,7 @@ def main() -> None:
         run(
             [py, "scripts/pooled_vs_pergene.py", "--train", str(real["train"]),
              "--test", str(real["test"]), "--tag", "pooled_vs_pergene",
-             "--model", MODEL],
+             "--model", MODEL, "--cold-start", COLD_START],
             label="per-gene vs pooled",
             produces=["results/tables/pooled_vs_pergene.csv"],
         )
