@@ -240,9 +240,10 @@ def replication_table() -> tuple[str, str] | None:
     caption = (
         r"The same arms at two encoder scales, in the \texttt{ultra\_sparse} tier. "
         r"\emph{pooled} is the change in AUROC computed over the tier's variants "
-        r"together; \emph{per gene} is the mean paired change in per-gene AUROC. The two "
-        r"columns disagree in sign at both scales, so the artefact is a property of the "
-        r"measure rather than of the smaller model.")
+        r"together; \emph{per gene} is the mean paired change in per-gene AUROC. Every "
+        r"arm whose pooled change is positive has a negative per-gene change, at both "
+        r"scales, so the disagreement is a property of the measure rather than of the "
+        r"smaller model. A dash means the arm has not been run at that scale.")
     return "\n".join(lines), caption
 
 
