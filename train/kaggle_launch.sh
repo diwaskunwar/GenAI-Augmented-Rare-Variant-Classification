@@ -55,7 +55,7 @@ stage_inputs() {
 
   cat > "$STAGE/dataset-metadata.json" <<JSON
 {
-  "title": "Rare variant ESM2 feature inputs",
+  "title": "rare variant esm inputs",
   "id": "$DATASET",
   "licenses": [{"name": "CC0-1.0"}]
 }
@@ -71,11 +71,23 @@ push_dataset() {
   fi
 }
 
+wait_for_dataset() {
+  echo "==> waiting for $DATASET to become available"
+  for _ in $(seq 1 30); do
+    if kg datasets status "$DATASET" 2>/dev/null | grep -qi "ready"; then
+      echo "    dataset ready"
+      return 0
+    fi
+    sleep 10
+  done
+  echo "    dataset still not ready; pushing anyway" >&2
+}
+
 push_kernel() {
   cat > "$KERNELDIR/kernel-metadata.json" <<JSON
 {
   "id": "$KERNEL",
-  "title": "Rare variant ESM2 features",
+  "title": "rare variant esm features",
   "code_file": "run.py",
   "language": "python",
   "kernel_type": "script",
@@ -129,6 +141,7 @@ fetch() {
 
 case "$MODE" in
   --fetch) fetch ;;
-  --push)  stage_inputs; push_dataset; push_kernel ;;
-  *)       stage_inputs; push_dataset; push_kernel; poll && fetch ;;
+  --push)  stage_inputs; push_dataset; wait_for_dataset; push_kernel ;;
+  --kernel) push_kernel ;;
+  *)       stage_inputs; push_dataset; wait_for_dataset; push_kernel; poll && fetch ;;
 esac
