@@ -136,8 +136,25 @@ def featurise(variants: Path, out: Path, batch: int) -> None:
 
 
 def main() -> None:
-    sources = list(IN.glob("*/*.parquet"))
-    print("inputs:", [p.name for p in sources], flush=True)
+    # Report what is actually mounted before relying on it. The first run of this kernel
+    # printed "inputs: []" and then "ALL DONE", which is the worst combination: no work
+    # done and nothing to say so. A dataset that is declared in the metadata is not
+    # necessarily mounted, and the failure is silent.
+    print("contents of /kaggle/input:", flush=True)
+    if IN.exists():
+        for path in sorted(IN.rglob("*")):
+            if path.is_file():
+                print(f"  {path} ({path.stat().st_size / 1e6:.1f} MB)", flush=True)
+    else:
+        print("  /kaggle/input does not exist", flush=True)
+
+    sources = [p for p in IN.rglob("*.parquet")] if IN.exists() else []
+    print("parquet inputs found:", [p.name for p in sources], flush=True)
+    if not sources:
+        raise SystemExit(
+            "No input parquet files are mounted. The dataset is declared in "
+            "kernel-metadata.json but did not attach; check that it exists, is readable "
+            "by this account, and finished processing before the kernel was pushed.")
 
     # The threshold arm first: it completes the four-arm grid, which is the reviewer's
     # first question. The deployment set is larger and follows.
