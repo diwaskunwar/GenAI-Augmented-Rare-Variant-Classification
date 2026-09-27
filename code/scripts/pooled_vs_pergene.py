@@ -140,6 +140,11 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--bootstrap", type=int, default=2000)
     ap.add_argument("--tag", default="pooled_vs_pergene")
+    ap.add_argument("--min-test-variants", type=int, default=0, metavar="K",
+                    help="restrict every comparison to genes with at least K held-out "
+                         "variants. Section 3.5 of the paper shows per-gene AUROC is "
+                         "degenerate below about four, so this is the check that the "
+                         "estimator result is not an artefact of the genes it warns about")
     ap.add_argument("--jobs", type=int, default=-1,
                     help="parallel workers for the cold-start refits (-1 = all cores)")
     ap.add_argument("--model", default="", help="model name for the report header")
@@ -152,6 +157,19 @@ def main() -> None:
 
     train, test = load(args.train), load(args.test)
     rng = np.random.default_rng(args.seed)
+
+    if args.min_test_variants:
+        # Dropping genes rather than down-weighting them: a gene with two held-out
+        # variants has an AUROC that takes two values, and no weighting makes that
+        # measurement informative. Training data is untouched, so only the evaluation set
+        # narrows.
+        sizes = pd.Series(test["protein_id"]).value_counts()
+        keep_genes = set(sizes[sizes >= args.min_test_variants].index)
+        mask = np.array([p in keep_genes for p in test["protein_id"]])
+        print(f"min-test-variants={args.min_test_variants}: keeping "
+              f"{len(keep_genes):,} of {len(sizes):,} genes "
+              f"({mask.sum():,} of {len(mask):,} test variants)", flush=True)
+        test = {k: v[mask] for k, v in test.items()}
 
     estimators = {
         "per-gene": per_protein_scores(train, test, args.kind, args.seed),
@@ -190,6 +208,9 @@ def main() -> None:
     table.to_csv(TABLES / f"{args.tag}.csv", index=False)
 
     header = f" ({args.model})" if args.model else ""
+    restriction = (f", genes with at least {args.min_test_variants} held-out variants"
+                   if args.min_test_variants else "")
+    header = header[:-1] + restriction + ")" if header and restriction else header
     lines = [
         f"# One classifier per gene, or one across all of them?{header}",
         "",

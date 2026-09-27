@@ -337,3 +337,31 @@ Three tests pin the property this rests on (`tests/test_estimators.py::TestColdS
 the target gene's labelling is inverted relative to every other gene, so a model that
 leaked its variants into the fit would score it well, and the test requires it to score
 badly.
+
+### Robustness check, 2026-09-27: does the estimator result rest on degenerate genes?
+
+Section 3.5 argues a gene with two held-out variants cannot support a per-gene AUROC.
+Resting a headline claim on exactly those genes would be incoherent, so every comparison
+was repeated on the 279 genes (of 1,512) with at least four held-out variants. Training
+data untouched; only the evaluation set narrows.
+
+| comparison | all genes | genes with >= 4 test variants |
+|---|---|---|
+| pooled vs per-gene | +0.1729 (p = 1e-25) | **+0.1431** (CI +0.097 to +0.190, p = 5e-9) |
+| cold start vs per-gene | +0.1296 (p = 3e-6) | **+0.1573** (CI +0.105 to +0.212, p = 2e-7) |
+| pooled vs zero-shot | +0.0359 (p = 1.2e-4) | +0.0234, **CI spans zero** (p = 0.048) |
+| cold start vs zero-shot | +0.0377 (p = 0.042) | +0.0183, **not significant** (p = 0.25) |
+
+**The main claim strengthens; the secondary claim does not survive.**
+
+- Fitting across genes rather than per gene is large, robust and not an artefact of the
+  genes the paper itself says cannot be evaluated. This is the recommendation.
+- Whether pooling also beats the *untrained* zero-shot score is marginal. On the
+  restricted set the bootstrap interval spans zero while the signed-rank test returns
+  p = 0.048 on the 82 genes where the estimators differ at all. The two tests answer
+  different questions and here they disagree, which is itself the signal. The manuscript
+  states the strong claim only for the per-gene comparison and explicitly declines the
+  other.
+
+Reported because the check could have gone the other way, and the version of this result
+that omitted it would have been the more impressive one.

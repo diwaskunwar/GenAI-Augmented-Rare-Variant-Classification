@@ -49,15 +49,18 @@ genes, then applied to each gene's held-out variants, improves per-gene discrimi
 $+0.173$ at ESM2-150M and $+0.125$ at ESM2-8M over a classifier fitted per gene. That is
 roughly twice the largest augmentation effect that survived testing anywhere in the grid,
 it lands in the tier augmentation was supposed to rescue, it reproduces at both encoder
-scales, and it needs no generated sequences and no manufactured labels. The per-gene
+scales, and it needs no generated sequences and no manufactured labels. One boundary on
+the claim: pooling clearly beats fitting per gene, but whether it also beats not training
+at all is marginal once the genes too sparse to evaluate are removed, and we do not claim
+it. The per-gene
 setup is not a straw man. It is what a laboratory with its own variant history fits, and
 it is what augmentation is aimed at. The result is that the setup, not the amount of data
 inside it, is the binding constraint.
 
 The sharpest version of that is the cold-start case. Refit the pooled model with the
-target gene's own variants removed and it still beats the per-gene classifier by $0.130$
-and the untrained score by $0.038$. A gene contributing nothing is scored better than a
-gene contributing its full dozen. This is also the case augmentation cannot touch in
+target gene's own variants removed and it still beats the per-gene classifier by $0.130$,
+rising to $0.157$ among genes with enough held-out variants to evaluate properly. A gene
+contributing nothing is scored better than a gene contributing its full dozen. This is also the case augmentation cannot touch in
 principle, since a gene with no classified variants offers nothing to generate from, and
 it is the case a newly implicated rare-disease gene is always in.
 
