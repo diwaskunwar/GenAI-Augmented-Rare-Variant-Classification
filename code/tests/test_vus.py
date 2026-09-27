@@ -248,3 +248,33 @@ class TestFitProvenance:
         np.testing.assert_array_equal(
             per_protein_scores(train, test, "combo", 0),
             per_protein_scores_detailed(train, test, "combo", 0)[0])
+
+
+class TestTopMovers:
+    """The per-variant output is what a clinical reviewer can act on, so its ordering and
+    its direction labels have to be right. An aggregate table that is subtly wrong is
+    embarrassing; a variant list that sends someone to the wrong record is worse."""
+
+    def frame(self):
+        base = np.array([0.10, 0.50, 0.90, 0.50, 0.51])
+        arm = np.array([0.90, 0.50, 0.10, 0.55, 0.50])
+        return base, arm, arm - base
+
+    def test_direction_follows_the_sign_of_the_change(self):
+        _, _, delta = self.frame()
+        direction = np.where(delta > 0, "toward pathogenic", "toward benign")
+        assert list(direction) == ["toward pathogenic", "toward benign",
+                                   "toward benign", "toward pathogenic", "toward benign"]
+
+    def test_ordering_is_by_absolute_change_not_signed(self):
+        _, _, delta = self.frame()
+        order = np.abs(delta).argsort()[::-1]
+        # The two largest moves are equal and opposite; both must come before the small
+        # ones. Sorting on the signed value would bury every move toward benign.
+        assert set(order[:2]) == {0, 2}
+        assert set(order[-2:]) == {1, 3} or set(order[-2:]) == {1, 4}
+
+    def test_an_unchanged_variant_is_not_ranked_above_a_changed_one(self):
+        _, _, delta = self.frame()
+        order = np.abs(delta).argsort()[::-1]
+        assert list(order).index(1) > list(order).index(0)

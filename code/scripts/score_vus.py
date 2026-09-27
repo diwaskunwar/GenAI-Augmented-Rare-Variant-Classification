@@ -117,8 +117,13 @@ def main() -> None:
     args = ap.parse_args()
 
     train, vus = load(args.train), load(args.vus)
-    meta = pd.read_parquet(args.vus_table,
-                           columns=["protein_id", "mutant", "gene", "stars", "tier"])
+    meta_columns = ["protein_id", "mutant", "gene", "stars", "tier"]
+    # VariationID is what a reviewer types into ClinVar to pull the record up, so it is
+    # carried through to the per-variant output even though nothing here computes on it.
+    available = set(pd.read_parquet(args.vus_table).columns)
+    if "VariationID" in available:
+        meta_columns.append("VariationID")
+    meta = pd.read_parquet(args.vus_table, columns=meta_columns)
 
     # The feature extractor drops long sequences and tier-filtered rows, so the npz is a
     # subset of the parquet in an order set by the extractor. Align on the key rather
@@ -197,6 +202,26 @@ def main() -> None:
              if gene_rows else pd.DataFrame())
     if len(shift):
         shift.to_csv(TABLES / f"{args.tag}_gene_shift.csv", index=False)
+
+    # The individual variants augmentation moves most. A gene-level table says where to
+    # look; this says what to look at, in a form someone can paste into ClinVar. It is the
+    # output a clinical reviewer can actually act on, which the aggregate numbers are not.
+    movers = pd.DataFrame()
+    if len(arms) > 1:
+        rows_moved = []
+        for name, _ in arms[1:]:
+            delta = scores[name] - scores["baseline"]
+            frame = per_variant.copy()
+            frame["arm"] = name
+            frame["score_change"] = delta
+            frame["direction"] = np.where(delta > 0, "toward pathogenic", "toward benign")
+            rows_moved.append(frame.reindex(
+                delta.__abs__().argsort()[::-1][:200]))
+        movers = pd.concat(rows_moved, ignore_index=True)
+        keep = [c for c in ["arm", "gene", "protein_id", "mutant", "VariationID", "stars",
+                            "tier", "score_baseline", "zero_shot_pathogenicity",
+                            "score_change", "direction"] if c in movers.columns]
+        movers[keep].to_csv(TABLES / f"{args.tag}_top_movers.csv", index=False)
 
     # --- report ---------------------------------------------------------------------
     n = len(zs)
@@ -279,6 +304,21 @@ def main() -> None:
             "VUS reviewed by an expert panel is uncertain on purpose rather than for want "
             "of attention, so a model that scores those the same way it scores "
             "thinly-reviewed variants is not distinguishing the two situations.",
+            "",
+        ]
+
+    if len(movers):
+        cols = [c for c in ["arm", "gene", "mutant", "VariationID", "stars",
+                            "score_change", "direction"] if c in movers.columns]
+        lines += [
+            "## The variants that move most",
+            "",
+            "Individual variants whose score changes most between the baseline and an "
+            "augmented arm. This is the table a clinical reviewer can act on: a gene-level "
+            "figure says where to look, and this says what to look at. The full list of "
+            f"200 per arm is in `{args.tag}_top_movers.csv`.",
+            "",
+            movers.head(15)[cols].to_markdown(index=False, floatfmt=".4f"),
             "",
         ]
 
