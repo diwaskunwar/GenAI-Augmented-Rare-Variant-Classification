@@ -50,7 +50,11 @@ list covers the numbers that appear in *prose*.
 | 22 improved / 138 unchanged / 27 worsened of 187 | recomputed from `significance.csv` inputs; `n_proteins` counts non-zero differences only | `scripts/significance.py` |
 | p = 0.55 | `results/tables/significance.csv` | same |
 | two of twelve comparisons significant (+0.0893, +0.0661) | same | same |
-| pooled +0.0416 vs per-gene −0.0165, ESM2-150M | `results/tables/significance_150m.csv` | `scripts/significance.py --tag significance_150m` |
+| pooled +0.0416 vs per-gene −0.0165, ESM2-150M (neighbour, unfiltered) | `results/tables/significance_150m.csv` | `scripts/significance.py --tag significance_150m` |
+| pooled +0.0387 vs per-gene −0.0012 (p = 0.99, 107 genes), ESM2-150M (threshold, unfiltered) | same | same |
+| threshold unfiltered survives in `sparse` at 150M: +0.0248, p = 0.036, 181 genes | same | same |
+| its filtered counterpart falls to +0.0146, p = 0.24 | same | same |
+| filtering damps at 150M: neighbour +0.0416 to +0.0136, threshold +0.0387 to +0.0101 | `results/tables/esm150m_arm_comparison_auroc.csv` | `scripts/compare_arms.py` |
 | every ultra_sparse gene has 1–3 test variants, median 2 | `data/processed/variants_test.parquet` | `scripts/build_splits.py` |
 
 ## The estimator result
@@ -73,8 +77,20 @@ list covers the numbers that appear in *prose*.
 | untrained score gains 0.19 from 8M to 150M | `metrics_proof_baseline.csv` and `metrics_esm150m_baseline_full.csv` | `models/train_eval.py` |
 | SDHC: 7 train / 2 test variants, 7 synthetic from 3 seed positions | `data/processed/variants_train.parquet`, `data/interim/proof/synthetic_neighbour_1x.parquet` | `scripts/build_splits.py`, `generation/synthesize.py` |
 
-## Not yet sourced
+## Deployment (Section 3.9)
 
-The deployment analysis (Section 3.9) inputs `sections/05_vus_generated.tex`, which is a
-placeholder until the GPU stage writes `results/tables/vus_deployment.csv`. No number from
-it appears in the prose, and none may until that file exists.
+Features for the 27,794 variants were extracted on a Kaggle GPU kernel; the analysis is
+CPU-only and runs from `results/tables/vus_deployment.csv`.
+
+| figure | source | regenerate with |
+|---|---|---|
+| 22.1% of calls changed, 4,731 to benign against 1,404 to pathogenic | `results/tables/vus_deployment.csv` | `scripts/score_vus.py --tag vus` |
+| median within-gene rank agreement 0.75 (threshold, unfiltered) | same | same |
+| zero-shot affinity 0.33 against the baseline's 0.20 | same | same |
+| mean top-20% Jaccard 0.500 to 0.684 across arms | same | same |
+| per-variant scores with VariationID for clinical review | `results/tables/vus_scores.parquet`, `vus_top_movers.csv` | same |
+
+The overlap column reports the **mean**, not the median: the per-protein cap of twenty
+variants makes the top fifth four variants, so the Jaccard index of two four-element sets
+takes only five values and its median is 0.6 for every arm. Reporting the median would
+have shown four identical numbers and concealed a real spread.

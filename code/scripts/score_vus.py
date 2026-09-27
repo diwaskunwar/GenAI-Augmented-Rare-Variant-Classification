@@ -177,7 +177,13 @@ def main() -> None:
             row.update({
                 "rank_agreement": agree.median() if len(agree) else np.nan,
                 "rank_agreement_q25": agree.quantile(0.25) if len(agree) else np.nan,
+                # Most genes are capped at twenty VUS, so the top fifth is four
+                # variants and the Jaccard of two four-sets can only take the values
+                # 0, 1/7, 1/3, 3/5 and 1. The median therefore lands on 0.6 for every
+                # arm and conceals real differences between them; the mean is reported
+                # alongside it and is the number worth reading.
                 "top_set_overlap": overlap.median() if len(overlap) else np.nan,
+                "top_set_overlap_mean": overlap.mean() if len(overlap) else np.nan,
                 "flips_to_pathogenic": flips_up,
                 "flips_to_benign": flips_down,
                 "flip_rate": (flips_up + flips_down) / len(s),
@@ -246,7 +252,7 @@ def main() -> None:
             lines += [
                 f"- **`{name}`** — within-gene rank agreement with baseline "
                 f"{describe(agree)}; overlap of each gene's top "
-                f"{TOP_FRACTION:.0%} {describe(overlap)}. "
+                f"{TOP_FRACTION:.0%} mean {overlap.mean():.3f}, {describe(overlap)}. "
                 f"{int(r.flips_to_pathogenic):,} VUS cross the threshold toward "
                 f"pathogenic and {int(r.flips_to_benign):,} toward benign "
                 f"({r.flip_rate:.1%} of the set).",

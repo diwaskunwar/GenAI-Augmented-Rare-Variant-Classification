@@ -107,24 +107,23 @@ not survive being measured correctly. Pooling variants across genes reports a ga
 $+0.064$ in the sparsest tier while the per-gene task it is meant to serve reports
 $-0.024$ ($p = 0.55$, 138 of 187 genes unchanged), and that tier's median protein offers
 two test variants, so per-gene discrimination is barely measurable. Two of the twelve
-comparisons in the complete grid survive paired testing, and the pattern reproduces at
-ESM2-150M. Enlarging the encoder does not help: the untrained score gains 0.19 in
-discrimination while the supervised classifier does not follow. A cheaper intervention
-does. Fitting one classifier across all genes rather than one per gene improves per-gene
-discrimination by $+0.173$ at ESM2-150M (95\% CI $+0.143$ to $+0.202$), roughly twice the
-largest augmentation effect that survived testing, with no generated sequences and no
-manufactured labels. It holds when the scored gene contributes no labels at all
+comparisons survive paired testing, and the pattern reproduces at ESM2-150M. Enlarging the
+encoder does not help: the untrained score gains 0.19 in discrimination while the
+supervised classifier does not follow. A cheaper intervention does. Fitting one classifier
+across all genes rather than one per gene improves per-gene discrimination by $+0.173$ at
+ESM2-150M (95\% CI $+0.143$ to $+0.202$), roughly twice the largest augmentation effect
+that survived testing, and it holds when the scored gene contributes no labels at all
 ($+0.130$).
 
 \noindent\textbf{Conclusions}\quad
 We find no reliable benefit from generative augmentation here. The manufactured label,
 not sequence realism, is where the uncertainty sits, and no sequence filter can inspect
 it. Two measurement problems compound this: pooling across genes flatters augmentation,
-and the genes that most need help supply too few held-out variants to evaluate. Where one
+and the genes that most need help supply too few held-out variants to evaluate. Where a
 gene's data is scarce, the evidence favours sharing the variants that already exist in
-other genes over manufacturing new ones. We also find that clinical laboratories record
-conflicting classifications for 12.1\% of matched benchmark variants, and that method
-rankings in the sparsest proteins do not survive their removal.
+other genes over manufacturing new ones. Clinical laboratories also record conflicting
+classifications for 12.1\% of matched benchmark variants, and method rankings in the
+sparsest proteins do not survive their removal.
 \end{abstract}
 
 \vspace{0.4em}
@@ -142,8 +141,12 @@ Label noise $\cdot$ Clinical variant classification
 \input{sections/06_abbreviations}
 \input{sections/07_declarations}
 
+% References are set single-spaced, which is the usual convention even in a
+% double- or one-and-a-half-spaced manuscript, and keeps the list on one page.
 \nolinenumbers
+\begin{singlespace}
 \bibliographystyle{apalike}
 \bibliography{references}
+\end{singlespace}
 
 \end{document}

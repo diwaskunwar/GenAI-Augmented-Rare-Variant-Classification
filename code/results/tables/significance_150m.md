@@ -1,6 +1,6 @@
 # Effect sizes with uncertainty
 
-5 seeds per arm; 400 bootstrap resamples over *proteins* (not variants, which are clustered within proteins); paired Wilcoxon signed-rank test over per-protein AUROC.
+2 seeds per arm; 400 bootstrap resamples over *proteins* (not variants, which are clustered within proteins); paired Wilcoxon signed-rank test over per-protein AUROC.
 
 | arm                     | tier         |   auroc_mean |   seed_sd |   ci_lo |   ci_hi |   paired_delta |   n_proteins |   p_value |
 |:------------------------|:-------------|-------------:|----------:|--------:|--------:|---------------:|-------------:|----------:|
@@ -13,6 +13,12 @@
 | neighbour_1x_filtered   | all          |       0.7924 |    0.0000 |  0.7797 |  0.8036 |        -0.0050 |          202 |    0.6000 |
 | neighbour_1x_filtered   | ultra_sparse |       0.6977 |    0.0000 |  0.6715 |  0.7212 |        -0.0035 |           56 |    0.8725 |
 | neighbour_1x_filtered   | sparse       |       0.8350 |    0.0000 |  0.8226 |  0.8469 |        -0.0061 |          146 |    0.4617 |
+| threshold_1x_unfiltered | all          |       0.7909 |    0.0000 |  0.7791 |  0.8053 |         0.0138 |          288 |    0.2452 |
+| threshold_1x_unfiltered | ultra_sparse |       0.7228 |    0.0000 |  0.7024 |  0.7454 |        -0.0012 |          107 |    0.9945 |
+| threshold_1x_unfiltered | sparse       |       0.8202 |    0.0000 |  0.8037 |  0.8360 |         0.0248 |          181 |    0.0356 |
+| threshold_1x_filtered   | all          |       0.7751 |    0.0000 |  0.7625 |  0.7900 |         0.0019 |          249 |    0.8150 |
+| threshold_1x_filtered   | ultra_sparse |       0.6942 |    0.0000 |  0.6700 |  0.7192 |        -0.0153 |           72 |    0.3978 |
+| threshold_1x_filtered   | sparse       |       0.8153 |    0.0000 |  0.7992 |  0.8315 |         0.0146 |          177 |    0.2420 |
 
 ## How to read this
 
@@ -30,4 +36,10 @@
 - `neighbour_1x_filtered` / `all`: mean per-protein change -0.0050 over 202 proteins, p = 0.6 --- **NOT distinguishable from noise**.
 - `neighbour_1x_filtered` / `ultra_sparse`: mean per-protein change -0.0035 over 56 proteins, p = 0.872 --- **NOT distinguishable from noise**.
 - `neighbour_1x_filtered` / `sparse`: mean per-protein change -0.0061 over 146 proteins, p = 0.462 --- **NOT distinguishable from noise**.
+- `threshold_1x_unfiltered` / `all`: mean per-protein change +0.0138 over 288 proteins, p = 0.245 --- **NOT distinguishable from noise**.
+- `threshold_1x_unfiltered` / `ultra_sparse`: mean per-protein change -0.0012 over 107 proteins, p = 0.994 --- **NOT distinguishable from noise**.
+- `threshold_1x_unfiltered` / `sparse`: mean per-protein change +0.0248 over 181 proteins, p = 0.0356 --- **distinguishable from noise**.
+- `threshold_1x_filtered` / `all`: mean per-protein change +0.0019 over 249 proteins, p = 0.815 --- **NOT distinguishable from noise**.
+- `threshold_1x_filtered` / `ultra_sparse`: mean per-protein change -0.0153 over 72 proteins, p = 0.398 --- **NOT distinguishable from noise**.
+- `threshold_1x_filtered` / `sparse`: mean per-protein change +0.0146 over 177 proteins, p = 0.242 --- **NOT distinguishable from noise**.
 

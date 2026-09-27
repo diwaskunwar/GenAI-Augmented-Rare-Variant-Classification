@@ -103,8 +103,8 @@ bash scripts/download_data.sh
 # 3. CPU stages: splits, ClinVar cross-check, statistics, tests
 bash scripts/run_pipeline.sh
 
-# 4. GPU stages on free Colab
-bash ../train/launch.sh
+# 4. GPU stages on a free Kaggle kernel (needs KAGGLE_API_TOKEN in train/.env)
+bash ../train/kaggle_launch.sh
 ```
 
 Nothing regenerable is committed. A fresh clone is ~6 MB; the working tree reaches
@@ -118,7 +118,7 @@ code/      pipeline + 133 tests that need no model weights and no network
   models/      ESM2 features, training and evaluation
   generation/  synthesis and plausibility filters
   results/     metric tables and the figures the manuscript is built from
-train/     launcher driving the GPU stages on free Colab
+train/     launcher driving the GPU stages on a free Kaggle kernel
 paper/     LaTeX sources, generated tables and figures, built PDF and DOCX
 ```
 
@@ -128,29 +128,26 @@ manuscript.
 
 ## Status
 
-Complete and reported: the four-arm grid at ESM2-8M over 539 proteins, the full ESM2-150M
-baseline over 1,512 proteins, the neighbour arms repeated at ESM2-150M, the
-per-gene-versus-pooled estimator comparison at both scales with its cold-start and
-evaluable-gene checks, the ClinVar reliability analysis, and the contested-label
-sensitivity check.
+Complete and reported: the four-arm grid at ESM2-8M over 539 proteins, the same four-arm
+grid at ESM2-150M over 1,512 proteins, the per-gene-versus-pooled estimator comparison at
+both scales with its cold-start and evaluable-gene checks, the ClinVar reliability
+analysis, the contested-label sensitivity check, and the deployment run over 27,794
+ClinVar variants of uncertain significance.
 
-The pooling artefact reproduces at ESM2-150M: +0.0416 pooled in the sparsest tier against
-−0.0165 per gene (p = 0.38). Filtering damps the effect at both scales, and no per-gene
-change at ESM2-150M is distinguishable from noise.
+The pooling artefact reproduces across all four arms at ESM2-150M: every arm's pooled
+change in the sparsest tier is positive and every arm's paired per-gene change is negative.
+Filtering damps the effect at both scales. No per-gene change in the sparsest tier at
+ESM2-150M is distinguishable from noise; the one effect that survived testing at ESM2-8M,
+the unfiltered threshold arm in `sparse`, also survives at ESM2-150M at about a quarter of
+its magnitude (+0.0248, p = 0.036).
 
 Not done, and stated as such in the manuscript:
 
-1. **The threshold arms at ESM2-150M.** The neighbour arms are complete at that scale and
-   reproduce every qualitative finding; the threshold arms stopped when free-tier GPU
-   capacity ran out mid-featurisation. Generation output is already on disk, so
-   `bash train/supervise.sh` resumes at featurisation. The manuscript marks those cells
-   absent rather than interpolating them, and says the policy comparison itself rests on
-   the smaller model.
-2. **The ratio sweep.** Only 1x was run; the 5x arms need roughly five times the
+1. **The ratio sweep.** Only 1x was run; the 5x arms need roughly five times the
    synthetic feature extraction. Claim C4 is untested.
-3. **Evo** is referenced but unused; all generation and scoring is ESM2.
-4. **The conservation filter** is specified but unimplemented (needs the MSA download).
-5. **Generation variance.** Effects carry paired tests and bootstrap intervals over
+2. **Evo** is referenced but unused; all generation and scoring is ESM2.
+3. **The conservation filter** is specified but unimplemented (needs the MSA download).
+4. **Generation variance.** Effects carry paired tests and bootstrap intervals over
    proteins, but a different synthetic sample from the same policy would give a different
    arm, and that spread is not characterised.
 
