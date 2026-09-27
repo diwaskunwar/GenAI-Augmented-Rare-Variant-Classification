@@ -186,14 +186,14 @@ ClinVar records a protein change against the submitting laboratory's transcript,
 the benchmark pins one RefSeq protein per gene. Where the two disagree on isoform, the
 recorded substitution can land on a position holding a different residue, or past the end
 of the sequence. Applying it anyway would produce a well-formed mutated sequence for a
-variant that does not exist in the molecule being scored --- an error with no downstream
+variant that does not exist in the molecule being scored. The error has no downstream
 symptom, since the resulting features are perfectly ordinary. We therefore verify every
 row against the reference sequence and discard what fails: 20{,}673 wild-type residue
 mismatches and 5{,}347 out-of-range positions, 4.3\% of the pool between them.
 
 \paragraph{Almost half the deployment set is longer than the model can read.}
 ESM2 accepts 1{,}022 residues. Of the 608{,}699 uncertain variants in proteins that carry
-a sparsity tier, only 342{,}528 sit in a protein short enough to embed --- the limit
+a sparsity tier, only 342{,}528 sit in a protein short enough to embed. The limit
 excludes 43.7\% of the pool. Truncating instead is not an option: a truncated sequence
 shifts every position by an unknown offset and so invalidates the substitution the record
 describes. This is a hard ceiling on the approach rather than a property of our
@@ -205,7 +205,7 @@ After both filters, 316{,}508 uncertain variants across 1{,}702 proteins are sco
 of which 235{,}962 across 1{,}419 proteins fall in the two sparse tiers this study
 addresses. Scoring all of them costs one forward pass each, beyond the GPU budget
 available here, so the deployment analysis uses a seeded random sample of at most 20 per
-protein --- 27{,}794 variants over all 1{,}419 proteins. Capping per protein rather than
+protein, 27{,}794 variants over all 1{,}419 proteins. Capping per protein rather than
 sampling the pool keeps every gene represented instead of spending the budget on the few
 that are heavily sequenced. The attrition at each step is recorded in
 \texttt{data/processed/vus\_input.json}.

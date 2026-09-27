@@ -43,16 +43,16 @@ per-protein supervised classifier failed to follow, ending 0.14 behind it. On th
 genes, training a classifier on a dozen examples is worse than not training one, and a
 better encoder does not change that.
 
-Fifth --- and this is the one a laboratory can act on tomorrow --- the scarcity is better
+Fifth, and this is the one a laboratory can act on tomorrow, the scarcity is better
 addressed by sharing data than by manufacturing it. One classifier fitted across all
 genes, then applied to each gene's held-out variants, improves per-gene discrimination by
 $+0.173$ at ESM2-150M and $+0.125$ at ESM2-8M over a classifier fitted per gene. That is
 roughly twice the largest augmentation effect that survived testing anywhere in the grid,
 it lands in the tier augmentation was supposed to rescue, it reproduces at both encoder
 scales, and it needs no generated sequences and no manufactured labels. The per-gene
-setup is not a straw man --- it is what a laboratory with its own variant history fits,
-and it is what augmentation is aimed at. The result is that the setup, not the amount of
-data inside it, is the binding constraint.
+setup is not a straw man. It is what a laboratory with its own variant history fits, and
+it is what augmentation is aimed at. The result is that the setup, not the amount of data
+inside it, is the binding constraint.
 
 We also report a constraint on what any result in this area can mean. In 12.1\% of
 matched benchmark variants the submitting clinical laboratories themselves record

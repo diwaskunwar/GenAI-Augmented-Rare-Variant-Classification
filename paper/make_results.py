@@ -399,9 +399,9 @@ def main() -> None:
             + "\n".join([
                 r"\begin{table}[h]", r"\centering", r"\small", est,
                 r"\caption{Macro per-gene AUROC under three estimators, at both encoder "
-                r"scales. Every column is evaluated the same way --- AUROC within each "
-                r"gene, averaged over genes --- so the comparison is about how the "
-                r"classifier is fitted, not how the scores are summarised.}",
+                r"scales. Every column is evaluated the same way, as AUROC within each "
+                r"gene averaged over genes, so the comparison is about how the classifier "
+                r"is fitted rather than how the scores are summarised.}",
                 r"\label{tab:estimator}", r"\end{table}", "",
             ]) + "\n")
         print(f"wrote -> {OUT_ESTIMATOR}")

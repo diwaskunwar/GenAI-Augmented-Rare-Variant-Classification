@@ -96,8 +96,8 @@ warning.
 
 \paragraph{Statistical testing.} Every effect is reported with a paired Wilcoxon test
 over per-gene AUROC and a percentile bootstrap that resamples \emph{genes}
-(Section~\ref{sec:significance}). One component of uncertainty is not characterised:
-generation is stochastic, and a different synthetic sample drawn under the same policy
+(Section~\ref{sec:significance}). One component of uncertainty is not characterised.
+Generation is stochastic, so a different synthetic sample drawn under the same policy
 would give a different arm. Quantifying that needs a full feature-extraction pass per
 replicate, which the compute described above did not allow. Refitting variance is zero by
 construction, since L-BFGS logistic regression on a fixed design matrix is deterministic,
@@ -123,9 +123,9 @@ encoder scales on two independent feature extractions.
 We think the reason is straightforward. A per-gene classifier fitted on a dozen examples
 in a 640-dimensional space is estimating far more parameters than the data can identify;
 regularisation keeps it from diverging but cannot conjure information that is not there.
-Fitting across genes does not add information about any one gene either --- what it adds
-is the constraint that whatever separates pathogenic from benign is largely shared, which
-is a strong and, on this benchmark, correct prior. Manufactured labels supply neither.
+Fitting across genes does not add information about any one gene either. What it adds is
+the constraint that whatever separates pathogenic from benign is largely shared, which is
+a strong and, on this benchmark, correct prior. Manufactured labels supply neither.
 
 This reframes what the scarcity problem is. It was posed as a shortage of labelled
 variants \emph{in the gene of interest}, which invites generating more of them. The
@@ -133,8 +133,8 @@ evidence here says the shortage that bites is a shortage of \emph{constraint} on
 decision boundary, and the labelled variants in the rest of the panel already supply it.
 
 Two things this does not establish. It does not show that a pooled model is clinically
-preferable --- a per-gene model is auditable in a way a panel-wide one is not, and that
-matters to a diagnostic laboratory for reasons accuracy figures do not capture. And it
+preferable, since a per-gene model is auditable in a way a panel-wide one is not, and that
+matters to a diagnostic laboratory for reasons accuracy figures do not capture. It also
 assumes the genes in a panel share enough structure for one boundary to serve them all.
 That holds across this benchmark. Whether it holds for a panel assembled on different
 criteria is an empirical question, and the right test is the one run here, on that panel.
