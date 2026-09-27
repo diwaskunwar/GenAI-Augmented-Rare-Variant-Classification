@@ -1,0 +1,204 @@
+{
+  "tag": "esm150m_neighbour_1x_filtered",
+  "seed": 0,
+  "train": "data/interim/esm150m/features_train.npz",
+  "test": "data/interim/esm150m/features_test.npz",
+  "rows": [
+    {
+      "method": "zero_shot",
+      "tier": "all",
+      "n": 3842,
+      "auroc": 0.8204211175442803,
+      "auprc": 0.8322762446357173
+    },
+    {
+      "method": "zero_shot",
+      "tier": "ultra_sparse",
+      "n": 1317,
+      "auroc": 0.8235438234093148,
+      "auprc": 0.8276666209122567
+    },
+    {
+      "method": "zero_shot",
+      "tier": "sparse",
+      "n": 2525,
+      "auroc": 0.8181770685802411,
+      "auprc": 0.8357539443812692
+    },
+    {
+      "method": "zero_shot",
+      "tier": "macro_per_protein",
+      "n": 1003,
+      "auroc": 0.8255511244045641,
+      "auprc": NaN
+    },
+    {
+      "method": "per_protein_logreg_mut",
+      "tier": "all",
+      "n": 3842,
+      "auroc": 0.7765525369145911,
+      "auprc": 0.7085217726019574
+    },
+    {
+      "method": "per_protein_logreg_mut",
+      "tier": "ultra_sparse",
+      "n": 1317,
+      "auroc": 0.6759457641774553,
+      "auprc": 0.5408714520557965
+    },
+    {
+      "method": "per_protein_logreg_mut",
+      "tier": "sparse",
+      "n": 2525,
+      "auroc": 0.8216885405847733,
+      "auprc": 0.7885082725992378
+    },
+    {
+      "method": "per_protein_logreg_mut",
+      "tier": "macro_per_protein",
+      "n": 1003,
+      "auroc": 0.6585327351279495,
+      "auprc": NaN
+    },
+    {
+      "method": "pooled_logreg_mut",
+      "tier": "all",
+      "n": 3842,
+      "auroc": 0.7022242625646649,
+      "auprc": 0.6330882278006302
+    },
+    {
+      "method": "pooled_logreg_mut",
+      "tier": "ultra_sparse",
+      "n": 1317,
+      "auroc": 0.5977253620925708,
+      "auprc": 0.48160697961947657
+    },
+    {
+      "method": "pooled_logreg_mut",
+      "tier": "sparse",
+      "n": 2525,
+      "auroc": 0.7562930790293645,
+      "auprc": 0.7231180102152369
+    },
+    {
+      "method": "pooled_logreg_mut",
+      "tier": "macro_per_protein",
+      "n": 1003,
+      "auroc": 0.6207654813337765,
+      "auprc": NaN
+    },
+    {
+      "method": "per_protein_logreg_delta",
+      "tier": "all",
+      "n": 3842,
+      "auroc": 0.784476069752304,
+      "auprc": 0.7056630864484903
+    },
+    {
+      "method": "per_protein_logreg_delta",
+      "tier": "ultra_sparse",
+      "n": 1317,
+      "auroc": 0.6969663488098384,
+      "auprc": 0.560638037814775
+    },
+    {
+      "method": "per_protein_logreg_delta",
+      "tier": "sparse",
+      "n": 2525,
+      "auroc": 0.8236225726245554,
+      "auprc": 0.7825443899320084
+    },
+    {
+      "method": "per_protein_logreg_delta",
+      "tier": "macro_per_protein",
+      "n": 1003,
+      "auroc": 0.6684308186551456,
+      "auprc": NaN
+    },
+    {
+      "method": "pooled_logreg_delta",
+      "tier": "all",
+      "n": 3842,
+      "auroc": 0.8292037411353592,
+      "auprc": 0.8243347865513502
+    },
+    {
+      "method": "pooled_logreg_delta",
+      "tier": "ultra_sparse",
+      "n": 1317,
+      "auroc": 0.8331215622222756,
+      "auprc": 0.815495529698208
+    },
+    {
+      "method": "pooled_logreg_delta",
+      "tier": "sparse",
+      "n": 2525,
+      "auroc": 0.8267393699052654,
+      "auprc": 0.8289783551921777
+    },
+    {
+      "method": "pooled_logreg_delta",
+      "tier": "macro_per_protein",
+      "n": 1003,
+      "auroc": 0.8426249030685721,
+      "auprc": NaN
+    },
+    {
+      "method": "per_protein_logreg_combo",
+      "tier": "all",
+      "n": 3842,
+      "auroc": 0.7923715098153414,
+      "auprc": 0.7146171001765824
+    },
+    {
+      "method": "per_protein_logreg_combo",
+      "tier": "ultra_sparse",
+      "n": 1317,
+      "auroc": 0.6976737203660557,
+      "auprc": 0.5534807664498373
+    },
+    {
+      "method": "per_protein_logreg_combo",
+      "tier": "sparse",
+      "n": 2525,
+      "auroc": 0.835007081484279,
+      "auprc": 0.7997872513084908
+    },
+    {
+      "method": "per_protein_logreg_combo",
+      "tier": "macro_per_protein",
+      "n": 1003,
+      "auroc": 0.6835299656585798,
+      "auprc": NaN
+    },
+    {
+      "method": "pooled_logreg_combo",
+      "tier": "all",
+      "n": 3842,
+      "auroc": 0.8862200143889822,
+      "auprc": 0.8777659548733948
+    },
+    {
+      "method": "pooled_logreg_combo",
+      "tier": "ultra_sparse",
+      "n": 1317,
+      "auroc": 0.8555592919078616,
+      "auprc": 0.8407941722707631
+    },
+    {
+      "method": "pooled_logreg_combo",
+      "tier": "sparse",
+      "n": 2525,
+      "auroc": 0.9003729581720329,
+      "auprc": 0.8939303659714888
+    },
+    {
+      "method": "pooled_logreg_combo",
+      "tier": "macro_per_protein",
+      "n": 1003,
+      "auroc": 0.8682978841254017,
+      "auprc": NaN
+    }
+  ]
+}

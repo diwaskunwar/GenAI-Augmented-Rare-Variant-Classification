@@ -88,6 +88,9 @@ def main() -> None:
     ap.add_argument("--kind", default="combo", choices=["mut", "delta", "combo"])
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--bootstrap", type=int, default=400)
+    ap.add_argument("--tag", default="significance",
+                    help="output basename, so runs at different model scales do not "
+                         "overwrite one another")
     args = ap.parse_args()
 
     train, test = load(args.train), load(args.test)
@@ -158,7 +161,7 @@ def main() -> None:
 
     table = pd.DataFrame(rows)
     TABLES.mkdir(parents=True, exist_ok=True)
-    table.to_csv(TABLES / "significance.csv", index=False)
+    table.to_csv(TABLES / f"{args.tag}.csv", index=False)
 
     lines = [
         "# Effect sizes with uncertainty",
@@ -197,10 +200,10 @@ def main() -> None:
                 f"p = {r.p_value:.3g} --- **{verdict}**.")
         lines.append("")
 
-    (TABLES / "significance.md").write_text("\n".join(lines) + "\n")
+    (TABLES / f"{args.tag}.md").write_text("\n".join(lines) + "\n")
     print()
     print(table.to_string(index=False, float_format=lambda v: f"{v:.4f}"))
-    print(f"\nwrote -> {TABLES}/significance.{{csv,md}}")
+    print(f"\nwrote -> {TABLES}/{args.tag}.{{csv,md}}")
 
 
 if __name__ == "__main__":
