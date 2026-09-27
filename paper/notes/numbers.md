@@ -1,0 +1,80 @@
+# Where every reported number comes from
+
+One line per figure quoted in the manuscript, naming the file that produced it and the
+command that regenerates that file. Written because a reviewer asking "where does 0.173
+come from?" should get a path, not a recollection, and because several numbers in this
+paper changed after a correction and the ones that did not change should be as traceable
+as the ones that did.
+
+Tables and figures in the manuscript are generated from these files rather than typed, so
+anything in a `\input{sections/05_*_generated}` block is checked by construction. This
+list covers the numbers that appear in *prose*.
+
+## Dataset and labels
+
+| figure | source | regenerate with |
+|---|---|---|
+| median 14 classified variants per protein | `results/tables/dataset_stats.csv` | `scripts/dataset_stats.py` |
+| 2,525 proteins, 62,727 variants | `results/tables/dataset_stats.csv` | `scripts/dataset_stats.py` |
+| 12.1% of matched variants contested | `data/processed/clinvar_crosscheck.md` | `scripts/clinvar_crosscheck.py` |
+| 6,617 contested variants | `data/processed/clinvar_contested.parquet` | `scripts/clinvar_crosscheck.py` |
+| 67.3% benign among contested vs 48.2% base | `results/tables/contested_analysis.md` | `scripts/contested_analysis.py` |
+| top decile of genes holds 30% of disagreement | `results/tables/contested_analysis.md` | `scripts/contested_analysis.py` |
+| contested rate by tier (10.4–13.2%) | `results/tables/contested_analysis.csv` | `scripts/contested_analysis.py` |
+
+## Deployment set
+
+| figure | source | regenerate with |
+|---|---|---|
+| 626,880 ClinVar VUS in benchmark proteins | `data/processed/clinvar_vus_pool.parquet` | `scripts/clinvar_crosscheck.py` |
+| 20,673 wild-type mismatches, 5,347 out of range (4.3%) | `data/processed/vus_input_all_tiers.json` | `scripts/build_vus_input.py` |
+| 342,528 of 608,699 within ESM2's 1,022-residue limit (43.7% excluded) | same | same |
+| 316,508 scorable over 1,702 proteins | same | same |
+| 27,794 sampled over 1,419 proteins | `data/processed/vus_input.json` | `scripts/build_vus_input.py --tiers ultra_sparse sparse --per-protein 20` |
+
+## The label channel
+
+| figure | source | regenerate with |
+|---|---|---|
+| 49.9% disagreement at ESM2-8M, 2,763 shared variants | `results/tables/policy_identity_8m.csv` | `scripts/verify_policy_identity.py` |
+| 30.6% disagreement at ESM2-150M, 10,992 shared variants | `results/tables/policy_identity_150m.csv` | same |
+| 81.6% / 73.3% of disagreement one-directional | same two files, `a_pathogenic_share_of_disagreement` | same |
+| neighbour 31.4% vs threshold 12.1% pathogenic (150M) | `results/tables/policy_identity_150m.csv` | same |
+| training-set prevalence 66.4% (8M subset) vs 44.2% (150M) | `data/processed/proof/variants_train.parquet`, `variants_train.parquet` | `scripts/build_splits.py`, `make_proof_subset.py` |
+
+## The correction
+
+| figure | source | regenerate with |
+|---|---|---|
+| pooled +0.0637 vs per-gene −0.0241, ESM2-8M | `results/tables/significance.csv` | `scripts/significance.py` |
+| 22 improved / 138 unchanged / 27 worsened of 187 | recomputed from `significance.csv` inputs; `n_proteins` counts non-zero differences only | `scripts/significance.py` |
+| p = 0.55 | `results/tables/significance.csv` | same |
+| two of twelve comparisons significant (+0.0893, +0.0661) | same | same |
+| pooled +0.0416 vs per-gene −0.0165, ESM2-150M | `results/tables/significance_150m.csv` | `scripts/significance.py --tag significance_150m` |
+| every ultra_sparse gene has 1–3 test variants, median 2 | `data/processed/variants_test.parquet` | `scripts/build_splits.py` |
+
+## The estimator result
+
+| figure | source | regenerate with |
+|---|---|---|
+| macro per-gene AUROC for all four estimators | `results/tables/pooled_vs_pergene_{8m,150m}.csv` | `scripts/pooled_vs_pergene.py --cold-start N` |
+| +0.1729 (CI +0.143 to +0.202, p = 1e-25), 332/105/566 | `results/tables/pooled_vs_pergene_150m.md` | same |
+| +0.1245 at ESM2-8M | `results/tables/pooled_vs_pergene_8m.md` | same |
+| cold start 0.8422, +0.1296 vs per-gene, +0.0377 vs zero-shot | `results/tables/pooled_vs_pergene_150m.md` | same |
+| +0.1431 and +0.1573 on genes with >= 4 test variants | `results/tables/pooled_vs_pergene_150m_min4.md` | `--min-test-variants 4` |
+| the restriction leaves only `sparse` genes | `results/tables/pooled_vs_pergene_150m_min4.csv` (`tier` column) | same |
+| Spearman −0.018 (p = 0.58) between gene size and gain | `results/tables/gain_vs_size_150m.md` | `scripts/gain_vs_size.py` |
+
+## Baselines
+
+| figure | source | regenerate with |
+|---|---|---|
+| ESM2-150M: zero-shot 0.8256 macro, per-gene 0.6886 | `results/tables/metrics_esm150m_baseline_full.csv` | `models/train_eval.py --tag esm150m_baseline_full` |
+| untrained score gains 0.19 from 8M to 150M | `metrics_proof_baseline.csv` and `metrics_esm150m_baseline_full.csv` | `models/train_eval.py` |
+| SDHC: 7 train / 2 test variants, 7 synthetic from 3 seed positions | `data/processed/variants_train.parquet`, `data/interim/proof/synthetic_neighbour_1x.parquet` | `scripts/build_splits.py`, `generation/synthesize.py` |
+
+## Not yet sourced
+
+The deployment analysis (Section 3.9) inputs `sections/05_vus_generated.tex`, which is a
+placeholder until the GPU stage writes `results/tables/vus_deployment.csv`. No number from
+it appears in the prose, and none may until that file exists.
