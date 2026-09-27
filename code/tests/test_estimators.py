@@ -10,10 +10,12 @@ the honest choice.
 
 from __future__ import annotations
 
+import subprocess
 import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -172,3 +174,58 @@ class TestColdStart:
         # Scoring a gene as chance rather than omitting it would drag every average this
         # estimator appears in toward 0.5 without anyone noticing.
         assert list(per_gene_auroc(test, scores)) == ["TARGET"]
+
+
+class TestGainVsSize:
+    """The scarcity-gradient test must be able to find a gradient when one is there.
+
+    A null result is only worth reporting if the procedure that produced it could have
+    produced the alternative. These run the script over data built with a gradient and
+    over data built without one, and require it to tell them apart.
+    """
+
+    def workspace(self, tmp_path, gradient: bool):
+        rng = np.random.default_rng(0)
+        n = 200
+        sizes = rng.integers(2, 21, n)
+        # With a gradient, the gain shrinks as the training set grows; without, it does not.
+        gain = (0.4 - 0.015 * sizes if gradient else np.full(n, 0.2))
+        gain = gain + rng.normal(0, 0.02, n)
+        pids = [f"P{i}" for i in range(n)]
+
+        pd.DataFrame({
+            "protein_id": pids, "tier": ["sparse"] * n, "n_test": 5,
+            "per-gene": 0.5, "pooled across genes": 0.5 + gain,
+            "zero-shot (untrained)": 0.6,
+        }).to_csv(tmp_path / "est.csv", index=False)
+
+        pd.DataFrame({
+            "protein_id": np.repeat(pids, sizes),
+        }).to_parquet(tmp_path / "train.parquet", index=False)
+        return tmp_path
+
+    def run(self, ws, tag):
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "gain_vs_size.py"),
+             "--estimators", str(ws / "est.csv"), "--train", str(ws / "train.parquet"),
+             "--tag", tag],
+            capture_output=True, text=True, cwd=ROOT)
+        assert result.returncode == 0, result.stderr
+        return (ROOT / "results" / "tables" / f"{tag}.md").read_text()
+
+    def test_a_real_gradient_is_detected(self, tmp_path):
+        report = self.run(self.workspace(tmp_path, gradient=True), "test_gradient")
+        assert "The gain falls as a gene's training set grows" in report
+
+    def test_a_flat_gain_is_reported_as_flat(self, tmp_path):
+        report = self.run(self.workspace(tmp_path, gradient=False), "test_flat")
+        assert "The gain is flat across gene size" in report
+
+    def test_genes_without_a_training_size_are_dropped(self, tmp_path):
+        ws = self.workspace(tmp_path, gradient=False)
+        est = pd.read_csv(ws / "est.csv")
+        est.loc[len(est)] = ["GHOST", "sparse", 5, 0.5, 0.9, 0.6]
+        est.to_csv(ws / "est.csv", index=False)
+        report = self.run(ws, "test_ghost")
+        # The inner join keeps the 200 genes present in both, not the 201 in the CSV.
+        assert "200 genes" in report
