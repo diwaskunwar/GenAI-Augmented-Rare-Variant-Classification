@@ -166,9 +166,11 @@ uv run python scripts/significance.py \
 echo "=== [9/9] deployment on real variants of uncertain significance ==="
 # The only stage scored against variants nobody has classified, which is the situation
 # the method would actually be used in.
+# The VUS set is capped at 20 variants per protein, so unlike the labelled splits it can
+# actually fill a batch of that size. Same computation, fewer kernel launches.
 uv run python models/esm_features.py \
   --variants data/processed/vus_input.parquet \
-  --out data/interim/features_vus.npz --model "$MODEL"
+  --out data/interim/features_vus.npz --model "$MODEL" --batch-size 24
 VUS_ARMS=()
 for policy in neighbour threshold; do
   for kind in "" "_filtered"; do
