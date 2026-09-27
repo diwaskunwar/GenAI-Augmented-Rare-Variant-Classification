@@ -404,7 +404,14 @@ def fig_estimator() -> None:
     short = ["one model\nper gene", "no training\n(zero-shot)", "one model\nacross genes"]
     colours = [C_NEIGH, C_GREY, C_REAL]
 
-    fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.2))
+    restricted = {}
+    for tag, label in (("8m", "ESM2-8M"), ("150m", "ESM2-150M")):
+        path = TABLES / f"pooled_vs_pergene_{tag}_min4.csv"
+        if path.exists():
+            restricted[label] = pd.read_csv(path)
+
+    ncols = 3 if restricted else 2
+    fig, axes = plt.subplots(1, ncols, figsize=(3.8 * ncols, 3.2))
 
     ax = axes[0]
     width = 0.36
@@ -443,6 +450,40 @@ def fig_estimator() -> None:
             f"{(diff > 0).sum()} genes better\n"
             f"{(diff < 0).sum()} worse, {(diff == 0).sum()} tied",
             transform=ax.transAxes, ha="right", va="top", fontsize=7.5)
+    if restricted:
+        # Panel (c) is the check a reviewer will ask for. The paper argues that genes with
+        # two held-out variants cannot carry a per-gene AUROC, so a result resting on them
+        # would contradict its own Section 3.5. Showing both sets side by side settles it
+        # without the reader taking our word for the direction.
+        ax = axes[2]
+        label = list(restricted)[-1]
+        full = frames[label]
+        narrow = restricted[label]
+        pairs = [("pooled across genes", "per-gene", "across genes\nvs per gene"),
+                 ("cold start (gene unseen)", "per-gene", "gene unseen\nvs per gene"),
+                 ("pooled across genes", "zero-shot (untrained)",
+                  "across genes\nvs untrained")]
+        x = np.arange(len(pairs))
+        width = 0.36
+        for i, (name, df) in enumerate([("all genes", full),
+                                        ("$\\geq$4 test variants", narrow)]):
+            means, errs = [], []
+            for better, worse, _ in pairs:
+                d = (df[better] - df[worse]).dropna()
+                means.append(d.mean())
+                # Standard error of the mean over genes, doubled: the same quantity the
+                # bootstrap interval brackets, drawn at a glance.
+                errs.append(2 * d.std(ddof=1) / np.sqrt(len(d)) if len(d) > 1 else 0)
+            ax.bar(x + (i - 0.5) * width, means, width, yerr=errs, capsize=3,
+                   color=C_REAL if i == 0 else C_THRESH, label=name,
+                   edgecolor="white", linewidth=0.6)
+        ax.axhline(0, color="black", lw=1.0)
+        ax.set_xticks(x)
+        ax.set_xticklabels([p[2] for p in pairs], fontsize=7.5)
+        ax.set_ylabel("change in per-gene AUROC")
+        ax.set_title(f"(c) Excluding genes too sparse to score, {label}", fontsize=9)
+        ax.legend(fontsize=7.5, frameon=False, loc="upper right")
+
     fig.tight_layout()
     save(fig, "fig7_estimator")
 
