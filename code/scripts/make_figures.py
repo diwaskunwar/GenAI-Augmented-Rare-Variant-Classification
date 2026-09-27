@@ -80,8 +80,8 @@ def fig_pipeline() -> None:
     box(4.5, 1.5, 2.2, 0.95, "ESM2 generation\nmasked sampling at\nobserved positions", "white")
     box(4.5, 0.1, 2.2, 0.95, "plausibility filters\nBLOSUM / score floor\n(sequences only)", "white")
 
-    box(7.1, 2.15, 1.35, 0.8, "label:\nneighbour", C_NEIGH, ec=C_NEIGH, fs=8.5, bold=True)
-    box(7.1, 1.15, 1.35, 0.8, "label:\nthreshold", C_THRESH, ec=C_THRESH, fs=8.5, bold=True)
+    box(7.1, 2.15, 1.35, 0.8, "label:\nneighbour", "#F2DCD0", ec=C_NEIGH, fs=8.5)
+    box(7.1, 1.15, 1.35, 0.8, "label:\nthreshold", "#D8E6DF", ec=C_THRESH, fs=8.5)
     box(8.75, 1.65, 1.15, 0.8, "train &\ncompare\nper tier", "white")
 
     arrow(2.0, 3.05, 2.4, 2.7); arrow(2.0, 1.75, 2.4, 2.1)
@@ -93,8 +93,9 @@ def fig_pipeline() -> None:
                                        color=C_GREY)
     arrow(9.3, 3.4, 9.3, 2.45)
 
-    ax.text(7.775, 3.02, "the only difference", ha="center", fontsize=7.5,
-            style="italic", color="black")
+    # No editorial label inside the diagram: the caption says which stage is the sole
+    # point of divergence, and the two shaded boxes already mark it.
+    ax.text(7.775, 3.02, "label assignment", ha="center", fontsize=7.5, color=C_GREY)
     save(fig, "fig1_pipeline")
 
 
@@ -349,15 +350,18 @@ def fig_pooled_vs_protein() -> None:
     ax.set_ylim(0, 0.85)
     for x, v in zip([0, 1, 2.2, 3.2], list(pooled) + [pb.mean(), pa.mean()]):
         ax.text(x, v + 0.015, f"{v:.3f}", ha="center", fontsize=7.5)
-    ax.annotate(f"{pooled[1]-pooled[0]:+.4f}", xy=(0.5, 0.78), ha="center",
-                fontsize=9, fontweight="bold", color=C_NEIGH)
-    ax.annotate(f"{pa.mean()-pb.mean():+.4f}", xy=(2.7, 0.78), ha="center",
-                fontsize=9, fontweight="bold", color=C_REAL)
+    # The change between each pair is drawn as a plain bracket with a small label rather
+    # than a large coloured number floating over the bars. The reading of it belongs in
+    # the caption, not in the artwork.
+    for centre, delta in ((0.5, pooled[1] - pooled[0]),
+                          (2.7, pa.mean() - pb.mean())):
+        ax.annotate(f"{delta:+.4f}", xy=(centre, 0.76), ha="center", va="bottom",
+                    fontsize=7.5, color="black")
     ax.legend(handles=[mpatches.Patch(color=C_REAL, label="baseline"),
                        mpatches.Patch(color=C_NEIGH, label="augmented")],
               frameon=False, fontsize=7.5, loc="lower center", ncol=2,
               bbox_to_anchor=(0.5, -0.32))
-    ax.set_title("(a) Same arm, opposite verdicts", fontsize=9)
+    ax.set_title("(a) AUROC by summary method", fontsize=9)
 
     # Panel (b): why the per-gene number is itself fragile here. Per-protein AUROC
     # takes only a handful of values when a gene contributes two or three test
@@ -371,14 +375,14 @@ def fig_pooled_vs_protein() -> None:
     ax.set_xticks(range(1, int(sizes.max()) + 1))
     ax.set_xlabel("test variants available per protein")
     ax.set_ylabel("proteins")
-    ax.set_title("(b) Why the per-gene number is fragile", fontsize=9)
+    ax.set_title("(b) Held-out variants per protein", fontsize=9)
     med = np.median(sizes)
-    ax.axvline(med, color=C_NEIGH, ls="--", lw=1.3)
-    ax.text(0.97, 0.94,
-            f"median {med:.0f} variants\n"
-            f"{(sizes <= 2).mean():.0%} of genes have $\\leq$2\n"
-            "with 2, AUROC is 0 or 1",
-            transform=ax.transAxes, ha="right", va="top", fontsize=7.5)
+    ax.axvline(med, color=C_NEIGH, ls="--", lw=1.2)
+    # Headroom so the line's label sits above the bars rather than on top of one. The
+    # consequence of the distribution is stated in the caption, where a reader expects it.
+    ax.set_ylim(0, max(np.histogram(sizes, bins=edges)[0]) * 1.18)
+    ax.annotate(f"median {med:.0f}", xy=(med, ax.get_ylim()[1] * 0.97),
+                ha="center", va="top", fontsize=7.5, color=C_NEIGH)
     fig.tight_layout()
     save(fig, "fig6_pooled_vs_protein")
 
@@ -430,7 +434,7 @@ def fig_estimator() -> None:
     ax.set_ylabel("macro per-gene AUROC")
     ax.set_ylim(0.5, 0.95)
     ax.axhline(0.5, color=C_GREY, lw=0.8, ls=":")
-    ax.set_title("(a) Three ways to score a sparse gene", fontsize=9)
+    ax.set_title("(a) Macro per-gene AUROC by estimator", fontsize=9)
     # The legend distinguishes scale by opacity, since colour already encodes estimator.
     handles = [mpatches.Patch(facecolor=C_GREY, alpha=a, label=l)
                for a, l in zip([0.55, 1.0], frames)]
@@ -444,12 +448,12 @@ def fig_estimator() -> None:
     ax.axvline(diff.mean(), color=C_NEIGH, lw=1.4, ls="--")
     ax.set_xlabel("per-gene AUROC: one model across genes $-$ one per gene")
     ax.set_ylabel("genes")
-    ax.set_title(f"(b) Paired differences, {label}", fontsize=9)
-    ax.text(0.97, 0.94,
-            f"mean {diff.mean():+.3f}\n"
-            f"{(diff > 0).sum()} genes better\n"
-            f"{(diff < 0).sum()} worse, {(diff == 0).sum()} tied",
-            transform=ax.transAxes, ha="right", va="top", fontsize=7.5)
+    ax.set_title(f"(b) Paired per-gene differences, {label}", fontsize=9)
+    # The mean is marked on the axis; the win/tie/loss counts are reported in the text,
+    # not stacked as a block inside the plotting area.
+    ax.annotate(f"mean {diff.mean():+.3f}", xy=(diff.mean(), ax.get_ylim()[1] * 0.96),
+                xytext=(5, 0), textcoords="offset points",
+                ha="left", va="top", fontsize=7.5, color=C_NEIGH)
     if restricted:
         # Panel (c) is the check a reviewer will ask for. The paper argues that genes with
         # two held-out variants cannot carry a per-gene AUROC, so a result resting on them
@@ -481,7 +485,7 @@ def fig_estimator() -> None:
         ax.set_xticks(x)
         ax.set_xticklabels([p[2] for p in pairs], fontsize=7.5)
         ax.set_ylabel("change in per-gene AUROC")
-        ax.set_title(f"(c) Excluding genes too sparse to score, {label}", fontsize=9)
+        ax.set_title(f"(c) Effect size by gene subset, {label}", fontsize=9)
         ax.legend(fontsize=7.5, frameon=False, loc="upper right")
 
     fig.tight_layout()
