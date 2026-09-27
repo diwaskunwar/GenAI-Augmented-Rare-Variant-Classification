@@ -54,7 +54,8 @@ if [[ -f data/interim/features_train.npz && -f data/interim/features_test.npz ]]
     uv run python scripts/significance.py \
       --train data/interim/features_train.npz \
       --test data/interim/features_test.npz \
-      --arms "${SIG_ARMS[@]}" --seeds 5
+      --arms "${SIG_ARMS[@]}" --seeds "${SEEDS:-5}" \
+      --tag "significance_${ESM_MODEL:-esm2}"
   else
     echo "    no synthetic features on disk yet; skipping"
   fi
@@ -182,7 +183,8 @@ done
 uv run python scripts/significance.py \
   --train data/interim/features_train.npz \
   --test data/interim/features_test.npz \
-  --arms "${SIG_ARMS[@]}" --seeds 5
+  --arms "${SIG_ARMS[@]}" --seeds "${SEEDS:-5}" \
+  --tag "significance_${ESM_MODEL:-esm2}"
 
 echo "=== [9/9] deployment on real variants of uncertain significance ==="
 # The only stage scored against variants nobody has classified, which is the situation

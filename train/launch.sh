@@ -198,7 +198,7 @@ ENVFILE="$(mktemp -t pipeline_env).json"
 {
   printf '{'
   first=1
-  for var in ESM_MODEL RATIOS POLICIES TIERS MAX_LEN SUBSET_MAX_LEN STAGES VUS_PER_PROTEIN COLD_START; do
+  for var in ESM_MODEL RATIOS POLICIES TIERS MAX_LEN SUBSET_MAX_LEN STAGES VUS_PER_PROTEIN COLD_START SEEDS; do
     value="${!var:-}"
     if [[ -n "$value" ]]; then
       if [[ $first -eq 0 ]]; then printf ','; fi

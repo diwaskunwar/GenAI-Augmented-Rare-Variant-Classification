@@ -52,6 +52,10 @@ VUS_PER_PROTEIN = os.environ.get("VUS_PER_PROTEIN", "20")
 # remote default is half what the laptop uses. The test is paired across genes, and 150 is
 # still ample for it.
 COLD_START = os.environ.get("COLD_START", "150")
+# Refitting is deterministic -- L-BFGS logistic regression on a fixed design matrix -- so
+# extra seeds cost time and tell you nothing beyond confirming that. Two is enough to
+# demonstrate it; the laptop runs more where it is cheap.
+SEEDS = os.environ.get("SEEDS", "2")
 # When set, shrink the benchmark to proteins at most this long before doing anything.
 # Used for smoke tests: it exercises every stage on a fraction of the data.
 SUBSET_MAX_LEN = os.environ.get("SUBSET_MAX_LEN", "").strip()
@@ -408,10 +412,13 @@ def main() -> None:
         specs = [f"{tag}={path}" for tag, path in arm_features.items()
                  if Path(path).exists()]
         if specs:
+            # Tagged by model, or a run at a second scale would overwrite the first.
+            sig_tag = f"significance_{MODEL}"
             run(
                 [py, "scripts/significance.py", "--train", str(real["train"]),
-                 "--test", str(real["test"]), "--arms", *specs, "--seeds", "5"],
-                label="significance", produces=["results/tables/significance.csv"],
+                 "--test", str(real["test"]), "--arms", *specs,
+                 "--seeds", SEEDS, "--tag", sig_tag],
+                label="significance", produces=[f"results/tables/{sig_tag}.csv"],
             )
             archive_results()
         else:
