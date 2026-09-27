@@ -62,11 +62,19 @@ same evaluation, AUROC within each gene averaged over genes:
 | one model per gene | 0.5965 | 0.6886 |
 | no training (zero-shot) | 0.6743 | 0.8256 |
 | **one model across genes** | **0.7210** | **0.8615** |
+| across genes, gene unseen | 0.7252 | 0.8422 |
 
 Paired gene by gene: **+0.173** at 150M (95% CI +0.143 to +0.202, p = 1e-25) and **+0.125**
 at 8M. That is roughly twice the largest augmentation effect that survived testing
 anywhere in the grid, it lands in the tier augmentation was meant to rescue, and it needs
 no generative model and no manufactured labels.
+
+The last row is the cold-start case: the model is refitted with the scored gene's own
+variants removed, so that gene contributes no labels at all. It still beats the per-gene
+classifier (+0.130, p = 3e-6) and the untrained score (+0.038, p = 0.042). A gene
+contributing nothing is scored better than a gene contributing its full dozen — and it is
+the one case augmentation cannot address in principle, since there is nothing to generate
+from.
 
 This is a different thing from the pooling artefact above: that one is about how scores
 are *summarised*, this one about how the classifier is *fitted*. Both are measured per

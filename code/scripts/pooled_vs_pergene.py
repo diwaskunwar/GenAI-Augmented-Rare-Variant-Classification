@@ -36,7 +36,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from joblib import Parallel, delayed
+from joblib import Parallel, delayed, parallel_backend
 from scipy.stats import wilcoxon
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,8 +76,12 @@ def leave_one_gene_out_scores(train: dict, test: dict, kind: str, seed: int,
         te = np.flatnonzero(test["protein_id"] == pid)
         return te, model.predict_proba(xte_all[te])[:, 1]
 
-    results = Parallel(n_jobs=n_jobs, prefer="processes")(
-        delayed(fit_one)(pid) for pid in genes)
+    # `inner_max_num_threads=1` matters more than it looks. Each fit already saturates a
+    # core through BLAS, so letting every worker spawn its own thread pool oversubscribes
+    # the machine badly -- a load average near 23 on eight cores, measured. One thread per
+    # worker keeps the parallelism where it belongs, across genes.
+    with parallel_backend("loky", inner_max_num_threads=1):
+        results = Parallel(n_jobs=n_jobs)(delayed(fit_one)(pid) for pid in genes)
 
     scores = np.full(len(test["label"]), np.nan, dtype=float)
     for result in results:

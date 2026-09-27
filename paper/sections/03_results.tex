@@ -259,6 +259,26 @@ $+0.0359$ over the untrained score ($p = 1.2 \times 10^{-4}$). At ESM2-8M the sa
 comparisons give $+0.1245$ ($p = 1.4 \times 10^{-4}$) and $+0.0467$ ($p = 0.048$). Within
 the sparsest tier the pooled advantage is larger still, $+0.2005$.
 
+\paragraph{The gene with no labels at all.}
+The pooled model above saw each gene's own training variants, so it does not yet answer
+the question rare-disease genetics actually asks. A newly implicated gene arrives with
+nothing classified in it. That gene is also the one case augmentation cannot address even
+in principle: with no real variants, there is nothing to generate from.
+
+So we refitted the pooled model once per gene with that gene's variants removed, and
+scored it cold. Over 300 sampled genes at ESM2-150M the cold-start estimator reaches
+$0.8422$ macro per-gene AUROC. It beats the untrained score by $+0.0377$ (95\% CI
+$+0.003$ to $+0.074$, $p = 0.042$) and the per-gene classifier by $+0.1296$ (95\% CI
+$+0.078$ to $+0.181$; 87 genes better, 34 worse, 179 unchanged; $p = 3 \times 10^{-6}$).
+At ESM2-8M over 120 genes the direction repeats: $+0.1345$ against the per-gene
+classifier ($p = 0.013$), and $+0.0446$ against the untrained score, which at that sample
+size does not separate from noise ($p = 0.29$).
+
+A gene contributing no labels of its own is therefore scored \emph{better} than a gene
+contributing its full dozen, provided the rest of the panel is pooled. Whatever those
+dozen labels are worth to a per-gene fit, it is less than the cost of fitting per gene in
+the first place.
+
 Set that against the augmentation results. The largest effect that survived significance
 testing anywhere in the grid was $+0.0893$, in one tier, under one policy
 (Table~\ref{tab:significance}). Sharing data across genes is roughly twice that, in the

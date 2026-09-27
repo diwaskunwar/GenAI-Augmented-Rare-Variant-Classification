@@ -312,3 +312,28 @@ Section 3.9 describes the deployment measurement and inputs the generated table
 finishes and writes `code/results/tables/vus_deployment.csv`. **No numeric claim about
 the deployment set may be written into the prose until that file exists.** The section is
 phrased so it states what was prepared and what is measured, not what was found.
+
+### Cold start, 2026-09-27
+
+The pooled estimator saw each gene's own training variants, so it did not answer the case
+rare-disease genetics actually faces: a newly implicated gene with nothing classified in
+it. That case is also the one augmentation cannot address in principle, since a gene with
+no real variants offers nothing to generate from.
+
+`--cold-start N` refits the pooled model once per sampled gene with that gene removed.
+
+| | ESM2-8M (120 genes) | ESM2-150M (300 genes) |
+|---|---|---|
+| cold start macro per-gene AUROC | 0.7252 | 0.8422 |
+| vs per-gene | +0.1345 (p = 0.013) | +0.1296, CI +0.078 to +0.181 (p = 3.4e-6) |
+| vs zero-shot | +0.0446 (p = 0.29) | +0.0377, CI +0.003 to +0.074 (p = 0.042) |
+
+The 8M comparison against zero-shot does not separate from noise at 120 genes; the
+direction matches and the 150M run, with more genes, does separate. We report both rather
+than the one that looks better.
+
+A gene contributing no labels is scored better than a gene contributing its full dozen.
+Three tests pin the property this rests on (`tests/test_estimators.py::TestColdStart`):
+the target gene's labelling is inverted relative to every other gene, so a model that
+leaked its variants into the fit would score it well, and the test requires it to score
+badly.

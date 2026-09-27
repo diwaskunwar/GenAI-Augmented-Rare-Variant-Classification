@@ -362,9 +362,16 @@ def main() -> None:
                 specs = [f"{name}={INTERIM / f'features_syn_{name}.npz'}"
                          for name in (f"{pol}_1x" for pol in POLICIES)
                          if (INTERIM / f"features_syn_{name}.npz").exists()]
+            # `--arms` takes one or more values, so passing the flag with an empty list
+            # is an argparse error rather than a no-op. A grid that did not finish should
+            # still get the baseline scored, not crash the stage.
+            arm_flag = ["--arms", *specs] if specs else []
+            if not specs:
+                print("    no 1x arm features on disk; scoring the baseline alone",
+                      flush=True)
             run(
                 [py, "scripts/score_vus.py", "--train", str(real["train"]),
-                 "--vus", str(vus_feat), "--vus-table", vus_input, "--arms", *specs],
+                 "--vus", str(vus_feat), "--vus-table", vus_input, *arm_flag],
                 label="vus deployment", produces=["results/tables/vus_deployment.csv"],
             )
             archive_results()

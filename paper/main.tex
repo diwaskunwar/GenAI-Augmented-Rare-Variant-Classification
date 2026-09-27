@@ -101,7 +101,10 @@ follow. A cheaper intervention does help. Fitting one classifier across all gene
 rather than one per gene, improves per-gene discrimination by $+0.173$ at ESM2-150M
 (95\% CI $+0.143$ to $+0.202$) and $+0.125$ at ESM2-8M, roughly twice the largest
 augmentation effect that survived testing, in the tier augmentation was meant to rescue,
-and with no generated sequences and no manufactured labels.
+and with no generated sequences and no manufactured labels. The advantage holds when the
+gene being scored contributes no labels at all: refitted with that gene removed, the
+pooled model still beats both the per-gene classifier ($+0.130$, $p = 3 \times 10^{-6}$)
+and the untrained score ($+0.038$, $p = 0.042$).
 
 \noindent\textbf{Conclusions}\quad
 We find no reliable benefit from generative augmentation in this setting. The

@@ -120,6 +120,11 @@ paired gene by gene and evaluated under exactly the measure this paper argues fo
 is not vulnerable to the artefact of Section~\ref{sec:artefact}. It reproduces at two
 encoder scales on two independent feature extractions.
 
+The cold-start variant makes the point harder to argue with. With the target gene's own
+variants deleted from the fit, the pooled model still leads. Whatever a gene's dozen
+labels are worth, it is less than what fitting per gene costs, and a method that sets out
+to manufacture more of those labels is working on the wrong quantity.
+
 We think the reason is straightforward. A per-gene classifier fitted on a dozen examples
 in a 640-dimensional space is estimating far more parameters than the data can identify;
 regularisation keeps it from diverging but cannot conjure information that is not there.
