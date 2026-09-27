@@ -70,7 +70,19 @@ appear under \emph{Statements and Declarations}.
 \newpage
 
 % ------------------------------------------------------- abstract page
-\doublespacing
+% Floats were leaving large gaps: LaTeX's defaults reserve most of a page for text before
+% it will place a figure, which on a manuscript with this many tables pushes them into
+% near-empty pages. These are the standard relaxations.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+\raggedbottom
+
+\onehalfspacing
 \linenumbers
 
 % ---------------------------------------------------------------- structured abstract
@@ -94,15 +106,15 @@ calling pathogenic what the other calls benign. The apparent benefit of augmenta
 not survive being measured correctly. Pooling variants across genes reports a gain of
 $+0.064$ in the sparsest tier while the per-gene task it is meant to serve reports
 $-0.024$ ($p = 0.55$, 138 of 187 genes unchanged), and that tier's median protein offers
-two test variants, so per-gene discrimination is barely measurable. Two of the twelve comparisons in the complete grid
-survive paired testing. Enlarging the encoder does not help: the untrained
-score gains 0.19 in discrimination while the supervised classifier does not follow. A
-cheaper intervention does. Fitting one classifier across all genes rather than one per
-gene improves per-gene discrimination by $+0.173$ at ESM2-150M (95\% CI $+0.143$ to
-$+0.202$), roughly twice the largest augmentation effect that survived testing, with no
-generated sequences and no manufactured labels. It holds when the scored gene contributes
-no labels at all ($+0.130$) and strengthens on genes with enough held-out variants to
-evaluate ($+0.157$).
+two test variants, so per-gene discrimination is barely measurable. Two of the twelve
+comparisons in the complete grid survive paired testing, and the pattern reproduces at
+ESM2-150M. Enlarging the encoder does not help: the untrained score gains 0.19 in
+discrimination while the supervised classifier does not follow. A cheaper intervention
+does. Fitting one classifier across all genes rather than one per gene improves per-gene
+discrimination by $+0.173$ at ESM2-150M (95\% CI $+0.143$ to $+0.202$), roughly twice the
+largest augmentation effect that survived testing, with no generated sequences and no
+manufactured labels. It holds when the scored gene contributes no labels at all
+($+0.130$).
 
 \noindent\textbf{Conclusions}\quad
 We find no reliable benefit from generative augmentation here. The manufactured label,
@@ -111,9 +123,8 @@ it. Two measurement problems compound this: pooling across genes flatters augmen
 and the genes that most need help supply too few held-out variants to evaluate. Where one
 gene's data is scarce, the evidence favours sharing the variants that already exist in
 other genes over manufacturing new ones. We also find that clinical laboratories record
-conflicting classifications for 12.1\% of matched benchmark variants, resolved toward
-benign about twice as often as the benchmark average, and that method rankings in the
-sparsest proteins do not survive their removal.
+conflicting classifications for 12.1\% of matched benchmark variants, and that method
+rankings in the sparsest proteins do not survive their removal.
 \end{abstract}
 
 \vspace{0.4em}

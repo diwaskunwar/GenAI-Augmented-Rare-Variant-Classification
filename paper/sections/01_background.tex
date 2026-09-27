@@ -2,148 +2,95 @@
 \section{Background}
 \label{sec:background}
 
-Clinical genetics laboratories routinely return results that answer nothing. A variant
-of uncertain significance is a mutation found in a patient that cannot be confidently
-called pathogenic or benign, and in rare disease genes it is not an edge case but the
-usual outcome. The reason is rarely algorithmic. It is that a supervised classifier
-trained on a gene with a dozen classified variants has almost nothing to learn from.
+Clinical genetics laboratories routinely return results that answer nothing. A variant of
+uncertain significance (VUS) is a mutation found in a patient that cannot be confidently
+called pathogenic or benign, and in rare disease genes it is the usual outcome rather than
+an edge case. The reason is rarely algorithmic: a supervised classifier trained on a gene
+with a dozen classified variants has almost nothing to learn from.
 
 How little data that means is easy to underestimate. ProteinGym's clinical substitution
-benchmark spans 2{,}525 human proteins \citep{notin2023proteingym}; the median one
-carries fourteen classified variants. For the same proteins, ClinVar
-\citep{landrum2020clinvar} holds 626{,}880 variants of uncertain significance, an
-order of magnitude more unlabelled than labelled, concentrated in exactly the genes
-where a predictor would earn its keep.
+benchmark spans 2{,}525 human proteins \citep{notin2023proteingym} and the median one
+carries fourteen classified variants. For the same proteins ClinVar
+\citep{landrum2020clinvar} holds 626{,}880 variants of uncertain significance, an order of
+magnitude more unlabelled than labelled, concentrated in exactly the genes where a
+predictor would earn its keep. The obstacle is circular: the genes where a predictor would
+add most value are the genes with fewest examples to train it on. Because computational
+prediction is one of the evidence streams the ACMG/AMP framework admits, this matters
+clinically and not only academically.
 
-Generative protein language models look like the obvious answer. If ESM2
-\citep{lin2023esm2} or Evo \citep{nguyen2024evo} can propose plausible mutant sequences,
-a sparse gene's training set can be enlarged on demand. The objection usually raised is
-that such models hallucinate: they emit sequences that are statistically likely under
-the model and biologically meaningless, a concern \citet{burger2026genai} sets out
-directly for omics.
+\subsection{Variant effect prediction and generative augmentation}
 
-We think that objection, while reasonable, points at the wrong part of the pipeline.
+Protein language models trained on unlabelled sequence assign likelihoods that correlate
+with mutational tolerance. The wild-type-marginal score, the log-odds
+$\log p(x_{\text{mut}} \mid x_{\text{wt}}) - \log p(x_{\text{wt}} \mid x_{\text{wt}})$ at
+a masked position, is the standard zero-shot estimator of variant effect. ESM2
+\citep{lin2023esm2} is the most widely used such model and Evo \citep{nguyen2024evo}
+extends the approach to genome scale. Our baselines reproduce this setting, using ESM2
+both as a zero-shot scorer and as a feature extractor.
 
-\subsection{The VUS bottleneck in rare disease genes}
+If such a model can propose plausible mutant sequences, a sparse gene's training set can
+be enlarged on demand. Augmentation is standard practice where labels are scarce, and its
+implicit assumption is that a sampled input inherits, or can be assigned, a trustworthy
+label. In vision and language that is often benign: a rotated cat is still a cat. In
+variant effect prediction it is not. Two substitutions at the same residue can differ in
+clinical consequence, so a synthetic variant cannot inherit its seed's label by
+construction, and no cheap oracle supplies the correct one.
 
-A variant of uncertain significance is a sequence change observed in a patient for which
-the available evidence supports neither a pathogenic nor a benign classification.
-Clinical laboratories assign these classifications under the ACMG/AMP framework, which
-weighs population frequency, segregation in families, functional assay data and
-computational prediction. For common variants in well-studied genes that evidence is
-usually sufficient. For rare variants in rare disease genes it frequently is not: the
-variant may have been seen once, in one family, with no functional assay available.
-
-The consequence is asymmetric. A pathogenic call changes clinical management; a benign
-call closes a question; a VUS does neither, and the patient's diagnostic odyssey
-continues. Reducing the VUS rate is therefore not an incremental accuracy goal but the
-central utility problem of the field.
-
-Computational predictors are one of the evidence streams the framework admits, which is
-why improving them matters clinically and not only academically. The obstacle is
-circular: the genes where a predictor would add the most value are the genes with the
-fewest labelled examples to train it on.
-
-\subsection{Variant effect prediction from sequence models}
-Protein language models trained on unlabelled sequence data assign likelihoods that
-correlate with mutational tolerance, and the wild-type-marginal score --- the
-log-odds $\log p(x_{\text{mut}} \mid x_{\text{wt}}) - \log p(x_{\text{wt}} \mid
-x_{\text{wt}})$ at a masked position --- has become the standard zero-shot estimator of
-variant effect. ESM2 \citep{lin2023esm2} is the most widely used such model, and Evo
-\citep{nguyen2024evo} extends the approach from protein to genome scale. ProteinGym
-\citep{notin2023proteingym} consolidates these evaluations into a benchmark spanning
-both deep mutational scanning assays and clinical labels.
-
-Our baselines reproduce this setting: we use ESM2 both as a zero-shot scorer and as a
-feature extractor for supervised classifiers. The novelty is not in the predictor but in
-what we do with the generative capability of the same model.
-
-\subsection{Synthetic data augmentation}
-Augmentation is standard practice where labels are scarce, and generative augmentation, sampling new training examples from a learned model, has been applied across
-modalities. The implicit assumption is that a sampled input inherits, or can be assigned,
-a trustworthy label. In vision and language that assumption is often benign: a rotated
-cat is still a cat, and a paraphrase usually preserves sentiment. In variant effect
-prediction it is not. Two substitutions at the same residue can differ in clinical
-consequence, so a synthetic variant cannot inherit its seed's label by construction, and
-no cheap oracle exists to supply the correct one.
-
-That gap is what we set out to fill. To our knowledge the augmentation literature in this domain
-evaluates end-to-end accuracy without separating the contribution of sequence
-generation from the contribution of label assignment --- which makes a negative result
-uninterpretable, because it cannot say which half to fix.
-
-\subsection{Hallucination and reliability in generative biology}
+The objection usually raised against generative augmentation here is hallucination:
 \citet{burger2026genai} argues that generative models in omics produce outputs that are
-statistically plausible yet biologically unfounded, and that reliability safeguards have
-not kept pace with capability. That argument is usually operationalised as a question
-about \emph{sequences}: are the generated molecules realistic? Our results suggest the
-sharper risk in a supervised augmentation pipeline lies downstream of sequence
-generation entirely, in the labels that must be attached to sequences for them to be
-usable as training data. A filter that validates sequences cannot detect a wrong label,
-and we show empirically that such filters do not recover a failing arm.
-
-\subsection{Label quality in clinical variant databases}
-ClinVar aggregates submissions from many laboratories and records where they disagree
-\citep{landrum2020clinvar}. Benchmarks derived from clinical sources inherit that
-disagreement, usually silently, by collapsing contested variants to a single label.
-We quantify this for the benchmark we use rather than assuming it away, and argue that
-reported effect sizes in this area should be interpreted relative to it.
+statistically plausible yet biologically unfounded, and that safeguards have not kept pace
+with capability. That argument is operationalised as a question about \emph{sequences}.
+We think it points at the wrong half of the pipeline.
 
 \subsection{The overlooked channel}
 
-A synthetic variant has no experimental or clinical evidence behind it. Whatever label
-it carries was not observed; some rule invented it. And a rule that invents labels
-leaves nothing behind to check.
+A synthetic variant has no experimental or clinical evidence behind it. Whatever label it
+carries was not observed; some rule invented it, and a rule that invents labels leaves
+nothing behind to check.
 
 The asymmetry is the whole problem. A sequence can be scored, compared against known
-variants, tested against a substitution matrix. A label cannot: to the classifier that
-consumes it, a manufactured label is indistinguishable from a real one, and no filter
-operating on sequences will ever say otherwise. If generative augmentation fails in this
-setting, this is where we should expect the failure to originate. And it is the one
-place the current safeguards do not look.
+variants, tested against a substitution matrix. A label cannot. To the classifier that
+consumes it a manufactured label is indistinguishable from a real one, and no filter
+operating on sequences will say otherwise. If generative augmentation fails in this
+setting, this is where the failure should be expected to originate, and it is the one
+place current safeguards do not look.
+
+A second, quieter problem sits underneath: benchmarks derived from clinical sources
+inherit the disagreement between submitting laboratories, usually silently, by collapsing
+contested variants to a single label. We quantify that for the benchmark we use rather
+than assuming it away.
 
 \subsection{Contributions}
-We test that hypothesis with a controlled design in which the generated sequences are
-held \emph{byte-identical} across conditions and only the label-assignment rule varies.
+
+We test the hypothesis with a controlled design in which the generated sequences are held
+byte-identical across conditions and only the label-assignment rule varies.
 
 \begin{enumerate}
-  \item A protocol that isolates the label channel: two labelling policies applied to
-    the same generated variants, with identical sequences, embeddings and zero-shot
-    scores verified bit-for-bit, so any downstream difference is attributable to label
+  \item A protocol that isolates the label channel: two labelling policies applied to the
+    same generated variants, with sequences, embeddings and zero-shot scores verified
+    bit-for-bit identical, so any downstream difference is attributable to label
     assignment alone.
-  \item Evidence that this channel dominates. The two policies disagree on roughly half
-    the labels they assign to the same variants, and the downstream effect on
-    classification differs by an order of magnitude between them.
-  \item A negative result on plausibility filtering. Sequence-level filters
-    (BLOSUM62, model-likelihood floors) reduce the benefit of augmentation rather than
-    protecting against its harm; they remove useful synthetic data along with noise,
-    and never convert a harmful arm into a helpful one.
-  \item A measured label-noise floor for the benchmark itself. In
-    12.1\% of matched variants, ClinVar's own submitting laboratories record
-    conflicting classifications while the benchmark assigns a confident binary label.
-    Any claimed improvement must be read against that.
-  \item Two measurement results that bear on how this literature reports effects. Pooling
-    variants across genes inverts the verdict on the same scores, reporting a gain where
-    the per-gene task shows none; and in the sparsest tier the median gene supplies two
-    held-out variants, which is too few for per-gene discrimination to be measured at all.
+  \item Evidence that this channel dominates. The two policies disagree on a third to a
+    half of the labels they assign to the same variants, one-sidedly, and their downstream
+    effects differ by an order of magnitude.
+  \item A negative result on plausibility filtering. Sequence-level filters reduce the
+    benefit of augmentation rather than protecting against its harm, at two encoder
+    scales, and never convert a harmful arm into a helpful one.
+  \item A measured label-noise floor. In 12.1\% of matched variants ClinVar's submitting
+    laboratories record conflicting classifications while the benchmark assigns a
+    confident binary label.
+  \item Two measurement results bearing on how this literature reports effects. Pooling
+    variants across genes inverts the verdict on the same scores; and in the sparsest tier
+    the median gene supplies two held-out variants, too few to measure per-gene
+    discrimination at all.
   \item A cheaper alternative that does work. One classifier fitted across all genes beats
     one fitted per gene by $+0.173$ macro per-gene AUROC at ESM2-150M and $+0.125$ at
     ESM2-8M, roughly twice the largest augmentation effect that survives testing, without
     generating a sequence or manufacturing a label.
-  \item A reproducible pipeline that runs end-to-end on free commodity GPU time, with
-    the correctness of each stage established by tests rather than by inspection.
+  \item A reproducible pipeline that runs end-to-end on free commodity GPU time, with each
+    stage's correctness established by tests rather than inspection.
 \end{enumerate}
 
-\subsection{Scope and organisation}
-We do not show that augmentation is useless, nor that it is safe. We show that its sign
-is contingent, that the contingency is governed by label assignment more than by
-sequence quality, and that the sequence-level safeguards currently proposed do not
-address it. Section~\ref{sec:discussion} is explicit about which of our pre-registered
-predictions survived and which were falsified by our own measurements.
-
-Section~\ref{sec:methods} describes the benchmark, the sparsity tiers, the splits, a
-cross-check against ClinVar establishing how reliable the labels are, and the
-generation, labelling and filtering machinery. Section~\ref{sec:results} reports the
-measured effects and follows a single gene through the pipeline to expose the
-mechanism. Sections~\ref{sec:discussion} and~\ref{sec:conclusions} interpret the
-findings, state the limitations, and conclude.
+We do not show that augmentation is useless, nor that it is safe. We show that its sign is
+contingent, that the contingency is governed by label assignment more than by sequence
+quality, and that the sequence-level safeguards currently proposed do not address it.
