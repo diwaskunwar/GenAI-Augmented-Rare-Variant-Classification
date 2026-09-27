@@ -86,6 +86,11 @@ This is a different thing from the pooling artefact above: that one is about how
 are *summarised*, this one about how the classifier is *fitted*. Both are measured per
 gene.
 
+The manuscript is 24 pages in submission format (1.5 spacing, continuous line numbers,
+structured abstract), built to PDF and DOCX from one LaTeX source by `bash paper/build.sh`.
+Every table and figure is generated from the result files rather than transcribed;
+`paper/notes/numbers.md` maps each number quoted in prose to the file that produced it.
+
 ## Reproducing
 
 ```bash
@@ -108,7 +113,7 @@ Nothing regenerable is committed. A fresh clone is ~6 MB; the working tree reach
 ## Layout
 
 ```
-code/      pipeline + 114 tests that need no model weights and no network
+code/      pipeline + 133 tests that need no model weights and no network
   scripts/     download, splits, ClinVar cross-check, figures, sensitivity analysis
   models/      ESM2 features, training and evaluation
   generation/  synthesis and plausibility filters
@@ -135,9 +140,12 @@ change at ESM2-150M is distinguishable from noise.
 
 Not done, and stated as such in the manuscript:
 
-1. **The threshold arms at ESM2-150M.** In progress; the neighbour arms are complete at
-   that scale. Run with `bash train/supervise.sh`, which relaunches after a reclaimed
-   session and resumes from whatever is already on disk.
+1. **The threshold arms at ESM2-150M.** The neighbour arms are complete at that scale and
+   reproduce every qualitative finding; the threshold arms stopped when free-tier GPU
+   capacity ran out mid-featurisation. Generation output is already on disk, so
+   `bash train/supervise.sh` resumes at featurisation. The manuscript marks those cells
+   absent rather than interpolating them, and says the policy comparison itself rests on
+   the smaller model.
 2. **The ratio sweep.** Only 1x was run; the 5x arms need roughly five times the
    synthetic feature extraction. Claim C4 is untested.
 3. **Evo** is referenced but unused; all generation and scoring is ESM2.
