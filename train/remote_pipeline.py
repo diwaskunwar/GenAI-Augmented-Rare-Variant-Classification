@@ -348,9 +348,16 @@ def main() -> None:
                 vus_feat, ROOT / vus_input, None, int(MAX_LEN)
             ):
                 vus_feat.unlink()
+            # Batching in esm_features.py happens within a protein, so the effective
+            # batch is bounded by that protein's variant count. The labelled splits
+            # average about seven variants per protein and waste most of a batch; the VUS
+            # set is capped at VUS_PER_PROTEIN, so a batch that size is actually filled.
+            # Same computation, fewer kernel launches.
+            vus_batch = str(max(8, int(VUS_PER_PROTEIN) + 4))
             run(
                 [py, "models/esm_features.py", "--variants", vus_input,
-                 "--out", str(vus_feat), "--model", MODEL, "--max-len", MAX_LEN],
+                 "--out", str(vus_feat), "--model", MODEL, "--max-len", MAX_LEN,
+                 "--batch-size", vus_batch],
                 label="vus features", produces=[str(vus_feat)],
             )
             # Only the 1x arms are compared here: the deployment question is whether
