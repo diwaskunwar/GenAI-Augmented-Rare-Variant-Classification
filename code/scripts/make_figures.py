@@ -240,7 +240,7 @@ def fig_scale() -> None:
     save(fig, "fig5_scale")
 
 
-# --------------------------------------------------------------------------- fig 6
+# --------------------------------------------------------------------------- fig 8
 def fig_case_study() -> None:
     tr = pd.read_parquet(PROCESSED / "proof" / "variants_train.parquet")
     n = pd.read_parquet(INTERIM / "synthetic_neighbour_1x.parquet")
@@ -307,10 +307,10 @@ def fig_case_study() -> None:
     ax.legend(frameon=False, fontsize=7, ncol=2, loc="upper center",
               bbox_to_anchor=(0.5, -0.22))
     fig.tight_layout()
-    save(fig, "fig6_case_study")
+    save(fig, "fig8_case_study")
 
 
-# --------------------------------------------------------------------------- fig 7
+# --------------------------------------------------------------------------- fig 6
 def fig_pooled_vs_protein() -> None:
     """The metric artefact: pooling within a tier flatters augmentation, while the
     per-gene task it is meant to serve shows no benefit."""
@@ -380,10 +380,10 @@ def fig_pooled_vs_protein() -> None:
             "with 2, AUROC is 0 or 1",
             transform=ax.transAxes, ha="right", va="top", fontsize=7.5)
     fig.tight_layout()
-    save(fig, "fig7_pooled_vs_protein")
+    save(fig, "fig6_pooled_vs_protein")
 
 
-# --------------------------------------------------------------------------- fig 8
+# --------------------------------------------------------------------------- fig 7
 def fig_estimator() -> None:
     """Where the accuracy actually is: the estimator, not the training-set size.
 
@@ -444,7 +444,7 @@ def fig_estimator() -> None:
             f"{(diff < 0).sum()} worse, {(diff == 0).sum()} tied",
             transform=ax.transAxes, ha="right", va="top", fontsize=7.5)
     fig.tight_layout()
-    save(fig, "fig8_estimator")
+    save(fig, "fig7_estimator")
 
 
 def main() -> None:
@@ -454,9 +454,9 @@ def main() -> None:
     fig_controlled()
     fig_arm_effects()
     fig_scale()
-    fig_case_study()
     fig_pooled_vs_protein()
     fig_estimator()
+    fig_case_study()
 
 
 if __name__ == "__main__":

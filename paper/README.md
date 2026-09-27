@@ -37,7 +37,7 @@ All six are generated from the real data by `../code/scripts/make_figures.py`, a
 | `fig3_controlled` | the controlled comparison, annotated with measured disagreement |
 | `fig4_arm_effects` | ΔAUROC per arm per tier |
 | `fig5_scale` | zero-shot vs. supervised across model scale |
-| `fig6_case_study` | SDHC end to end |
+| `fig8_case_study` | SDHC end to end |
 
 Figures 1 and 3 are schematics of the method; the rest plot data read from
 `code/results/`. Regenerate with `cd ../code && uv run python scripts/make_figures.py`.
