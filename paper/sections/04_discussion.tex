@@ -115,27 +115,38 @@ re-examining a column that every metrics table had carried from the first run: a
 classifier fitted across all genes, then applied to each gene's held-out variants.
 
 That estimator beats the per-gene one by $+0.173$ macro per-gene AUROC at ESM2-150M and
-$+0.125$ at ESM2-8M, and beats the untrained zero-shot score as well. The comparison is
-paired gene by gene and evaluated under exactly the measure this paper argues for, so it
-is not vulnerable to the artefact of Section~\ref{sec:artefact}. It reproduces at two
-encoder scales on two independent feature extractions.
+$+0.125$ at ESM2-8M. The comparison is paired gene by gene and evaluated under exactly the
+measure this paper argues for, so it is not vulnerable to the artefact of
+Section~\ref{sec:artefact}. It reproduces at two encoder scales on two independent feature
+extractions, and it survives restriction to the genes that can carry a per-gene AUROC on
+their own. The weaker companion claim, that pooling also beats not training at all, does
+not survive that restriction, and we withdraw it.
 
 The cold-start variant makes the point harder to argue with. With the target gene's own
 variants deleted from the fit, the pooled model still leads. Whatever a gene's dozen
 labels are worth, it is less than what fitting per gene costs, and a method that sets out
 to manufacture more of those labels is working on the wrong quantity.
 
-We think the reason is straightforward. A per-gene classifier fitted on a dozen examples
-in a 640-dimensional space is estimating far more parameters than the data can identify;
-regularisation keeps it from diverging but cannot conjure information that is not there.
-Fitting across genes does not add information about any one gene either. What it adds is
-the constraint that whatever separates pathogenic from benign is largely shared, which is
-a strong and, on this benchmark, correct prior. Manufactured labels supply neither.
+The obvious explanation is starvation: a classifier fitted on three variants in a
+640-dimensional space is estimating far more parameters than the data can identify, so
+borrowing should rescue it most where it is hungriest. We tested that and it is wrong. The
+correlation between a gene's training-set size and its gain from pooling is $-0.018$ at
+ESM2-150M ($p = 0.58$) and $-0.016$ at ESM2-8M ($p = 0.77$); mean gain runs $+0.19$ for
+genes holding three training variants against $+0.15$ for those holding fifteen. Over the
+range this benchmark spans, the advantage does not depend on how starved the gene is.
+
+That leaves the less comfortable reading. What pooling adds is not more evidence about any
+one gene, since the cold-start result shows a gene's own variants can be deleted without
+cost. It is the constraint that whatever separates pathogenic from benign is largely
+shared between genes, which is a strong prior and, on this benchmark, a correct one. A
+per-gene fit discards that prior in order to be specific to a gene, and over this range
+the specificity is not worth what it costs. Manufactured labels supply neither the
+evidence nor the prior.
 
 This reframes what the scarcity problem is. It was posed as a shortage of labelled
 variants \emph{in the gene of interest}, which invites generating more of them. The
-evidence here says the shortage that bites is a shortage of \emph{constraint} on the
-decision boundary, and the labelled variants in the rest of the panel already supply it.
+evidence here says the binding shortage is not of labels in that gene at all. If it were,
+the genes with fewest labels would gain most, and they do not.
 
 Two things this does not establish. It does not show that a pooled model is clinically
 preferable, since a per-gene model is auditable in a way a panel-wide one is not, and that
