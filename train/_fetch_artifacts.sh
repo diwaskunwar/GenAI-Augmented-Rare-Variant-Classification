@@ -16,7 +16,13 @@ want=(features_train.npz features_test.npz
       features_syn_neighbour_1x.npz features_syn_threshold_1x.npz
       features_syn_neighbour_1x_filtered.npz features_syn_threshold_1x_filtered.npz
       features_vus.npz
-      features_syn_neighbour_5x.npz features_syn_threshold_5x.npz)
+      features_syn_neighbour_5x.npz features_syn_threshold_5x.npz
+      # The generated variant tables cost as much GPU time as the feature files that
+      # follow them, and a session reclaimed between the two stages would otherwise
+      # discard the generation and repeat it.
+      synthetic_neighbour_1x.parquet synthetic_threshold_1x.parquet
+      synthetic_neighbour_1x_filtered.parquet synthetic_threshold_1x_filtered.parquet
+      synthetic_neighbour_5x.parquet synthetic_threshold_5x.parquet)
 
 while true; do
   for f in "${want[@]}"; do

@@ -179,9 +179,11 @@ print(f"reassembled {target.name} from {len(parts)} chunks: {target.stat().st_si
 PY
 }
 
-if compgen -G "$HERE/artifacts/*.npz" > /dev/null; then
-  echo "==> restoring saved feature files"
-  for f in "$HERE"/artifacts/*.npz; do
+if compgen -G "$HERE/artifacts/*.npz" > /dev/null || \
+   compgen -G "$HERE/artifacts/*.parquet" > /dev/null; then
+  echo "==> restoring saved feature and generation files"
+  for f in "$HERE"/artifacts/*.npz "$HERE"/artifacts/*.parquet; do
+    [[ -e "$f" ]] || continue
     echo "    $(basename "$f") ($(du -h "$f" | cut -f1))"
     upload_artifact "$f" \
       || echo "    restore failed; the pipeline will recompute this file" >&2

@@ -136,6 +136,12 @@ def run(cmd: list[str], *, label: str, produces: list[str] | None = None) -> Non
             return
     print(f"\n=== {label} ===", flush=True)
     started = time.time()
+    # `-u` because the child's stdout is a log file, not a terminal, so Python
+    # block-buffers it. A stage that prints only at its start and end then appears to
+    # produce nothing for however long it runs, and on infrastructure that reclaims the
+    # machine without warning there is no way to tell working from hung.
+    if cmd[0] == sys.executable and "-u" not in cmd:
+        cmd = [cmd[0], "-u", *cmd[1:]]
     result = subprocess.run(cmd, cwd=ROOT)
     if result.returncode != 0:
         raise SystemExit(f"FAILED ({label}): exit {result.returncode}")
