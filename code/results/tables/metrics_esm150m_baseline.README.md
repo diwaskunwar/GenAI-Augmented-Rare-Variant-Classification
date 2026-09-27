@@ -1,14 +1,15 @@
 # ESM2-150M baseline — provenance
 
+**Superseded by `metrics_esm150m_baseline_full.csv`**, which was computed from the
+recovered feature files and carries every tier and method. This file is the partial table
+transcribed from a Colab log before those features were retrieved; it is kept because the
+manuscript's correction log refers to it.
+
 Source: Colab T4 run, session `grid`, 2026-09-26.
 Config: `ESM_MODEL=esm2_t30_150M_UR50D`, `TIERS="ultra_sparse sparse"`, 1,512 proteins,
 11,015 train / 3,842 test variants, seed 0.
 
-The baseline stage completed and its table is transcribed here. The run was then
-reclaimed by free-tier Colab during the generation stage, so **no augmented arms exist
-at this model scale**. AUPRC and per-tier `n` were not captured from the log and are
-left blank rather than invented.
-
-Five separate Colab sessions were reclaimed mid-run (at 4h, 1h15, and three shorter),
-which is why the primary augmentation grid in the paper is the ESM2-8M CPU run, where
-all four arms completed.
+At the time of writing, five Colab sessions had been reclaimed mid-run and no augmented
+arm existed at this scale. That is no longer true: the train and test feature files were
+recovered from the interrupted runs, the baseline was recomputed in full on the laptop,
+and the neighbour arms were completed at this scale. See `significance_150m.csv`.

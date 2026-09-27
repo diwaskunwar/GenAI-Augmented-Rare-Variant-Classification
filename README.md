@@ -123,19 +123,27 @@ manuscript.
 ## Status
 
 Complete and reported: the four-arm grid at ESM2-8M over 539 proteins, the full ESM2-150M
-baseline over 1,512 proteins, the per-gene-versus-pooled estimator comparison at both
-scales, the ClinVar reliability analysis, and the contested-label sensitivity check.
+baseline over 1,512 proteins, the neighbour arms repeated at ESM2-150M, the
+per-gene-versus-pooled estimator comparison at both scales with its cold-start and
+evaluable-gene checks, the ClinVar reliability analysis, and the contested-label
+sensitivity check.
+
+The pooling artefact reproduces at ESM2-150M: +0.0416 pooled in the sparsest tier against
+−0.0165 per gene (p = 0.38). Filtering damps the effect at both scales, and no per-gene
+change at ESM2-150M is distinguishable from noise.
 
 Not done, and stated as such in the manuscript:
 
-1. **The augmentation grid at ESM2-150M.** Five free Colab sessions were reclaimed
-   mid-run, one after four hours. Only the baseline completed at that scale, so the
-   reported effect sizes come from the smallest model in the family. Their *direction*
-   was reproduced independently at two scales on two machines.
+1. **The threshold arms at ESM2-150M.** In progress; the neighbour arms are complete at
+   that scale. Run with `bash train/supervise.sh`, which relaunches after a reclaimed
+   session and resumes from whatever is already on disk.
 2. **The ratio sweep.** Only 1x was run; the 5x arms need roughly five times the
-   synthetic feature extraction and no session survived long enough.
+   synthetic feature extraction. Claim C4 is untested.
 3. **Evo** is referenced but unused; all generation and scoring is ESM2.
 4. **The conservation filter** is specified but unimplemented (needs the MSA download).
+5. **Generation variance.** Effects carry paired tests and bootstrap intervals over
+   proteins, but a different synthetic sample from the same policy would give a different
+   arm, and that spread is not characterised.
 
 Before submission: ORCIDs for all three authors, and each author confirming their own
 line in the contributions statement. Both are tracked in
