@@ -56,6 +56,9 @@ authorship statements as a research-integrity matter, not a formality.
 - [x] Four-arm grid at ESM2-8M over 539 proteins
 - [x] Full ESM2-150M baseline over 1,512 proteins, all tiers and methods
 - [x] Per-gene versus pooled-across-genes estimator comparison, both scales
+- [x] Cold-start case: score a gene that contributed no labels of its own
+- [x] Robustness of the estimator result on genes that can carry a per-gene AUROC
+- [x] Mechanism check: does the gain track label scarcity? (it does not)
 - [x] ClinVar VUS deployment set prepared and verified against the reference sequences
 - [x] Contested-label sensitivity analysis
 - [x] SDHC case study
@@ -70,6 +73,7 @@ authorship statements as a research-integrity matter, not a formality.
 | 1 | Confirm the *Authors' contributions* statement | All three | Each person confirms their own line. Source comment in `paper/sections/07_declarations.tex` |
 | 2 | ORCID identifiers | All three | Register at orcid.org if you do not have one; add to `paper/main.tex` |
 | 3 | Decide repository visibility | Diwas | Currently private. The manuscript's Declarations state the code is released, so that only becomes true when it goes public |
+| 3b | Decide whether the title still fits | All three | *The Label, Not the Sequence* describes the original thesis, which still holds. But the paper now also carries a positive recommendation — fit across genes, not per gene — that is arguably the most actionable thing in it and is invisible from the title. Three options: leave it, widen the subtitle, or lead with the estimator result. This is an authorship judgement, not a technical one, so it is not being changed unilaterally |
 
 ### Open — would strengthen the paper
 
@@ -83,6 +87,28 @@ authorship statements as a research-integrity matter, not a formality.
 | 9 | Evo comparison | Pushkar | Referenced but unused; all generation is ESM2 |
 
 ---
+
+## What changed on 2026-09-27
+
+The paper gained a positive result to sit beside the null one, and two of the day's checks
+went against what we first wrote. Both are in `paper/notes/claims.md` in full.
+
+**New finding.** One classifier fitted across all genes beats one fitted per gene by
++0.173 macro per-gene AUROC at ESM2-150M and +0.125 at ESM2-8M. It holds when the scored
+gene contributes no labels at all (+0.130), and strengthens to +0.143 on the genes that
+can carry a per-gene AUROC individually. Roughly twice the largest augmentation effect
+that survived testing anywhere, with no generated sequences and no manufactured labels.
+
+**Two claims we withdrew after checking.**
+
+1. That pooling also beats the untrained zero-shot score. It does over all genes, but not
+   once genes too sparse to evaluate are removed. Withdrawn everywhere it appeared.
+2. That the mechanism is sample starvation. If it were, the gain would fall as a gene's
+   training set grows. It is flat (Spearman −0.018, p = 0.58). The Discussion's
+   explanation was rewritten around what the data support.
+
+Both checks could have gone the other way, and in each case the version that omitted the
+check was the more impressive one. Flagging them here so neither gets quietly restored.
 
 ## Two numbers Anil should look at first
 
