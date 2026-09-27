@@ -35,16 +35,51 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from models.train_eval import (  # noqa: E402
-    load, pathogenicity_score, per_protein_scores, pooled_scores, safe_auroc,
+    feature_matrix, fit_logreg, load, pathogenicity_score, per_protein_scores,
+    pooled_scores, safe_auroc,
 )
 
 TABLES = ROOT / "results" / "tables"
 
 
+def leave_one_gene_out_scores(train: dict, test: dict, kind: str, seed: int,
+                              genes: list[str]) -> np.ndarray:
+    """Score each gene with a model fitted on every *other* gene's variants.
+
+    This is the cold-start case, and it is the one rare-disease genetics actually faces: a
+    gene arrives with no classified variants at all, so there is nothing to fit on and
+    nothing to augment. The ordinary pooled model does not answer it, because that model
+    saw the gene's own training variants. Removing them turns the comparison into the
+    honest question --- can the rest of the panel score a gene it has never seen?
+
+    Refitting once per gene is the cost. It is why the caller can restrict `genes` to a
+    sample: the test is paired across genes, so a few hundred is ample.
+    """
+    scores = np.full(len(test["label"]), np.nan, dtype=float)
+    xtr_all, xte_all = feature_matrix(train, kind), feature_matrix(test, kind)
+    for pid in genes:
+        held_out = train["protein_id"] != pid
+        y = train["label"][held_out]
+        if len(np.unique(y)) < 2:
+            continue
+        model = fit_logreg(xtr_all[held_out], y, seed)
+        te = test["protein_id"] == pid
+        scores[te] = model.predict_proba(xte_all[te])[:, 1]
+    return scores
+
+
 def per_gene_auroc(test: dict, scores: np.ndarray) -> dict[str, float]:
+    """AUROC within each gene, skipping genes this estimator did not score.
+
+    The cold-start estimator refits once per gene and so is evaluated on a sample; its
+    score vector is NaN everywhere else. Those genes are absent from the result rather
+    than scored as chance, which would quietly dilute every average it appears in.
+    """
     out = {}
     for pid in np.unique(test["protein_id"]):
         m = test["protein_id"] == pid
+        if not np.isfinite(scores[m]).all():
+            continue
         a = safe_auroc(test["label"][m], scores[m])
         if not np.isnan(a):
             out[pid] = a
@@ -83,6 +118,11 @@ def main() -> None:
     ap.add_argument("--bootstrap", type=int, default=2000)
     ap.add_argument("--tag", default="pooled_vs_pergene")
     ap.add_argument("--model", default="", help="model name for the report header")
+    ap.add_argument("--cold-start", type=int, default=0, metavar="N",
+                    help="also evaluate the cold-start case on N sampled genes: each is "
+                         "scored by a model fitted on every other gene, so the gene "
+                         "itself contributes no labels. 0 disables; refitting is once "
+                         "per gene, so this is the expensive option here")
     args = ap.parse_args()
 
     train, test = load(args.train), load(args.test)
@@ -94,6 +134,20 @@ def main() -> None:
         "zero-shot (untrained)": pathogenicity_score(test),
     }
     per_gene = {name: per_gene_auroc(test, s) for name, s in estimators.items()}
+
+    cold_genes: list[str] = []
+    if args.cold_start:
+        # Sample from genes that have a defined per-gene AUROC; the rest cannot be scored
+        # under any estimator and would only pad the count.
+        eligible = sorted(per_gene["per-gene"])
+        cold_genes = list(rng.choice(eligible,
+                                     size=min(args.cold_start, len(eligible)),
+                                     replace=False))
+        print(f"cold start: refitting on {len(cold_genes)} held-out genes", flush=True)
+        cold = leave_one_gene_out_scores(train, test, args.kind, args.seed, cold_genes)
+        estimators["cold start (gene unseen)"] = cold
+        per_gene["cold start (gene unseen)"] = {
+            k: v for k, v in per_gene_auroc(test, cold).items() if k in set(cold_genes)}
 
     tier_of = {pid: test["tier"][test["protein_id"] == pid][0]
                for pid in np.unique(test["protein_id"])}
@@ -127,6 +181,11 @@ def main() -> None:
         ("pooled across genes", "zero-shot (untrained)"),
         ("per-gene", "zero-shot (untrained)"),
     ]
+    if cold_genes:
+        comparisons += [
+            ("cold start (gene unseen)", "zero-shot (untrained)"),
+            ("cold start (gene unseen)", "per-gene"),
+        ]
     lines += ["## Paired tests over genes", "",
               "| comparison | mean difference | 95% CI | better | tied | worse | p |",
               "|---|---|---|---|---|---|---|"]
@@ -160,6 +219,18 @@ def main() -> None:
         entry["p"] = "--" if np.isnan(p) else f"{p:.2g}"
         tier_rows.append(entry)
     lines += [pd.DataFrame(tier_rows).round(4).to_markdown(index=False), ""]
+
+    if cold_genes:
+        lines += [
+            "## The cold-start case",
+            "",
+            f"Each of {len(cold_genes)} sampled genes was scored by a classifier fitted on "
+            "every *other* gene, so the gene contributed no labels of its own. This is the "
+            "situation a newly implicated rare-disease gene is in, and it is the one case "
+            "augmentation cannot address at all: with nothing to augment, there is nothing "
+            "to generate from.",
+            "",
+        ]
 
     best = max(macro, key=macro.get)
     lines += [

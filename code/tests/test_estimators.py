@@ -18,6 +18,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from models.train_eval import safe_auroc  # noqa: E402
 from scripts.pooled_vs_pergene import bootstrap_mean_ci, paired, per_gene_auroc  # noqa: E402
 
 
@@ -98,3 +99,76 @@ class TestBootstrap:
     def test_too_few_values_return_nan_rather_than_a_number(self):
         rng = np.random.default_rng(0)
         assert all(np.isnan(v) for v in bootstrap_mean_ci(np.array([0.1, 0.2]), 100, rng))
+
+
+class TestColdStart:
+    """The cold-start estimator must never see the gene it is scoring.
+
+    This is the one property the whole cold-start claim rests on, and a subtle indexing
+    slip would leave the gene's own variants in the fit while everything still ran and
+    produced plausible numbers. The test makes the leak visible: the target gene's
+    labelling is inverted relative to every other gene, so a model that peeked at it would
+    score well and a model that did not must score badly.
+    """
+
+    def build(self, n_other_genes: int = 12, per_gene: int = 8, dim: int = 3) -> tuple:
+        rng = np.random.default_rng(0)
+
+        def rows(pid, invert):
+            labels = np.array([0, 1] * (per_gene // 2))
+            x = rng.normal(size=(len(labels), dim))
+            # Feature 0 carries the signal; its sign is flipped for the inverted gene.
+            x[:, 0] = (labels * (-1.0 if invert else 1.0)
+                       + rng.normal(0, 0.01, len(labels)))
+            return pid, labels, x
+
+        pids, labels, feats = [], [], []
+        for pid, invert in [("TARGET", True)] + [
+            (f"P{i}", False) for i in range(n_other_genes)
+        ]:
+            p, y, x = rows(pid, invert)
+            pids += [p] * len(y)
+            labels.append(y)
+            feats.append(x)
+        labels = np.concatenate(labels)
+        feats = np.vstack(feats)
+        n = len(labels)
+        data = {
+            "protein_id": np.array(pids), "label": labels,
+            "mutant": np.array([f"A{i}G" for i in range(n)]),
+            "tier": np.array(["sparse"] * n),
+            "zero_shot": np.zeros(n, dtype=np.float32),
+            "emb_mut": feats.astype(np.float32),
+            "emb_wt": feats.astype(np.float32),
+            "emb_pos": feats.astype(np.float32),
+            "emb_delta": feats.astype(np.float32),
+        }
+        return data, data
+
+    def test_the_target_gene_contributes_no_labels(self):
+        from scripts.pooled_vs_pergene import leave_one_gene_out_scores
+
+        train, test = self.build()
+        scores = leave_one_gene_out_scores(train, test, "mut", 0, ["TARGET"])
+        m = test["protein_id"] == "TARGET"
+        auroc = safe_auroc(test["label"][m], scores[m])
+        # Every other gene says "high feature 0 means pathogenic"; TARGET is the reverse.
+        # A model fitted without TARGET must therefore get TARGET backwards.
+        assert auroc < 0.25, f"cold-start model scored {auroc:.3f}; it saw the target gene"
+
+    def test_genes_not_requested_are_left_unscored(self):
+        from scripts.pooled_vs_pergene import leave_one_gene_out_scores
+
+        train, test = self.build()
+        scores = leave_one_gene_out_scores(train, test, "mut", 0, ["TARGET"])
+        assert np.isfinite(scores[test["protein_id"] == "TARGET"]).all()
+        assert np.isnan(scores[test["protein_id"] == "P0"]).all()
+
+    def test_unscored_genes_are_excluded_from_the_average(self):
+        from scripts.pooled_vs_pergene import leave_one_gene_out_scores
+
+        train, test = self.build()
+        scores = leave_one_gene_out_scores(train, test, "mut", 0, ["TARGET"])
+        # Scoring a gene as chance rather than omitting it would drag every average this
+        # estimator appears in toward 0.5 without anyone noticing.
+        assert list(per_gene_auroc(test, scores)) == ["TARGET"]
