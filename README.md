@@ -34,7 +34,8 @@ sequences, embeddings and zero-shot scores were verified **bit-for-bit identical
 
 | | |
 |---|---|
-| Label disagreement between the two policies | **49.9%** on the same molecules |
+| Label disagreement between the two policies | **49.9%** at ESM2-8M, **30.6%** at ESM2-150M, on identical molecules |
+| Direction of that disagreement | **81.6%** one rule calling pathogenic what the other calls benign |
 | Apparent benefit, pooled across genes | **+0.0637** AUROC (ultra-sparse) |
 | Same arm, measured per gene | **−0.0241**, p = 0.55, 138 of 187 genes unchanged |
 | Effects surviving paired testing | 2 of 12, both in the adjacent tier |

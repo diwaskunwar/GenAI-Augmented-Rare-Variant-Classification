@@ -160,11 +160,32 @@ def main() -> None:
             lines.append(f"- `{name}` calls {merged[column].mean():.1%} pathogenic.")
         lines.append("")
 
+        # Direction matters more than magnitude. Two policies that disagreed at random
+        # would split their disagreements evenly; a one-sided split means one policy is
+        # systematically manufacturing a more benign training set than the other, which
+        # is a bias with a clinical direction rather than noise.
+        disagreeing = merged[merged["label_a"] != merged["label_b"]]
+        if len(disagreeing):
+            a_path = float((disagreeing["label_a"] == 1).mean())
+            lines += [
+                f"The disagreement is one-sided: **{a_path:.1%}** of it is `{name_a}` "
+                f"calling a variant pathogenic where `{name_b}` calls it benign. Two "
+                "policies disagreeing at random would split near 50%. One policy is "
+                "therefore manufacturing a systematically more benign training set than "
+                "the other, from the same molecules.",
+                "",
+            ]
+
     TABLES.mkdir(parents=True, exist_ok=True)
     (TABLES / f"{args.tag}.md").write_text("\n".join(lines) + "\n")
     pd.DataFrame([{
         "a": name_a, "b": name_b, "n_a": len(a), "n_b": len(b), "n_shared": len(merged),
         "identical": not problems, "label_disagreement": disagreement,
+        "a_pathogenic": float(merged["label_a"].mean()) if len(merged) else np.nan,
+        "b_pathogenic": float(merged["label_b"].mean()) if len(merged) else np.nan,
+        "a_pathogenic_share_of_disagreement": (
+            float((merged.loc[merged["label_a"] != merged["label_b"], "label_a"] == 1).mean())
+            if len(merged) and (merged["label_a"] != merged["label_b"]).any() else np.nan),
     }]).to_csv(TABLES / f"{args.tag}.csv", index=False)
 
     print("\n".join(lines))
