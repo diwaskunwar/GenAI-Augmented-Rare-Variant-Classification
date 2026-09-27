@@ -87,39 +87,33 @@ inspected or filtered.
 
 \noindent\textbf{Results}\quad
 We isolate the labelling step by holding the generated sequences, their embeddings and
-their model scores identical across conditions while varying only the labelling rule.
-Two defensible rules disagree on 49.9\% of the labels they assign to the same molecules
-at ESM2-8M and on 30.6\% at ESM2-150M, and the disagreement is one-sided: four fifths of
-it is one rule calling pathogenic what the other calls benign.
-The apparent benefit of augmentation, however, does not survive being measured
-correctly: pooling variants across genes reports a gain of $+0.064$ in the sparsest
-tier, while the per-gene task it is meant to serve reports $-0.024$, with 138 of 187
-genes unchanged and $p = 0.55$. In that tier the median protein offers two test
-variants, so per-gene discrimination is barely measurable at all. Across twelve
-comparisons only two survive paired testing, both in the adjacent tier and both
-belonging to the other labelling rule. Enlarging the encoder does not help: the
-untrained score gains 0.19 in discrimination while the supervised classifier does not
-follow. A cheaper intervention does help. Fitting one classifier across all genes,
-rather than one per gene, improves per-gene discrimination by $+0.173$ at ESM2-150M
-(95\% CI $+0.143$ to $+0.202$) and $+0.125$ at ESM2-8M, roughly twice the largest
-augmentation effect that survived testing, in the tier augmentation was meant to rescue,
-and with no generated sequences and no manufactured labels. The advantage holds when the
-gene being scored contributes no labels at all: refitted with that gene removed, the
-pooled model still beats the per-gene classifier by $+0.130$
-($p = 3 \times 10^{-6}$). It survives restriction to genes with enough held-out variants
-to evaluate, where it rises to $+0.157$.
+their model scores identical across conditions while varying only the labelling rule. Two
+defensible rules disagree on 49.9\% of the labels they assign to the same molecules at
+ESM2-8M and 30.6\% at ESM2-150M, one-sidedly: four fifths of the disagreement is one rule
+calling pathogenic what the other calls benign. The apparent benefit of augmentation does
+not survive being measured correctly. Pooling variants across genes reports a gain of
+$+0.064$ in the sparsest tier while the per-gene task it is meant to serve reports
+$-0.024$ ($p = 0.55$, 138 of 187 genes unchanged), and that tier's median protein offers
+two test variants, so per-gene discrimination is barely measurable. Two of twelve
+comparisons survive paired testing. Enlarging the encoder does not help: the untrained
+score gains 0.19 in discrimination while the supervised classifier does not follow. A
+cheaper intervention does. Fitting one classifier across all genes rather than one per
+gene improves per-gene discrimination by $+0.173$ at ESM2-150M (95\% CI $+0.143$ to
+$+0.202$), roughly twice the largest augmentation effect that survived testing, with no
+generated sequences and no manufactured labels. It holds when the scored gene contributes
+no labels at all ($+0.130$) and strengthens on genes with enough held-out variants to
+evaluate ($+0.157$).
 
 \noindent\textbf{Conclusions}\quad
-We find no reliable benefit from generative augmentation in this setting. The
-manufactured label, not sequence realism, is where the uncertainty sits, and the
-safeguards currently proposed cannot inspect it. Two measurement problems compound the
-difficulty: pooling across genes flatters augmentation, and the genes that most need
-help supply too few held-out variants to evaluate. Where data is scarce in one gene, the
-evidence here favours sharing the variants that already exist in others over
-manufacturing new ones. We also find that in 12.1\% of matched benchmark variants the
-submitting laboratories disagree, that such variants are resolved toward benign about
-twice as often as the benchmark average, and that method rankings in the sparsest
-proteins do not survive their removal.
+We find no reliable benefit from generative augmentation here. The manufactured label,
+not sequence realism, is where the uncertainty sits, and no sequence filter can inspect
+it. Two measurement problems compound this: pooling across genes flatters augmentation,
+and the genes that most need help supply too few held-out variants to evaluate. Where one
+gene's data is scarce, the evidence favours sharing the variants that already exist in
+other genes over manufacturing new ones. We also find that clinical laboratories record
+conflicting classifications for 12.1\% of matched benchmark variants, resolved toward
+benign about twice as often as the benchmark average, and that method rankings in the
+sparsest proteins do not survive their removal.
 \end{abstract}
 
 \vspace{0.4em}
