@@ -70,6 +70,15 @@ if [[ -f data/interim/features_train.npz && -f data/interim/features_test.npz ]]
     --test data/interim/features_test.npz \
     --tag pooled_vs_pergene --model "${ESM_MODEL:-ESM2}" \
     --cold-start "${COLD_START:-300}"
+
+  # The same comparison on genes that can actually carry a per-gene AUROC. The paper
+  # argues elsewhere that genes with two held-out variants cannot, so resting the
+  # estimator result on them would be incoherent; this is the check that it does not.
+  uv run python scripts/pooled_vs_pergene.py \
+    --train data/interim/features_train.npz \
+    --test data/interim/features_test.npz \
+    --tag pooled_vs_pergene_min4 --model "${ESM_MODEL:-ESM2}" \
+    --min-test-variants 4 --cold-start "${COLD_START:-300}"
 fi
 
 if [[ $GPU -eq 0 ]]; then

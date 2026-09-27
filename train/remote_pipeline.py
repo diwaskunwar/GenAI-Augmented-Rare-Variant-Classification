@@ -398,6 +398,17 @@ def main() -> None:
             label="per-gene vs pooled",
             produces=["results/tables/pooled_vs_pergene.csv"],
         )
+        # Repeated on genes that can carry a per-gene AUROC at all. The paper argues that
+        # genes with two held-out variants cannot, so the estimator result must not rest
+        # on them.
+        run(
+            [py, "scripts/pooled_vs_pergene.py", "--train", str(real["train"]),
+             "--test", str(real["test"]), "--tag", "pooled_vs_pergene_min4",
+             "--model", MODEL, "--cold-start", COLD_START,
+             "--min-test-variants", "4"],
+            label="per-gene vs pooled (evaluable genes)",
+            produces=["results/tables/pooled_vs_pergene_min4.csv"],
+        )
         archive_results()
 
     archive = Path("/content/results.tar.gz")

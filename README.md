@@ -71,10 +71,15 @@ no generative model and no manufactured labels.
 
 The last row is the cold-start case: the model is refitted with the scored gene's own
 variants removed, so that gene contributes no labels at all. It still beats the per-gene
-classifier (+0.130, p = 3e-6) and the untrained score (+0.038, p = 0.042). A gene
-contributing nothing is scored better than a gene contributing its full dozen — and it is
-the one case augmentation cannot address in principle, since there is nothing to generate
-from.
+classifier (+0.130, p = 3e-6). A gene contributing nothing is scored better than a gene
+contributing its full dozen — and it is the one case augmentation cannot address in
+principle, since there is nothing to generate from.
+
+Restricted to the 279 genes with at least four held-out variants — the ones §3.5 says can
+actually be evaluated — pooling gains **+0.143** over per-gene fitting (p = 5e-9) and cold
+start gains **+0.157** (p = 2e-7). The advantage over the *untrained* score does not
+survive that restriction (CI spans zero), so we claim only what holds: fit across genes
+rather than per gene.
 
 This is a different thing from the pooling artefact above: that one is about how scores
 are *summarised*, this one about how the classifier is *fitted*. Both are measured per
