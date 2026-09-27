@@ -80,19 +80,21 @@ inconsistently by the submitting laboratories themselves. A test set built on su
 labels has an irreducible ceiling, and effects small relative to that disagreement
 should not be read as established.
 
-\paragraph{Model scale, and an honest account of the compute.} The complete grid uses
-ESM2-8M, the smallest model in the family, over 539 proteins. We attempted the
-same grid at ESM2-150M over 1{,}512 proteins; five free-tier cloud sessions were
-reclaimed mid-run, one after four hours of GPU time, and only the baseline stage ever
-completed at that scale. The augmentation effect sizes reported here are therefore
-small-model measurements. Their \emph{direction} was reproduced independently at two
-scales on two machines, and the framing result (Table~\ref{tab:scale}) was confirmed at
-the larger scale; the magnitudes should not be assumed to transfer.
+\paragraph{Model scale, and an honest account of the compute.} The complete four-arm grid
+uses ESM2-8M, the smallest model in the family, over 539 proteins. The same experiment at
+ESM2-150M over 1{,}512 proteins took repeated free-tier cloud sessions; five were
+reclaimed mid-run, one after four hours of GPU time. What made it finishable in the end
+was not more compute but making every stage resumable: feature extraction and generation
+both checkpoint, each stage skips work already on disk, and finished artefacts are copied
+off the machine while the run is still going, so a reclaimed session costs minutes rather
+than hours.
 
-This is a limitation of resources, not of the method: the pipeline runs unchanged at any
-scale, checkpoints its expensive stage, and resumes after a lost session. What it cannot
-do is finish a multi-hour job on infrastructure that reclaims the machine without
-warning.
+The larger scale reproduces what matters. The framing result of
+Section~\ref{sec:results-scale}, the pooling artefact and its sign disagreement
+(Table~\ref{tab:replication}), the damping effect of filtering, and the absence of any
+per-gene effect distinguishable from noise all hold at ESM2-150M. Effect
+\emph{magnitudes} are smaller there than at ESM2-8M and should not be assumed to transfer
+further.
 
 \paragraph{Statistical testing.} Every effect is reported with a paired Wilcoxon test
 over per-gene AUROC and a percentile bootstrap that resamples \emph{genes}
@@ -185,21 +187,20 @@ components that were specified but not built.
 
 \paragraph{Model and dataset scale.}
 The complete four-arm grid uses ESM2-8M over the 539 benchmark proteins of at most 400
-residues. We attempted the same grid at ESM2-150M over 1{,}512 proteins on free cloud
-GPU time; five sessions were reclaimed mid-run by the provider, one after four hours,
-and only the baseline stage completed at that scale. The augmentation effect sizes are
-therefore small-model measurements. Their direction was reproduced independently at two
-scales on two machines, and the framing result was confirmed at the larger scale, but
-the magnitudes should not be assumed to transfer. This is a resource limitation rather
-than a methodological one: the pipeline runs unchanged at any scale and resumes after a
-lost session.
+residues. The arms were repeated at ESM2-150M over 1{,}512 proteins, where the sign
+disagreement between pooled and per-gene measurement, the damping effect of filtering and
+the absence of any per-gene effect distinguishable from noise all reproduce
+(Table~\ref{tab:replication}). Effect magnitudes are smaller at the larger scale and
+should not be assumed to transfer further. Nothing here has been run at ESM2-650M or
+above, and no non-ESM2 generator has been run at all.
 
-\paragraph{No significance testing.}
-Effects are differences at a fixed seed, not significance tests over repeated runs.
-Per-tier test sets number in the thousands and repeated-seed variance is not
-characterised, so we speak of directions and orders of magnitude rather than
-significance. Establishing confidence intervals over seeds is the most direct
-strengthening available and requires only compute.
+\paragraph{Generation variance is not characterised.}
+Every effect carries a paired test and a bootstrap interval over proteins
+(Section~\ref{sec:significance}), and refitting variance is zero by construction. The
+component that is missing is generation: a different synthetic sample drawn under the same
+policy would give a different arm, and quantifying that spread needs a full
+feature-extraction pass per replicate. On the compute described above that was out of
+reach. It is the most direct strengthening available and needs only GPU time.
 
 \paragraph{Contested labels bound what is measurable.}
 12.1\% of matched benchmark variants are classified inconsistently by the submitting

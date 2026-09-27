@@ -133,6 +133,21 @@ cross-gene ranking without helping any individual gene.
 We report this prominently because the pooled metric is the one an augmentation study
 would naturally reach for, and here it points the wrong way.
 
+\paragraph{The artefact is not a small-model accident.}
+The obvious objection is that this comes from the smallest encoder in the family. It does
+not. Repeating the arms at ESM2-150M over 1{,}512 proteins reproduces both the sign
+disagreement and its rough magnitude (Table~\ref{tab:replication}): the unfiltered
+neighbour arm gains $+0.0416$ pooled in \texttt{ultra\_sparse} while losing $-0.0165$ per
+gene ($p = 0.38$ over 88 genes), against $+0.0637$ and $-0.0241$ at ESM2-8M. Filtering
+damps the effect at both scales, as it did everywhere else. No per-gene change at
+ESM2-150M is distinguishable from noise.
+
+A nineteen-fold larger encoder over three times as many proteins therefore gives the same
+answer, including the same disagreement between the two ways of measuring it. The artefact
+belongs to the measure, not to the model.
+
+\input{sections/05_replication_generated}
+
 \subsection{The sparsest tier cannot support per-gene evaluation}
 \label{sec:results-floor}
 
