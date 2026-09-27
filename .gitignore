@@ -80,3 +80,12 @@ Thumbs.db
 # tectonic's intermediate output. The submission PDF is the one named after the paper,
 # and keeping both in the repository stores the same document twice on every rebuild.
 paper/build/main.pdf
+
+# --- Secrets ------------------------------------------------------------------------
+# API tokens for the GPU providers. Never committed: a token in git history stays in it
+# even after deletion, and the repository is intended to go public at submission.
+.env
+*/.env
+**/.env
+.kaggle/
+kaggle.json
