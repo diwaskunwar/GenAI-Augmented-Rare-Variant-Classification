@@ -416,6 +416,13 @@ def main() -> None:
             label="per-gene vs pooled (evaluable genes)",
             produces=["results/tables/pooled_vs_pergene_min4.csv"],
         )
+        run(
+            [py, "scripts/gain_vs_size.py",
+             "--estimators", "results/tables/pooled_vs_pergene.csv",
+             "--tag", "gain_vs_size", "--model", MODEL],
+            label="gain against gene size",
+            produces=["results/tables/gain_vs_size.csv"],
+        )
         archive_results()
 
     archive = Path("/content/results.tar.gz")

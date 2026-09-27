@@ -79,6 +79,13 @@ if [[ -f data/interim/features_train.npz && -f data/interim/features_test.npz ]]
     --test data/interim/features_test.npz \
     --tag pooled_vs_pergene_min4 --model "${ESM_MODEL:-ESM2}" \
     --min-test-variants 4 --cold-start "${COLD_START:-300}"
+
+  # Whether the gain from pooling tracks how few labels a gene has. A flat answer means
+  # the per-gene estimator is wrong rather than merely under-supplied, which is what
+  # decides whether adding labels to a gene could have helped at all.
+  uv run python scripts/gain_vs_size.py \
+    --estimators results/tables/pooled_vs_pergene.csv \
+    --tag gain_vs_size --model "${ESM_MODEL:-ESM2}"
 fi
 
 if [[ $GPU -eq 0 ]]; then

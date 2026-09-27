@@ -111,6 +111,7 @@ for f in \
   scripts/score_vus.py \
   scripts/significance.py \
   scripts/pooled_vs_pergene.py \
+  scripts/gain_vs_size.py \
   models/esm_features.py \
   models/train_eval.py \
   generation/synthesize.py \

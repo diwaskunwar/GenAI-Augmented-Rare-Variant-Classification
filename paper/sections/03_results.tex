@@ -267,18 +267,38 @@ the sparsest tier the pooled advantage is larger still, $+0.2005$.
 \paragraph{Does this rest on the genes we just said cannot be evaluated?}
 Section~\ref{sec:results-floor} argues that a gene with two held-out variants cannot
 support a per-gene AUROC. Resting a headline claim on exactly those genes would be
-incoherent, so we repeated every comparison on the 279 genes with at least four held-out
-variants, leaving the training data untouched.
+incoherent, so we repeated every comparison on genes with at least four held-out variants,
+leaving the training data untouched.
 
-The main result strengthens. Pooling beats per-gene fitting by $+0.1431$ there (95\% CI
-$+0.097$ to $+0.190$; 117 genes better, 44 worse; $p = 5 \times 10^{-9}$), against
-$+0.1729$ over all genes. The comparison against the \emph{untrained} score does not
-strengthen: it falls to $+0.0234$ with a bootstrap interval spanning zero
-($-0.002$ to $+0.048$), and the signed-rank test returns $p = 0.048$ on the 82 genes where
-the two estimators differ at all. We therefore make the strong claim only where it holds.
-Fitting across genes rather than per gene is a large and robust improvement. Whether it
-also improves on not training at all is marginal once the degenerate genes are removed,
-and we do not claim it.
+That restriction removes the \texttt{ultra\_sparse} tier entirely. No gene in it has more
+than three held-out variants, which is the same fact
+Section~\ref{sec:results-floor} reports, seen from the other side. What remains is 279
+\texttt{sparse} genes.
+
+The two claims that stand up there differ, so we separate them. Pooling beats per-gene
+fitting by $+0.1431$ (95\% CI $+0.097$ to $+0.190$; 117 genes better, 44 worse;
+$p = 5 \times 10^{-9}$), against $+0.1729$ over all genes: the effect is undiminished on
+genes that can be measured individually. The comparison against the \emph{untrained} score
+is not: it falls to $+0.0234$ with a bootstrap interval spanning zero ($-0.002$ to
+$+0.048$), while the signed-rank test returns $p = 0.048$ on the 82 genes where the two
+estimators differ at all. Two tests of the same quantity disagreeing is itself the answer.
+We claim that fitting across genes beats fitting per gene. We do not claim it beats not
+training at all.
+
+One inference does need care. The \texttt{ultra\_sparse} result cannot be checked this
+way, because the genes that would check it do not exist. It is still a valid comparison:
+the coarseness of a two-variant AUROC is noise that both estimators carry equally, not a
+bias toward either, so a paired test over 424 such genes tests the average effect
+honestly. What the coarseness costs is power, not validity. The distinction is worth
+stating because Section~\ref{sec:results-floor} and this section can look like they
+contradict each other, and they do not: no claim about an \emph{individual} sparse gene is
+supportable, while a claim about the average of many of them is.
+
+The advantage also does not concentrate in the smallest genes. Across the 1{,}003
+evaluable genes the correlation between a gene's training-set size and its gain from
+pooling is $-0.018$ ($p = 0.58$); mean gain runs $+0.19$ for genes with a median of three
+training variants and $+0.15$ for those with fifteen. Over the range this benchmark spans,
+the per-gene estimator is not merely starved, it is the wrong estimator.
 
 \paragraph{The gene with no labels at all.}
 The pooled model above saw each gene's own training variants, so it does not yet answer
