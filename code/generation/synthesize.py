@@ -30,6 +30,7 @@ Usage
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -159,6 +160,10 @@ def main() -> None:
                          "from reconstructing a held-out one.")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--allow-cpu", action="store_true")
+    ap.add_argument("--checkpoint-every", type=int, default=100,
+                    help="write a resumable checkpoint every N proteins (0 disables)")
+    ap.add_argument("--no-resume", action="store_true",
+                    help="ignore any existing checkpoint and generate from scratch")
     args = ap.parse_args()
 
     import esm
@@ -188,15 +193,63 @@ def main() -> None:
         df = df[df["tier"].isin(args.tiers)]
     df = df[df["target_seq"].str.len() <= args.max_len].reset_index(drop=True)
     print(f"augmenting {df.protein_id.nunique()} proteins / {len(df)} real variants "
-          f"at ratio {args.ratio}x with policy '{args.policy}'")
+          f"at ratio {args.ratio}x with policy '{args.policy}'", flush=True)
 
     model, alphabet = getattr(esm.pretrained, args.model)()
     model = model.to(device).eval()
     batch_converter = alphabet.get_batch_converter()
     rng = np.random.default_rng(args.seed)
 
+    # One masked forward pass per (protein, position), so this loop is as long as feature
+    # extraction and just as expensive to lose. Two things follow, and both were learned
+    # the hard way on infrastructure that reclaims the machine without warning.
+    #
+    # It reports progress, because a stage that prints only at its start and end is
+    # indistinguishable from a hung one.
+    #
+    # It checkpoints, because without that a session reclaimed at minute 39 of a 40-minute
+    # generation costs the whole stage. The checkpoint stores the rows produced so far
+    # alongside the proteins already done, so a rerun resumes rather than restarting.
+    import time as _time
+
+    ckpt_path = args.out.with_suffix(".checkpoint.parquet")
+    stamp_path = args.out.with_suffix(".checkpoint.json")
+    # A checkpoint is only valid for the settings that produced it. Resuming across a
+    # changed policy or ratio would blend two different experiments into one synthetic
+    # set, and nothing downstream could detect it. The stamp lives in a sidecar rather
+    # than in ``DataFrame.attrs`` because whether attrs survives a parquet round trip
+    # depends on the pandas and pyarrow versions, and the remote machine's are not ours
+    # to choose.
+    stamp = {"policy": args.policy, "ratio": args.ratio, "seed": args.seed,
+             "model": args.model, "tiers": sorted(args.tiers or []),
+             "max_len": args.max_len}
+
     rows: list[dict] = []
-    for _, grp in df.groupby("protein_id", sort=False):
+    completed: set[str] = set()
+    if ckpt_path.exists() and stamp_path.exists() and not args.no_resume:
+        prior_stamp = json.loads(stamp_path.read_text())
+        if prior_stamp == stamp:
+            prior = pd.read_parquet(ckpt_path)
+            rows = prior.to_dict("records")
+            completed = set(prior["protein_id"])
+            print(f"resuming from checkpoint: {len(completed)} proteins, "
+                  f"{len(rows)} variants already generated", flush=True)
+        else:
+            differing = sorted(k for k in stamp if prior_stamp.get(k) != stamp[k])
+            print(f"checkpoint was written with different {differing} -- ignoring it",
+                  flush=True)
+
+    total_proteins = df["protein_id"].nunique()
+    started = _time.time()
+
+    def write_checkpoint() -> None:
+        ckpt_path.parent.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame(rows).to_parquet(ckpt_path, index=False)
+        stamp_path.write_text(json.dumps(stamp, indent=2) + "\n")
+
+    for index, (pid, grp) in enumerate(df.groupby("protein_id", sort=False), start=1):
+        if pid in completed:
+            continue
         positions = sorted({parse_mutant(m)[1] for m in grp["mutant"]})
         logprobs = position_logprobs(
             model, alphabet, batch_converter, grp["target_seq"].iloc[0], positions,
@@ -204,12 +257,24 @@ def main() -> None:
         )
         rows += propose_for_protein(
             grp, logprobs, alphabet, args.ratio, args.policy, args.temperature, rng,
-            forbidden=forbidden.get(grp["protein_id"].iloc[0]),
+            forbidden=forbidden.get(pid),
         )
+        completed.add(pid)
+        if args.checkpoint_every and index % args.checkpoint_every == 0:
+            write_checkpoint()
+        if index % 50 == 0 or index == total_proteins:
+            elapsed = _time.time() - started
+            rate = index / elapsed if elapsed else 0
+            print(f"  {index}/{total_proteins} proteins | {len(rows)} proposed | "
+                  f"{rate:.1f} prot/s | elapsed {elapsed / 60:.1f}m | "
+                  f"eta {(total_proteins - index) / rate / 60 if rate else 0:.1f}m",
+                  flush=True)
 
     out = pd.DataFrame(rows)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     out.to_parquet(args.out, index=False)
+    ckpt_path.unlink(missing_ok=True)
+    stamp_path.unlink(missing_ok=True)
     print(f"generated {len(out)} synthetic variants "
           f"({out.label.mean():.1%} labelled pathogenic) -> {args.out}")
 

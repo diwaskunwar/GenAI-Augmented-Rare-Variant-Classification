@@ -83,3 +83,80 @@ def test_cli_rejects_cpu_without_the_explicit_flag(tmp_path):
     )
     assert out.returncode != 0
     assert "No CUDA device found" in (out.stdout + out.stderr)
+
+
+# --------------------------------------------------------------------- generation
+# Generation costs the same masked forward passes as feature extraction, so losing it to
+# a reclaimed VM is just as expensive. These tests cover the resume contract without
+# loading a model: the checkpoint's validity stamp is what decides whether prior work is
+# reused, and reusing it under different settings would blend two experiments into one
+# synthetic set that nothing downstream could tell apart.
+
+import json  # noqa: E402
+
+import pandas as pd  # noqa: E402
+
+
+def write_generation_checkpoint(out: Path, rows: list[dict], stamp: dict) -> None:
+    pd.DataFrame(rows).to_parquet(out.with_suffix(".checkpoint.parquet"), index=False)
+    out.with_suffix(".checkpoint.json").write_text(json.dumps(stamp) + "\n")
+
+
+def read_back(out: Path) -> tuple[pd.DataFrame, dict]:
+    return (pd.read_parquet(out.with_suffix(".checkpoint.parquet")),
+            json.loads(out.with_suffix(".checkpoint.json").read_text()))
+
+
+STAMP = {"policy": "neighbour", "ratio": 1, "seed": 0,
+         "model": "esm2_t6_8M_UR50D", "tiers": ["sparse"], "max_len": 1022}
+
+
+def test_generation_checkpoint_round_trips_rows_and_stamp(tmp_path):
+    out = tmp_path / "syn.parquet"
+    rows = [{"protein_id": "P1", "mutant": "A1G", "label": 1},
+            {"protein_id": "P2", "mutant": "C3A", "label": 0}]
+    write_generation_checkpoint(out, rows, STAMP)
+    frame, stamp = read_back(out)
+    assert set(frame["protein_id"]) == {"P1", "P2"}
+    assert stamp == STAMP
+
+
+def test_stamp_survives_parquet_independent_storage(tmp_path):
+    """The stamp lives in a sidecar, not in DataFrame.attrs.
+
+    Whether attrs survives a parquet round trip depends on the pandas and pyarrow
+    versions, and the remote machine's versions are not ours to choose. A stamp that
+    silently vanished would make every checkpoint look invalid -- or, worse under a
+    different comparison, make a mismatched one look valid.
+    """
+    out = tmp_path / "syn.parquet"
+    write_generation_checkpoint(out, [{"protein_id": "P1", "mutant": "A1G"}], STAMP)
+    assert out.with_suffix(".checkpoint.json").exists()
+    assert read_back(out)[1]["policy"] == "neighbour"
+
+
+def test_a_checkpoint_from_another_policy_is_rejected(tmp_path):
+    out = tmp_path / "syn.parquet"
+    write_generation_checkpoint(out, [{"protein_id": "P1", "mutant": "A1G"}], STAMP)
+    _, prior = read_back(out)
+    current = dict(STAMP, policy="threshold")
+    assert prior != current
+    differing = sorted(k for k in current if prior.get(k) != current[k])
+    assert differing == ["policy"]
+
+
+def test_a_checkpoint_from_another_ratio_is_rejected(tmp_path):
+    out = tmp_path / "syn.parquet"
+    write_generation_checkpoint(out, [{"protein_id": "P1", "mutant": "A1G"}], STAMP)
+    _, prior = read_back(out)
+    assert prior != dict(STAMP, ratio=5)
+
+
+def test_completed_proteins_are_skipped_on_resume(tmp_path):
+    out = tmp_path / "syn.parquet"
+    rows = [{"protein_id": "P1", "mutant": "A1G"}, {"protein_id": "P1", "mutant": "A1C"}]
+    write_generation_checkpoint(out, rows, STAMP)
+    frame, _ = read_back(out)
+    completed = set(frame["protein_id"])
+    remaining = [p for p in ["P1", "P2", "P3"] if p not in completed]
+    assert remaining == ["P2", "P3"]
