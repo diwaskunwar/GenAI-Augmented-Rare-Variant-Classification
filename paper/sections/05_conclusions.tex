@@ -46,23 +46,20 @@ better encoder does not change that.
 Fifth, and this is the one a laboratory can act on tomorrow, the scarcity is better
 addressed by sharing data than by manufacturing it. One classifier fitted across all
 genes, then applied to each gene's held-out variants, improves per-gene discrimination by
-$+0.173$ at ESM2-150M and $+0.125$ at ESM2-8M over a classifier fitted per gene. That is
-roughly twice the largest augmentation effect that survived testing anywhere in the grid,
-it lands in the tier augmentation was supposed to rescue, it reproduces at both encoder
-scales, and it needs no generated sequences and no manufactured labels. One boundary on
-the claim: pooling clearly beats fitting per gene, but whether it also beats not training
-at all is marginal once the genes too sparse to evaluate are removed, and we do not claim
-it. The per-gene
-setup is not a straw man. It is what a laboratory with its own variant history fits, and
-it is what augmentation is aimed at. The result is that the setup, not the amount of data
-inside it, is the binding constraint.
+$+0.173$ at ESM2-150M and $+0.125$ at ESM2-8M over a classifier fitted per gene: roughly
+twice the largest augmentation effect that survived testing anywhere in the grid, in the
+tier augmentation was supposed to rescue, at both encoder scales, with no generated
+sequences and no manufactured labels. The sharpest version is the cold-start case. Delete
+the target gene's own variants from the fit and the pooled model still leads, so a gene
+contributing nothing is scored better than a gene contributing its full dozen. That is
+also the case augmentation cannot touch in principle, and the case a newly implicated
+rare-disease gene is always in.
 
-The sharpest version of that is the cold-start case. Refit the pooled model with the
-target gene's own variants removed and it still beats the per-gene classifier by $0.130$,
-rising to $0.157$ among genes with enough held-out variants to evaluate properly. A gene
-contributing nothing is scored better than a gene contributing its full dozen. This is also the case augmentation cannot touch in
-principle, since a gene with no classified variants offers nothing to generate from, and
-it is the case a newly implicated rare-disease gene is always in.
+The per-gene setup is not a straw man. It is what a laboratory with its own variant
+history fits, and it is what augmentation is aimed at. The result is that the setup, not
+the amount of data inside it, is the binding constraint. One boundary: pooling clearly
+beats fitting per gene, but whether it also beats not training at all is marginal once the
+genes too sparse to evaluate are removed, and we do not claim it.
 
 We also report a constraint on what any result in this area can mean. In 12.1\% of
 matched benchmark variants the submitting clinical laboratories themselves record
