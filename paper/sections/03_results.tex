@@ -246,9 +246,13 @@ is a different question from Section~\ref{sec:artefact}, which concerned how sco
 \begin{figure}[h]
 \centering
 \includegraphics[width=\textwidth]{fig7_estimator}
-\caption{(a) Macro per-gene AUROC under the three estimators at both encoder scales.
-(b) The paired per-gene differences behind the ESM2-150M column: the mean is not an
-average of two opposing halves.}
+\caption{(a) Macro per-gene AUROC under the three estimators fitted on all genes, at both
+encoder scales. (b) The paired per-gene differences behind the ESM2-150M column, showing
+that the mean is not an average of two opposing halves. (c) The same effects computed over
+all genes and over only those with at least four held-out variants, which are the genes
+Section~\ref{sec:results-floor} argues can carry a per-gene AUROC at all. Bars are
+$\pm 2$ standard errors over genes. The advantage over per-gene fitting survives the
+restriction; the advantage over the untrained score does not.}
 \label{fig:estimator}
 \end{figure}
 
