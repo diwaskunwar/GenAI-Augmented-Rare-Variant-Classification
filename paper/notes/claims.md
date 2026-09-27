@@ -304,3 +304,11 @@ Results because it was found after the correction, not before it.
 Pooling assumes the genes share enough structure for one decision boundary. That holds
 across this benchmark; whether it holds for a panel assembled on different criteria is
 not answerable from these data, and the Results section says so.
+
+### Open marker, 2026-09-27
+
+Section 3.9 describes the deployment measurement and inputs the generated table
+`sections/05_vus_generated.tex`. That file is a placeholder until the GPU scoring stage
+finishes and writes `code/results/tables/vus_deployment.csv`. **No numeric claim about
+the deployment set may be written into the prose until that file exists.** The section is
+phrased so it states what was prepared and what is measured, not what was found.

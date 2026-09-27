@@ -269,19 +269,19 @@ failure point.
 Two qualifications. The per-gene estimator is not a straw man: it is what a laboratory
 with its own variant history actually fits, and it is the configuration augmentation is
 designed for. Our finding is that the configuration, rather than the quantity of data
-inside it, is what limits accuracy here. Second, pooling assumes the genes share enough
-structure for one decision boundary to serve them all. That holds across this benchmark.
-Whether it holds for a panel assembled on different criteria is an empirical question we
-cannot answer from these data.
+inside it, is what limits accuracy here. The second qualification is that pooling assumes
+the genes share enough structure for one decision boundary to serve them all. That holds
+across this benchmark. Whether it holds for a panel assembled on different criteria is an
+empirical question we cannot answer from these data.
 
 \subsection{Deploying on variants nobody has classified}
 \label{sec:results-vus}
 
 Everything above is measured on variants that already carry a label. The situation the
 method exists for is the other one: a variant of uncertain significance, where no label
-exists and none is imminent. We scored 27{,}794 such variants from ClinVar under the
-baseline and under each 1$\times$ arm, sampled as described in
-Section~\ref{sec:deployment-set}.
+exists and none is imminent. We prepared 27{,}794 such variants from ClinVar, sampled as
+described in Section~\ref{sec:deployment-set}, and score them under the baseline and
+under each 1$\times$ arm.
 
 No accuracy claim is possible here, and we make none. Three things can still be measured,
 and the third is the one that matters for practice.
