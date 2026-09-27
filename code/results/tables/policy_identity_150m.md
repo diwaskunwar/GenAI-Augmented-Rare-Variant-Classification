@@ -4,6 +4,8 @@
 `synthetic_threshold_1x`: 10,992 variants over 1,511 proteins.
 Shared: 10,992 variants.
 
+Checked 10992 shared variants for identical embeddings and zero-shot scores.
+
 ## Verified
 
 Same variants, same proteins, identical mutated sequences, and identical embeddings and zero-shot scores where feature files were supplied. Any downstream difference between these two arms is attributable to the label assignment and to nothing else.

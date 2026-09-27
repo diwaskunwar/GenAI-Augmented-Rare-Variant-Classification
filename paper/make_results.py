@@ -243,7 +243,9 @@ def replication_table() -> tuple[str, str] | None:
         r"together; \emph{per gene} is the mean paired change in per-gene AUROC. Every "
         r"arm whose pooled change is positive has a negative per-gene change, at both "
         r"scales, so the disagreement is a property of the measure rather than of the "
-        r"smaller model. A dash means the arm has not been run at that scale.")
+        r"smaller model.")
+    if any("--" in row for row in lines):
+        caption += r" A dash means the arm has not been run at that scale."
     return "\n".join(lines), caption
 
 
@@ -256,17 +258,23 @@ def vus_table() -> str | None:
     arms = df[df["arm"] != "baseline"]
     if arms.empty:
         return None
+    base = df[df["arm"] == "baseline"]
     lines = [
-        r"\begin{tabular}{lrrrr}",
+        r"\begin{tabular}{lrrrrr}",
         r"\toprule",
-        r"arm & rank agreement & top-20\% overlap & calls changed & "
-        r"toward pathogenic \\",
+        r"arm & zero-shot affinity & rank agreement & top-20\% overlap & "
+        r"calls changed & toward pathogenic \\",
         r"\midrule",
     ]
+    if len(base):
+        lines.append(
+            rf"real data only & {fmt(base['zero_shot_affinity'].iloc[0])} & "
+            r"-- & -- & -- & -- \\")
     for _, r in arms.iterrows():
         lines.append(
-            rf"{arm_label(r['arm'])} & {fmt(r.get('rank_agreement'))} & "
-            rf"{fmt(r.get('top_set_overlap'))} & "
+            rf"{arm_label(r['arm'])} & {fmt(r.get('zero_shot_affinity'))} & "
+            rf"{fmt(r.get('rank_agreement'))} & "
+            rf"{fmt(r.get('top_set_overlap_mean', r.get('top_set_overlap')))} & "
             rf"{r.get('flip_rate', float('nan')) * 100:.1f}\% & "
             rf"{int(r.get('flips_to_pathogenic', 0))} \\")
     lines += [r"\bottomrule", r"\end{tabular}"]
@@ -388,6 +396,9 @@ def main() -> None:
                          "whichever of significance.csv or significance_*.csv exists")
     ap.add_argument("--model", default="ESM2-150M",
                     help="model name, written into the captions")
+    ap.add_argument("--vus-model", default="ESM2-150M",
+                    help="encoder used for the deployment run, which is a different "
+                         "scale from the primary grid and so is named separately")
     args = ap.parse_args()
 
     base = load(args.baseline)
@@ -469,11 +480,15 @@ def main() -> None:
             r"\small",
             vus,
             r"\caption{Deployment on ClinVar variants of uncertain significance "
-            rf"({args.model}). Rank agreement is the median within-gene Spearman "
-            r"correlation between the baseline model's ordering of a gene's uncertain "
-            r"variants and the augmented model's; the overlap column is the median "
-            r"Jaccard index of the top fifth of each gene. These variants carry no "
-            r"label, so the table measures change, not accuracy.}",
+            rf"({args.vus_model}). Zero-shot affinity is the median within-gene "
+            r"Spearman correlation with the untrained score, so a higher value means "
+            r"more of the ordering was available before training. Rank agreement is the "
+            r"median within-gene Spearman correlation between the baseline's ordering of "
+            r"a gene's uncertain variants and the arm's. Overlap is the \emph{mean} "
+            r"Jaccard index of the top fifth of each gene: most genes contribute twenty "
+            r"variants, so that fifth is four and the index can take only five values, "
+            r"which pins the median at 0.6 for every arm. These variants carry no label, "
+            r"so the table measures change, not accuracy.}",
             r"\label{tab:vus}",
             r"\end{table}",
             "",

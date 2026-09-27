@@ -402,3 +402,49 @@ saying they are all `sparse`. Fixed, together with an explanation of why the
 two-variant AUROCs are noise both estimators carry equally, so a paired test over 424 of
 them costs power, not validity. No claim about an individual sparse gene is supportable;
 a claim about the average of many is.
+
+## 2026-09-27 — the grid completed at ESM2-150M, and the deployment run
+
+### Corrected: "no per-gene change at ESM2-150M is distinguishable from noise"
+
+This was true when only the `neighbour` arms had been run at that scale. With all four
+arms complete it is false as written: the unfiltered `threshold` arm gains +0.0248 per
+gene in `sparse` over 181 genes, p = 0.036. The claim is now scoped to `ultra_sparse`,
+where it still holds, and the surviving `sparse` effect is reported in its own paragraph
+in Section 3.6 together with its attenuation — it was +0.0893 at ESM2-8M, so roughly a
+quarter survives. Its filtered counterpart falls from +0.0661 to +0.0146 (p = 0.24) and
+does not survive at all.
+
+This is the closest thing in the paper to a positive augmentation result, and it is now
+reported at both scales rather than only at the smaller one. It does not change the
+conclusion, which concerns `ultra_sparse` and the per-gene measure, but stating it
+narrowly is the honest form.
+
+### Corrected: the scope sentences
+
+Section 3.1, Section 4.3 (Limitations) and the README each said the `threshold` arms had
+not been run at ESM2-150M and that the policy comparison rested on the smaller model.
+All four arms are now complete at both scales; the sentences are rewritten and the
+"policy comparison rests on the smaller model" caveat is withdrawn. Table 3's caption no
+longer explains a dash, because there are none — `make_results.py` now adds that sentence
+only when the table actually contains one.
+
+### The pooling artefact, restated more strongly
+
+At ESM2-150M every one of the four arms has a positive pooled change in `ultra_sparse`
+and a negative paired per-gene change. Previously this could only be shown for two arms
+at that scale.
+
+### Section 3.9 now reports numbers
+
+The deployment section described three measurements and reported none, because
+`vus_deployment.csv` did not exist. It does now, from 27,794 ClinVar variants of
+uncertain significance over 1,419 proteins scored under all four arms.
+
+One reporting decision worth recording. The top-20% overlap was specified as a median
+Jaccard index. Because the deployment set is capped at twenty variants per protein, the
+top fifth is four variants for 1,364 of the 1,419 proteins, and the Jaccard index of two
+four-element sets can only be 0, 1/7, 1/3, 3/5 or 1. The median therefore came out at
+exactly 0.6 for all four arms, which would have been published as four identical numbers
+implying the arms agree equally. The means are 0.500 to 0.684, a real spread. The table
+now reports the mean and the caption states why.

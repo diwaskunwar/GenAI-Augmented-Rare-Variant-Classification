@@ -6,10 +6,8 @@ All arms share one test set, one seed and one feature extraction. The headline c
 is per-gene logistic regression on the mutant embedding, the position-wise delta and the
 zero-shot score: the clinical configuration, and the one augmentation is meant to rescue.
 The complete four-arm grid was run with ESM2-8M over the 539 benchmark proteins of at most
-400 residues. The \texttt{neighbour} arms were then repeated at ESM2-150M over 1{,}512
-proteins, where every qualitative finding below reproduces; the \texttt{threshold} arms at
-that scale were not completed, and Table~\ref{tab:replication} marks them absent rather
-than interpolating them.
+400 residues, and again with ESM2-150M over 1{,}512 proteins. Every qualitative finding
+below holds at both scales.
 
 \input{sections/05_results_generated}
 
@@ -68,7 +66,8 @@ Plausibility filtering never converted a harmful arm into a helpful one. It cons
 reduced the magnitude of whatever effect was present: where augmentation helped, filtering
 removed part of the benefit; where it hurt, filtering did not rescue it. At ESM2-150M the
 unfiltered neighbour arm's pooled gain in the sparsest tier falls from $+0.0416$ to
-$+0.0136$ under filtering, the same damping seen at ESM2-8M. The filters remove useful
+$+0.0136$ under filtering and the unfiltered threshold arm's from $+0.0387$ to $+0.0101$,
+the same damping seen at ESM2-8M. The filters remove useful
 synthetic variants along with noisy ones, which is what a filter acting on the wrong
 channel would be expected to do.
 
@@ -87,12 +86,15 @@ any individual gene. We report this prominently because the pooled metric is the
 augmentation study reaches for by default, and here it points the wrong way.
 
 \paragraph{Not a small-model accident.}
-Repeating the \texttt{neighbour} arms at ESM2-150M over 1{,}512 proteins reproduces both
-the sign disagreement and its rough magnitude (Table~\ref{tab:replication}): the unfiltered
-neighbour arm gains $+0.0416$ pooled while losing $-0.0165$ per gene ($p = 0.38$ over 88
-genes). No per-gene change at ESM2-150M is distinguishable from noise. A nineteen-fold
-larger encoder over three times as many proteins gives the same answer, so the artefact
-belongs to the measure rather than to the model.
+Repeating all four arms at ESM2-150M over 1{,}512 proteins reproduces the sign
+disagreement in every one of them (Table~\ref{tab:replication}): each arm's pooled change
+in the sparsest tier is positive and each arm's paired per-gene change is negative. The
+unfiltered neighbour arm gains $+0.0416$ pooled while losing $-0.0165$ per gene ($p =
+0.38$ over 88 genes); the unfiltered threshold arm gains $+0.0387$ pooled while losing
+$-0.0012$ per gene ($p = 0.99$ over 107 genes). No per-gene change in
+\texttt{ultra\_sparse} at ESM2-150M is distinguishable from noise. A nineteen-fold larger
+encoder over three times as many proteins gives the same answer, so the artefact belongs
+to the measure rather than to the model.
 
 \input{sections/05_replication_generated}
 
@@ -109,7 +111,7 @@ it worked.
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=\textwidth]{fig6_pooled_vs_protein}
+\includegraphics[width=0.92\textwidth]{fig6_pooled_vs_protein}
 \caption{(a) The same scores under the \texttt{neighbour} arm summarised two ways: pooled
 over the \texttt{ultra\_sparse} tier's variants, and averaged over per-gene AUROCs. The
 change between baseline and augmented is printed above each pair; the two summaries
@@ -139,6 +141,14 @@ neighbour in \texttt{ultra\_sparse}, is indistinguishable from noise and negativ
 The effects that do survive belong to the other policy, in the adjacent tier. The direction
 of the label-channel result is untouched: the two policies still differ from each other,
 sharply, and still on labels alone.
+
+\paragraph{One of the two survives the larger encoder.}
+At ESM2-150M the unfiltered \texttt{threshold} arm still gains in \texttt{sparse},
+$+0.0248$ per gene over 181 genes ($p = 0.036$), but that is roughly a quarter of the
+$+0.0893$ it gained at ESM2-8M. Its filtered counterpart falls from $+0.0661$ to $+0.0146$
+($p = 0.24$) and no longer survives. The single place where augmentation helped is
+therefore reproducible, and small enough that a fourfold attenuation is sufficient to
+remove it from one of the two arms that showed it.
 
 \subsection{Do the conclusions survive the disputed labels?}
 \label{sec:results-sensitivity}
@@ -176,7 +186,7 @@ is a different question from Section~\ref{sec:artefact}, which concerned how sco
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=\textwidth]{fig7_estimator}
+\includegraphics[width=0.92\textwidth]{fig7_estimator}
 \caption{(a) Macro per-gene AUROC under the three estimators fitted on all genes, at both
 encoder scales; lighter bars are ESM2-8M, darker ESM2-150M. (b) The paired per-gene
 differences behind the ESM2-150M column, with the mean marked: 332 genes improve, 105
@@ -257,6 +267,15 @@ than learned; whether augmentation reorders a gene's uncertain variants, compute
 decision threshold, which is the number a laboratory would notice.
 
 \input{sections/05_vus_generated}
+
+The movement is substantial. The unfiltered \texttt{threshold} arm changes the call on
+22.1\% of the 27{,}794 variants, 4{,}731 from pathogenic to benign against 1{,}404 the
+other way, at a median within-gene rank agreement of 0.75; filtering halves the movement
+without changing its direction. The arm that moves the most also tracks the untrained
+score most closely (0.33 against 0.20), so part of the reordering is a regression toward
+the signal the model already had. Against held-out results in which no arm improves the
+typical gene, this is the uncomfortable combination: augmentation reorders one variant in
+five on a real worklist with no evidence the new order is better.
 
 \subsection{Case study: \textit{SDHC}}
 \label{sec:case}
