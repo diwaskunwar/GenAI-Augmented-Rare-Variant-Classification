@@ -12,7 +12,8 @@ Our results put the risk somewhere else.
 A synthetic variant arrives without a label, so a rule has to supply one, and a supplied
 label leaves nothing to inspect. We isolated that step by holding sequences, embeddings
 and zero-shot scores bit-for-bit identical and varying only the rule. The two rules then
-disagreed about half the time, 49.9\%, on the same molecules, and their downstream
+disagreed on 49.9\% of the same molecules at ESM2-8M and 30.6\% at ESM2-150M, in each
+case overwhelmingly in one direction, and their downstream
 effects differed by an order of magnitude. The sequences were never the variable.
 
 Five things follow. We got the first of them wrong in advance, and it is the one worth

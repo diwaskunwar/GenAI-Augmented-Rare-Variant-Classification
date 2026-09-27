@@ -71,11 +71,29 @@ determines whether it works.
 \subsection{The label channel}
 \label{sec:results-label}
 
-The two labelling policies were applied to the same generated variants. We verified
-before evaluating that the two arms' generated sequences, their ESM2 embeddings and
-their zero-shot scores were bit-for-bit identical, and that the two policies assign
-\emph{different} labels to 49.9\% of those shared variants. Close to a coin
-flip on the same molecular object.
+The two labelling policies were applied to the same generated variants. Before evaluating
+anything we verified that the two arms' generated sequences, their ESM2 embeddings and
+their zero-shot scores were bit-for-bit identical. That identity is checked rather than
+assumed, because it is what the whole design rests on and nothing in the generator
+enforces it; the check compares membership, sequences, embeddings and scores, and it is
+run at both encoder scales.
+
+On identical molecules the two policies assign \emph{different} labels to 49.9\% of the
+2{,}763 shared variants at ESM2-8M and to 30.6\% of the 10{,}992 shared variants at
+ESM2-150M. The two runs cover different protein sets with different label prevalence
+(66.4\% pathogenic in the smaller set against 44.2\% in the larger), so the gap between
+those two rates is not an encoder effect and we do not read it as one. What both rates
+share is the finding: a third to a half of the labels attached to the same molecules
+depend on nothing but which defensible rule was chosen.
+
+The disagreement is also one-sided, which magnitude alone conceals. At ESM2-150M,
+81.6\% of it is the \texttt{neighbour} policy calling a variant pathogenic where
+\texttt{threshold} calls it benign; at ESM2-8M, 73.3\%. Two policies disagreeing at random
+would split near half. Across the full sets, \texttt{neighbour} labels 31.4\% of the
+larger synthetic set pathogenic and \texttt{threshold} 12.1\%, a factor of 2.6. Choosing
+between two reasonable rules therefore does not add noise to the training set so much as
+shift its class balance in a particular clinical direction, and a laboratory adopting one
+of them has no way to see that it has done so.
 
 Because every input to the classifier is identical across the two arms, the difference
 in the delta table is caused by label assignment alone. This is the paper's central

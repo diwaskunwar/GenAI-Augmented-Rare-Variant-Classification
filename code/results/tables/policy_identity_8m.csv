@@ -1,2 +1,2 @@
-a,b,n_a,n_b,n_shared,identical,label_disagreement
-synthetic_neighbour_1x,synthetic_threshold_1x,2763,2763,2763,True,0.49909518639160333
+a,b,n_a,n_b,n_shared,identical,label_disagreement,a_pathogenic,b_pathogenic,a_pathogenic_share_of_disagreement
+synthetic_neighbour_1x,synthetic_threshold_1x,2763,2763,2763,True,0.49909518639160333,0.5389069851610568,0.30618892508143325,0.7331399564902102

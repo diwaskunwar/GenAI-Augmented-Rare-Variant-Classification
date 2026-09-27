@@ -88,7 +88,9 @@ inspected or filtered.
 \noindent\textbf{Results}\quad
 We isolate the labelling step by holding the generated sequences, their embeddings and
 their model scores identical across conditions while varying only the labelling rule.
-Two defensible rules disagree on 49.9\% of the labels they assign to the same molecules.
+Two defensible rules disagree on 49.9\% of the labels they assign to the same molecules
+at ESM2-8M and on 30.6\% at ESM2-150M, and the disagreement is one-sided: four fifths of
+it is one rule calling pathogenic what the other calls benign.
 The apparent benefit of augmentation, however, does not survive being measured
 correctly: pooling variants across genes reports a gain of $+0.064$ in the sparsest
 tier, while the per-gene task it is meant to serve reports $-0.024$, with 138 of 187

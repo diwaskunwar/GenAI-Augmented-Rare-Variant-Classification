@@ -1,0 +1,2 @@
+a,b,n_a,n_b,n_shared,identical,label_disagreement,a_pathogenic,b_pathogenic,a_pathogenic_share_of_disagreement
+synthetic_neighbour_1x,synthetic_threshold_1x,10992,10992,10992,True,0.3057678311499272,0.31422852983988353,0.12072416302765648,0.8164236834275513

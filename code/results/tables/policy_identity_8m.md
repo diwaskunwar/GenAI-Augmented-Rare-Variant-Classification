@@ -4,8 +4,6 @@
 `synthetic_threshold_1x`: 2,763 variants over 489 proteins.
 Shared: 2,763 variants.
 
-Checked 2763 shared variants for identical embeddings and zero-shot scores.
-
 ## Verified
 
 Same variants, same proteins, identical mutated sequences, and identical embeddings and zero-shot scores where feature files were supplied. Any downstream difference between these two arms is attributable to the label assignment and to nothing else.
@@ -16,4 +14,6 @@ The two policies assign different labels to **49.9%** of the 2,763 shared varian
 
 - `synthetic_neighbour_1x` calls 53.9% pathogenic.
 - `synthetic_threshold_1x` calls 30.6% pathogenic.
+
+The disagreement is one-sided: **73.3%** of it is `synthetic_neighbour_1x` calling a variant pathogenic where `synthetic_threshold_1x` calls it benign. Two policies disagreeing at random would split near 50%. One policy is therefore manufacturing a systematically more benign training set than the other, from the same molecules.
 
