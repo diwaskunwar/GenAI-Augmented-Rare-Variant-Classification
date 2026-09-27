@@ -9,12 +9,13 @@ estimator & ESM2-8M & ESM2-150M \\
 \midrule
 one model per gene & 0.5965 & 0.6886 \\
 no training (zero-shot) & 0.6743 & 0.8256 \\
-one model across genes & \textbf{0.7210} & \textbf{0.8615} \\
+one model across genes & 0.7210 & \textbf{0.8615} \\
+across genes, gene unseen & \textbf{0.7252} & 0.8422 \\
 \midrule
 \emph{across genes $-$ per gene} & +0.1245 & +0.1729 \\
 \bottomrule
 \end{tabular}
-\caption{Macro per-gene AUROC under three estimators, at both encoder scales. Every column is evaluated the same way, as AUROC within each gene averaged over genes, so the comparison is about how the classifier is fitted rather than how the scores are summarised.}
+\caption{Macro per-gene AUROC under four estimators, at both encoder scales. Every column is evaluated the same way, as AUROC within each gene averaged over genes, so the comparison is about how the classifier is fitted rather than how the scores are summarised. The final row refits once per gene and is therefore evaluated on a sampled subset (120 at ESM2-8M, 300 at ESM2-150M) rather than on all genes (355 at ESM2-8M, 1,003 at ESM2-150M); its value is comparable to the others in direction, and the paired tests in the text are run on the sample it shares with them.}
 \label{tab:estimator}
 \end{table}
 
