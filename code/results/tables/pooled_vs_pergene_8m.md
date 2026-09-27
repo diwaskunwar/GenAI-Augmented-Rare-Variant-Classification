@@ -4,32 +4,35 @@
 
 Macro per-gene AUROC:
 
-|                       |   macro per-gene AUROC |
-|:----------------------|-----------------------:|
-| per-gene              |                 0.5965 |
-| pooled across genes   |                 0.721  |
-| zero-shot (untrained) |                 0.6743 |
+|                          |   macro per-gene AUROC |
+|:-------------------------|-----------------------:|
+| per-gene                 |                 0.5965 |
+| pooled across genes      |                 0.721  |
+| zero-shot (untrained)    |                 0.6743 |
+| cold start (gene unseen) |                 0.7252 |
 
 ## Paired tests over genes
 
 | comparison | mean difference | 95% CI | better | tied | worse | p |
 |---|---|---|---|---|---|---|
-| pooled across genes vs per-gene | +0.1245 | +0.0591 to +0.1873 | 134 | 148 | 73 | 0.00014 |
-| pooled across genes vs zero-shot (untrained) | +0.0467 | +0.0017 to +0.0897 | 80 | 217 | 58 | 0.0483 |
-| per-gene vs zero-shot (untrained) | -0.0778 | -0.1418 to -0.0180 | 83 | 149 | 123 | 0.0221 |
+| pooled across genes vs per-gene | +0.1245 | +0.0635 to +0.1890 | 134 | 148 | 73 | 0.00014 |
+| pooled across genes vs zero-shot (untrained) | +0.0467 | +0.0031 to +0.0913 | 80 | 217 | 58 | 0.0483 |
+| per-gene vs zero-shot (untrained) | -0.0778 | -0.1427 to -0.0188 | 83 | 149 | 123 | 0.0221 |
+| cold start (gene unseen) vs zero-shot (untrained) | +0.0446 | -0.0209 to +0.1156 | 24 | 78 | 18 | 0.288 |
+| cold start (gene unseen) vs per-gene | +0.1345 | +0.0345 to +0.2298 | 43 | 52 | 25 | 0.0132 |
 
 ## By sparsity tier
 
-| tier         |   genes |   per-gene |   pooled across genes |   zero-shot (untrained) |   pooled - per-gene |       p |
-|:-------------|--------:|-----------:|----------------------:|------------------------:|--------------------:|--------:|
-| ultra_sparse |     187 |     0.623  |                0.7299 |                  0.6444 |              0.107  | 0.029   |
-| sparse       |     121 |     0.5386 |                0.7063 |                  0.7307 |              0.1678 | 0.00046 |
+| tier         |   genes |   per-gene |   pooled across genes |   zero-shot (untrained) |   cold start (gene unseen) |   pooled - per-gene |       p |
+|:-------------|--------:|-----------:|----------------------:|------------------------:|---------------------------:|--------------------:|--------:|
+| ultra_sparse |     187 |     0.623  |                0.7299 |                  0.6444 |                     0.7302 |              0.107  | 0.029   |
+| sparse       |     121 |     0.5386 |                0.7063 |                  0.7307 |                     0.7374 |              0.1678 | 0.00046 |
+
+## The cold-start case
+
+Each of 120 sampled genes was scored by a classifier fitted on every *other* gene, so the gene contributed no labels of its own. This is the situation a newly implicated rare-disease gene is in, and it is the one case augmentation cannot address at all: with nothing to augment, there is nothing to generate from.
 
 ## What this means
 
-The best estimator here is **pooled across genes** (0.7210 macro per-gene AUROC).
-
-That changes the recommendation this paper can make. If a single classifier fitted across every gene beats one fitted per gene, the answer to having a dozen labelled variants in a rare-disease gene is not to synthesise more of them -- it is to use the variants that already exist in other genes. That requires no generative model and invents no labels, which is precisely the step this study found to be the failure point.
-
-The per-gene estimator remains the right description of current laboratory practice, and it is the configuration augmentation is aimed at. The point is that the configuration itself, not the amount of data in it, is what limits accuracy here.
+The best estimator here is **cold start (gene unseen)** (0.7252 macro per-gene AUROC).
 
