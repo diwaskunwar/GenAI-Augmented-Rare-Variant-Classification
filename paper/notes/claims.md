@@ -260,3 +260,47 @@ The paper now reports no reliable benefit from generative augmentation. That is 
 useful result for a laboratory than a marginal positive would have been, and the
 mechanism explaining it --- the manufactured label, which no sequence filter can
 inspect --- is unchanged and still the contribution.
+
+---
+
+## Addition, 2026-09-27: the estimator, not the training-set size
+
+While recovering the ESM2-150M feature files from the interrupted cloud runs, both the
+train and test feature sets landed on the laptop intact. That made the full 150M baseline
+computable locally, and it exposed a comparison that had been sitting in every metrics
+table since the first run without being examined.
+
+Three estimators, all evaluated the same way (AUROC within each gene, averaged over
+genes):
+
+| estimator | ESM2-8M | ESM2-150M |
+|---|---|---|
+| one model per gene | 0.5965 | 0.6886 |
+| no training (zero-shot) | 0.6743 | 0.8256 |
+| one model across genes | **0.7210** | **0.8615** |
+
+Paired over genes, pooling beats per-gene fitting by +0.1245 at 8M (p = 1.4e-4) and
++0.1729 at 150M (95% CI +0.143 to +0.202, p = 1e-25; 332 genes better, 105 worse, 566
+unchanged). It also beats the untrained score, by +0.0467 (p = 0.048) and +0.0359
+(p = 1.2e-4). In `ultra_sparse` the pooled advantage is +0.2005.
+
+**This is not the pooling artefact of Section 3.4.** That one is about how scores are
+*summarised* --- a single pooled AUROC over all variants versus the mean of per-gene
+AUROCs on the same scores. This one is about how the classifier is *fitted*, with the
+summary held fixed at per-gene. The two must not be conflated in the write-up, and the
+Results section says so explicitly.
+
+Why it matters: the largest augmentation effect that survived testing anywhere was
++0.0893, in one tier, under one policy. Sharing labelled variants across genes is roughly
+twice that, in the tier augmentation was supposed to rescue, at two encoder scales on two
+independent feature extractions, with no generative model and no manufactured labels.
+
+The paper now has a positive recommendation to sit beside the null result, which is a
+better paper than the null alone. Recorded here rather than folded silently into the
+Results because it was found after the correction, not before it.
+
+### Caveat the write-up carries
+
+Pooling assumes the genes share enough structure for one decision boundary. That holds
+across this benchmark; whether it holds for a panel assembled on different criteria is
+not answerable from these data, and the Results section says so.

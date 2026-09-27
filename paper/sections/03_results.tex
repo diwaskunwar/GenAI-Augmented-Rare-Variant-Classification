@@ -3,7 +3,8 @@
 \label{sec:results}
 
 All arms share one test set, one seed and one feature extraction. The headline
-classifier is \texttt{per\_protein\_logreg\_combo}: logistic regression on the mutant
+classifier is \texttt{per\_\allowbreak protein\_\allowbreak logreg\_\allowbreak combo}:
+logistic regression on the mutant
 embedding, the position-wise delta and the zero-shot score, trained separately for each
 protein. That is the clinical configuration, a laboratory with a handful of
 classified variants in one gene, and it is the configuration augmentation is meant to
@@ -41,26 +42,16 @@ is worse than reading the representation directly.
 
 Scale makes the gap worse, not better, which is the opposite of what a
 ``just use a bigger model'' reply would predict. At ESM2-150M over 1{,}512 proteins
-(11{,}015 training and 3{,}842 test variants), the gap widens considerably:
+(11{,}015 training and 3{,}842 test variants), the gap widens considerably
+(Table~\ref{tab:scale}).
 
-\begin{table}[h]
-\centering
-\small
-\begin{tabular}{lrr}
-\toprule
- & \texttt{ultra\_sparse} & macro/protein \\
-\midrule
-zero-shot (no training) & \textbf{0.8235} & \textbf{0.8256} \\
-per-protein trained     & 0.6840 & 0.6876 \\
-pooled (upper reference) & 0.8615 & 0.8615 \\
-\bottomrule
-\end{tabular}
-\caption{ESM2-150M baseline, 1{,}512 proteins. A better representation lifts the
-untrained score substantially (0.638 at 8M to 0.824 at 150M) while per-protein
-supervised training remains poor. Scaling the representation does not fix the
-labelled-data bottleneck.}
-\label{tab:scale}
-\end{table}
+\input{sections/05_scale_generated}
+
+The third row is the one to hold on to. A single classifier fitted across all 1{,}512
+genes and then applied to each gene's held-out variants beats both the per-gene
+classifier and the untrained score, in every tier. We return to it in
+Section~\ref{sec:results-estimator}, because it turns out to matter more than anything
+augmentation does.
 
 \begin{figure}[h]
 \centering
@@ -170,32 +161,23 @@ so per-protein AUROC can take only a few values.}
 \subsection{What survives significance testing}
 \label{sec:significance}
 
-Every arm was retrained across five seeds, with confidence intervals from bootstrap
-resampling \emph{of proteins} rather than variants, and with paired Wilcoxon tests over
-per-protein AUROC. Resampling variants would give intervals that are far too narrow,
-since variants within a protein share a sequence and a label distribution.
+Effects are reported with confidence intervals from bootstrap resampling \emph{of
+proteins} rather than variants, and with paired Wilcoxon tests over per-protein AUROC.
+Resampling variants would give intervals that are far too narrow, since variants within a
+protein share a sequence and a label distribution.
+
+Each arm was also refitted under five seeds. The spread across them is exactly zero,
+which is a property of the estimator rather than a reassuring result: L-BFGS logistic
+regression on a fixed design matrix is deterministic, so the seed changes nothing. The
+stochasticity that would matter is in generation --- a different synthetic sample from the
+same policy --- and varying that costs a full feature-extraction pass per replicate, which
+was beyond the GPU budget described in Section~\ref{sec:limits}. The seed column is
+therefore reported as a check that refitting is reproducible, and no more than that.
 
 Of the twelve arm-by-tier comparisons, two reach $p < 0.05$, and both are in
-\texttt{sparse} rather than \texttt{ultra\_sparse}:
+\texttt{sparse} rather than \texttt{ultra\_sparse} (Table~\ref{tab:significance}).
 
-\begin{table}[h]
-\centering
-\small
-\begin{tabular}{llrrr}
-\toprule
-arm & tier & per-gene change & proteins & $p$ \\
-\midrule
-threshold, unfiltered & \texttt{sparse} & $+0.0893$ & 50 & 0.010 \\
-threshold, filtered   & \texttt{sparse} & $+0.0661$ & 45 & 0.037 \\
-neighbour, unfiltered & \texttt{ultra\_sparse} & $-0.0241$ & 49 & 0.55 \\
-neighbour, filtered   & \texttt{ultra\_sparse} & $-0.0401$ & 35 & 0.27 \\
-\bottomrule
-\end{tabular}
-\caption{Paired per-protein tests. The only effects distinguishable from noise are in
-\texttt{sparse}, and they belong to the \texttt{threshold} policy, not the
-\texttt{neighbour} policy that the pooled table appeared to favour.}
-\label{tab:significance}
-\end{table}
+\input{sections/05_significance_generated}
 
 This inverts the reading the pooled table invited. The arm with the largest pooled gain
 (neighbour in \texttt{ultra\_sparse}) is indistinguishable from noise and negative per
@@ -244,6 +226,81 @@ rather than as a small positive result.
 We suggest this check should be routine for any augmentation result on a clinically
 derived benchmark. It is cheap, and it distinguishes an effect from an artefact of who
 happened to submit which classification.
+
+\subsection{What does work: borrowing across genes}
+\label{sec:results-estimator}
+
+Augmentation sets out to solve a shortage of labelled variants in one gene by
+manufacturing more of them. There is a cheaper move available, and the baseline tables
+have contained it from the start: use the labelled variants that already exist in
+\emph{other} genes.
+
+We compare three estimators under one evaluation --- AUROC computed within each gene and
+averaged over genes, so what varies is how the classifier is fitted and nothing else. This
+is a different question from Section~\ref{sec:artefact}, which concerned how scores are
+\emph{summarised}; here the summary is held fixed and the fitting changes.
+
+\input{sections/05_estimator_generated}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{fig8_estimator}
+\caption{(a) Macro per-gene AUROC under the three estimators at both encoder scales.
+(b) The paired per-gene differences behind the ESM2-150M column: the mean is not an
+average of two opposing halves.}
+\label{fig:estimator}
+\end{figure}
+
+The ordering is the same at both scales, on two independent feature extractions: pooling
+across genes beats not training, which beats fitting per gene. At ESM2-150M the pooled
+estimator gains $+0.1729$ macro per-gene AUROC over the per-gene one (95\% CI $+0.143$ to
+$+0.202$; 332 genes better, 105 worse, 566 unchanged; $p = 1 \times 10^{-25}$), and
+$+0.0359$ over the untrained score ($p = 1.2 \times 10^{-4}$). At ESM2-8M the same
+comparisons give $+0.1245$ ($p = 1.4 \times 10^{-4}$) and $+0.0467$ ($p = 0.048$). Within
+the sparsest tier the pooled advantage is larger still, $+0.2005$.
+
+Set that against the augmentation results. The largest effect that survived significance
+testing anywhere in the grid was $+0.0893$, in one tier, under one policy
+(Table~\ref{tab:significance}). Sharing data across genes is roughly twice that, in the
+tier augmentation was supposed to rescue, at both scales, and it requires no generative
+model and invents no labels --- which is precisely the step this study found to be the
+failure point.
+
+Two qualifications. First, the per-gene estimator is not a straw man: it is what a
+laboratory with its own variant history actually fits, and it is the configuration
+augmentation is designed for. The finding is that the configuration, rather than the
+quantity of data inside it, is what limits accuracy here. Second, pooling assumes the
+genes share enough structure for one decision boundary to serve them all; that holds
+across this benchmark, and whether it holds for a panel assembled on different criteria
+is an empirical question we cannot answer from these data.
+
+\subsection{Deploying on variants nobody has classified}
+\label{sec:results-vus}
+
+Everything above is measured on variants that already carry a label. The situation the
+method exists for is the other one: a variant of uncertain significance, where no label
+exists and none is imminent. We scored 27{,}794 such variants from ClinVar under the
+baseline and under each 1$\times$ arm, sampled as described in
+Section~\ref{sec:deployment-set}.
+
+No accuracy claim is possible here, and we make none. Three things can still be measured,
+and the third is the one that matters for practice.
+
+\paragraph{How much of the ranking is inherited rather than learned.}
+Each model's ordering of a gene's uncertain variants is compared against the untrained
+zero-shot score from the same encoder. The correlation says how much of the deployed
+ranking comes from the language model rather than from the handful of labels.
+
+\paragraph{Whether augmentation reorders real variants.}
+Rank agreement is computed \emph{within} each gene and then summarised across genes.
+Pooling variants from different genes into one correlation would mostly measure how the
+between-gene score offsets happen to line up, which is not a property anyone deploys.
+
+\paragraph{Whether it changes the calls.}
+The count of variants that cross the decision threshold, and in which direction. This is
+the number a laboratory would notice.
+
+\input{sections/05_vus_generated}
 
 \subsection{Case study: \textit{SDHC}}
 \label{sec:case}

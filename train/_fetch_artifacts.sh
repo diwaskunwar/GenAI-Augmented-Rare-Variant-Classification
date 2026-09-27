@@ -10,8 +10,13 @@ SESSION="${1:-grid2}"
 DEST="$HERE/artifacts"
 mkdir -p "$DEST"
 
+# Ordered by cost of recomputation. features_vus.npz is the largest single stage in the
+# pipeline (tens of thousands of variants), so losing it hurts most.
 want=(features_train.npz features_test.npz
-      features_syn_neighbour_1x.npz features_syn_threshold_1x.npz)
+      features_syn_neighbour_1x.npz features_syn_threshold_1x.npz
+      features_syn_neighbour_1x_filtered.npz features_syn_threshold_1x_filtered.npz
+      features_vus.npz
+      features_syn_neighbour_5x.npz features_syn_threshold_5x.npz)
 
 while true; do
   for f in "${want[@]}"; do

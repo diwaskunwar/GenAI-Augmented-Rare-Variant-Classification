@@ -20,6 +20,13 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 TABLES = HERE.parent / "code" / "results" / "tables"
 OUT = HERE / "sections" / "05_results_generated.tex"
+# Separate files so each table can be placed in the subsection that discusses it. One
+# combined file would force every generated table to appear where the first one is
+# inputted, which is three subsections too early for the significance table.
+OUT_SIGNIFICANCE = HERE / "sections" / "05_significance_generated.tex"
+OUT_VUS = HERE / "sections" / "05_vus_generated.tex"
+OUT_SCALE = HERE / "sections" / "05_scale_generated.tex"
+OUT_ESTIMATOR = HERE / "sections" / "05_estimator_generated.tex"
 
 TIERS = ["ultra_sparse", "sparse"]
 TIER_LABEL = {
@@ -55,7 +62,8 @@ def arm_label(tag: str) -> str:
     for a reader, so the policy/ratio/filter facets are spelled out instead.
     """
     name = tag.removeprefix("proof_")
-    for suffix, shown in (("_unfiltered", "unfiltered"), ("_filtered", "filtered")):
+    for suffix, shown in (("_unfiltered", "unfiltered"), ("_filtered", "filtered"),
+                          ("_filt", "filtered")):
         if name.endswith(suffix):
             head = name[: -len(suffix)]
             policy, _, ratio = head.rpartition("_")
@@ -119,6 +127,147 @@ def delta_table(auroc: pd.DataFrame, baseline_tag: str, columns: list[str]) -> s
     return "\n".join(lines)
 
 
+def significance_table() -> str | None:
+    """Paired per-protein tests, straight from ``significance.csv``.
+
+    This table used to be typed into the results section by hand. It is the table most
+    likely to be read closely by a reviewer and the one whose numbers changed when the
+    analysis was corrected, which is exactly the combination that should never depend on
+    someone remembering to retype four p-values.
+    """
+    path = TABLES / "significance.csv"
+    if not path.exists():
+        return None
+    df = pd.read_csv(path)
+    df = df[(df["arm"] != "baseline") & (df["tier"] != "all") & df["p_value"].notna()]
+    if df.empty:
+        return None
+    # Significant effects first, then the rest by size: a reader looking for "what
+    # survived" should not have to scan the table for it.
+    df = df.assign(significant=df["p_value"] < 0.05).sort_values(
+        ["significant", "paired_delta"], ascending=[False, False])
+    lines = [
+        r"\begin{tabular}{llrrrr}",
+        r"\toprule",
+        r"arm & tier & per-gene change & proteins & $p$ & 95\% CI (pooled) \\",
+        r"\midrule",
+    ]
+    for _, r in df.iterrows():
+        tier = r["tier"].replace("_", r"\_")
+        delta = f"${fmt(r['paired_delta'], signed=True)}$"
+        if r["p_value"] < 0.05:
+            delta = rf"\textbf{{{delta}}}"
+        ci = ("--" if pd.isna(r["ci_lo"])
+              else f"{r['ci_lo']:.3f}--{r['ci_hi']:.3f}")
+        lines.append(
+            rf"{arm_label(r['arm'])} & \texttt{{{tier}}} & {delta} & "
+            rf"{int(r['n_proteins'])} & {r['p_value']:.3f} & {ci} \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join(lines)
+
+
+def vus_table() -> str | None:
+    """Deployment on real unlabelled variants, from ``vus_deployment.csv``."""
+    path = TABLES / "vus_deployment.csv"
+    if not path.exists():
+        return None
+    df = pd.read_csv(path)
+    arms = df[df["arm"] != "baseline"]
+    if arms.empty:
+        return None
+    lines = [
+        r"\begin{tabular}{lrrrr}",
+        r"\toprule",
+        r"arm & rank agreement & top-20\% overlap & calls changed & "
+        r"toward pathogenic \\",
+        r"\midrule",
+    ]
+    for _, r in arms.iterrows():
+        lines.append(
+            rf"{arm_label(r['arm'])} & {fmt(r.get('rank_agreement'))} & "
+            rf"{fmt(r.get('top_set_overlap'))} & "
+            rf"{r.get('flip_rate', float('nan')) * 100:.1f}\% & "
+            rf"{int(r.get('flips_to_pathogenic', 0))} \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join(lines)
+
+
+def scale_table(tag: str = "esm150m_baseline_full") -> str | None:
+    """The larger-encoder baseline, from its own metrics CSV.
+
+    Kept separate from the main baseline table because it is a different run over a
+    different set of proteins: merging the two into one table would invite a reader to
+    compare cells that were never computed on the same variants.
+    """
+    df = load(tag)
+    if df is None:
+        return None
+    piv = df.pivot_table(index="method", columns="tier", values="auroc")
+    wanted = ["zero_shot", "per_protein_logreg_combo", "pooled_logreg_combo"]
+    rows = [m for m in wanted if m in piv.index]
+    if not rows:
+        return None
+    cols = [c for c in ["ultra_sparse", "sparse", "all", "macro_per_protein"]
+            if c in piv.columns]
+    lines = [
+        r"\begin{tabular}{l" + "r" * len(cols) + "}",
+        r"\toprule",
+        " & " + " & ".join(TIER_LABEL.get(c, c) for c in cols) + r" \\",
+        r"\midrule",
+    ]
+    best = {c: piv.loc[rows, c].max() for c in cols}
+    for method in rows:
+        cells = []
+        for c in cols:
+            v = piv.loc[method, c]
+            cell = fmt(v)
+            if not pd.isna(v) and v == best[c]:
+                cell = rf"\textbf{{{cell}}}"
+            cells.append(cell)
+        lines.append(rf"{method_label(method)} & " + " & ".join(cells) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join(lines)
+
+
+def estimator_table() -> str | None:
+    """Per-gene against pooled-across-genes, at every scale that has been run."""
+    frames = []
+    for tag, label in (("pooled_vs_pergene_8m", "ESM2-8M"),
+                       ("pooled_vs_pergene_150m", "ESM2-150M")):
+        path = TABLES / f"{tag}.csv"
+        if path.exists():
+            frames.append((label, pd.read_csv(path)))
+    if not frames:
+        return None
+    cols = ["per-gene", "zero-shot (untrained)", "pooled across genes"]
+    names = ["one model per gene", "no training (zero-shot)", "one model across genes"]
+    lines = [
+        r"\begin{tabular}{l" + "r" * len(frames) + "}",
+        r"\toprule",
+        "estimator & " + " & ".join(label for label, _ in frames) + r" \\",
+        r"\midrule",
+    ]
+    for col, name in zip(cols, names):
+        cells = []
+        for _, df in frames:
+            v = df[col].mean()
+            cell = fmt(v)
+            if v == max(df[c].mean() for c in cols):
+                cell = rf"\textbf{{{cell}}}"
+            cells.append(cell)
+        lines.append(rf"{name} & " + " & ".join(cells) + r" \\")
+    lines += [r"\midrule"]
+    for _, df in frames:
+        pass
+    diffs = []
+    for label, df in frames:
+        d = (df["pooled across genes"] - df["per-gene"]).dropna()
+        diffs.append(fmt(d.mean(), signed=True))
+    lines.append(r"\emph{across genes $-$ per gene} & " + " & ".join(diffs) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join(lines)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--baseline", default="baseline")
@@ -173,6 +322,89 @@ def main() -> None:
         r"\end{table}",
         "",
     ]
+
+    sig = significance_table()
+    if sig:
+        sig_parts = [
+            r"\begin{table}[h]",
+            r"\centering",
+            r"\small",
+            sig,
+            r"\caption{Paired per-protein tests against the real-data-only baseline "
+            rf"({args.model}). Each arm is compared gene by gene with a Wilcoxon "
+            r"signed-rank test; the confidence interval is a percentile bootstrap over "
+            r"proteins on the pooled AUROC. Effects with $p < 0.05$ are in bold.}",
+            r"\label{tab:significance}",
+            r"\end{table}",
+            "",
+        ]
+        OUT_SIGNIFICANCE.write_text(
+            "% GENERATED BY paper/make_results.py -- DO NOT EDIT BY HAND\n\n"
+            + "\n".join(sig_parts) + "\n")
+        print(f"wrote -> {OUT_SIGNIFICANCE}")
+    else:
+        OUT_SIGNIFICANCE.write_text(
+            "% GENERATED BY paper/make_results.py -- DO NOT EDIT BY HAND\n"
+            "% No significance.csv yet: run scripts/significance.py.\n")
+        print("note: no significance.csv; that table is omitted")
+
+    vus = vus_table()
+    if vus:
+        vus_parts = [
+            r"\begin{table}[h]",
+            r"\centering",
+            r"\small",
+            vus,
+            r"\caption{Deployment on ClinVar variants of uncertain significance "
+            rf"({args.model}). Rank agreement is the median within-gene Spearman "
+            r"correlation between the baseline model's ordering of a gene's uncertain "
+            r"variants and the augmented model's; the overlap column is the median "
+            r"Jaccard index of the top fifth of each gene. These variants carry no "
+            r"label, so the table measures change, not accuracy.}",
+            r"\label{tab:vus}",
+            r"\end{table}",
+            "",
+        ]
+        OUT_VUS.write_text(
+            "% GENERATED BY paper/make_results.py -- DO NOT EDIT BY HAND\n\n"
+            + "\n".join(vus_parts) + "\n")
+        print(f"wrote -> {OUT_VUS}")
+    else:
+        # An absent file is the normal state until the deployment stage has run on a GPU.
+        # The placeholder keeps the manuscript compiling and says plainly what is missing,
+        # rather than leaving a dangling \input or an unexplained gap.
+        OUT_VUS.write_text(
+            "% GENERATED BY paper/make_results.py -- DO NOT EDIT BY HAND\n"
+            "% No vus_deployment.csv yet: run the deployment stage on a GPU.\n")
+        print("note: no vus_deployment.csv; that table is omitted")
+
+    scale = scale_table()
+    if scale:
+        OUT_SCALE.write_text(
+            "% GENERATED BY paper/make_results.py -- DO NOT EDIT BY HAND\n\n"
+            + "\n".join([
+                r"\begin{table}[h]", r"\centering", r"\small", scale,
+                r"\caption{ESM2-150M baseline over 1{,}512 proteins (11{,}015 training "
+                r"and 3{,}842 test variants), AUROC by sparsity tier. Best in each column "
+                r"in bold. A larger encoder lifts the untrained score substantially while "
+                r"per-gene supervised training does not follow it.}",
+                r"\label{tab:scale}", r"\end{table}", "",
+            ]) + "\n")
+        print(f"wrote -> {OUT_SCALE}")
+
+    est = estimator_table()
+    if est:
+        OUT_ESTIMATOR.write_text(
+            "% GENERATED BY paper/make_results.py -- DO NOT EDIT BY HAND\n\n"
+            + "\n".join([
+                r"\begin{table}[h]", r"\centering", r"\small", est,
+                r"\caption{Macro per-gene AUROC under three estimators, at both encoder "
+                r"scales. Every column is evaluated the same way --- AUROC within each "
+                r"gene, averaged over genes --- so the comparison is about how the "
+                r"classifier is fitted, not how the scores are summarised.}",
+                r"\label{tab:estimator}", r"\end{table}", "",
+            ]) + "\n")
+        print(f"wrote -> {OUT_ESTIMATOR}")
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(parts) + "\n")

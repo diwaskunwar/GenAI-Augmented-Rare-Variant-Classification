@@ -97,17 +97,23 @@ variants, so per-gene discrimination is barely measurable at all. Across twelve
 comparisons only two survive paired testing, both in the adjacent tier and both
 belonging to the other labelling rule. Enlarging the encoder does not help: the
 untrained score gains 0.19 in discrimination while the supervised classifier does not
-follow.
+follow. A cheaper intervention does help. Fitting one classifier across all genes,
+rather than one per gene, improves per-gene discrimination by $+0.173$ at ESM2-150M
+(95\% CI $+0.143$ to $+0.202$) and $+0.125$ at ESM2-8M --- roughly twice the largest
+augmentation effect that survived testing, in the tier augmentation was meant to rescue,
+with no generated sequences and no manufactured labels.
 
 \noindent\textbf{Conclusions}\quad
 We find no reliable benefit from generative augmentation in this setting. The
 manufactured label, not sequence realism, is where the uncertainty sits, and the
 safeguards currently proposed cannot inspect it. Two measurement problems compound the
 difficulty: pooling across genes flatters augmentation, and the genes that most need
-help supply too few held-out variants to evaluate. We also find that in 12.1\% of
-matched benchmark variants the submitting laboratories disagree, that such variants are
-resolved toward benign about twice as often as the benchmark average, and that method
-rankings in the sparsest proteins do not survive their removal.
+help supply too few held-out variants to evaluate. Where data is scarce in one gene, the
+evidence here favours sharing the variants that already exist in others over
+manufacturing new ones. We also find that in 12.1\% of matched benchmark variants the
+submitting laboratories disagree, that such variants are resolved toward benign about
+twice as often as the benchmark average, and that method rankings in the sparsest
+proteins do not survive their removal.
 \end{abstract}
 
 \vspace{0.4em}

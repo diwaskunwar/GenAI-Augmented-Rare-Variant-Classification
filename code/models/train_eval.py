@@ -109,9 +109,20 @@ def fit_logreg(x: np.ndarray, y: np.ndarray, seed: int):
     ).fit(x, y)
 
 
-def per_protein_scores(train: dict, test: dict, kind: str, seed: int) -> np.ndarray:
-    """Score every test variant with a model trained only on its own protein."""
+def per_protein_scores_detailed(
+    train: dict, test: dict, kind: str, seed: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Score every test variant with a model trained only on its own protein.
+
+    Returns ``(scores, fitted)``, where ``fitted[i]`` says whether variant *i* was
+    scored by a classifier or by the untrained zero-shot fallback. The distinction
+    matters when deploying: a protein with fewer than two usable training variants has
+    no model at all, so its score owes nothing to the training data -- and augmentation
+    cannot change it except by making the protein trainable in the first place. Reporting
+    a single pooled number hides that whole mechanism.
+    """
     scores = np.full(len(test["label"]), np.nan, dtype=float)
+    fitted = np.zeros(len(test["label"]), dtype=bool)
     xtr_all, xte_all = feature_matrix(train, kind), feature_matrix(test, kind)
 
     for pid in np.unique(test["protein_id"]):
@@ -125,7 +136,13 @@ def per_protein_scores(train: dict, test: dict, kind: str, seed: int) -> np.ndar
             continue
         model = fit_logreg(xtr_all[tr], ytr, seed)
         scores[te] = model.predict_proba(xte_all[te])[:, 1]
-    return scores
+        fitted[te] = True
+    return scores, fitted
+
+
+def per_protein_scores(train: dict, test: dict, kind: str, seed: int) -> np.ndarray:
+    """Scores only; see :func:`per_protein_scores_detailed` for the provenance mask."""
+    return per_protein_scores_detailed(train, test, kind, seed)[0]
 
 
 def pooled_scores(train: dict, test: dict, kind: str, seed: int) -> np.ndarray:
