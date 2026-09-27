@@ -235,7 +235,7 @@ manufacturing more of them. There is a cheaper move available, and the baseline 
 have contained it from the start: use the labelled variants that already exist in
 \emph{other} genes.
 
-We compare three estimators under one evaluation --- AUROC computed within each gene and
+We compare three estimators under one evaluation: AUROC computed within each gene and
 averaged over genes, so what varies is how the classifier is fitted and nothing else. This
 is a different question from Section~\ref{sec:artefact}, which concerned how scores are
 \emph{summarised}; here the summary is held fixed and the fitting changes.
@@ -262,17 +262,17 @@ the sparsest tier the pooled advantage is larger still, $+0.2005$.
 Set that against the augmentation results. The largest effect that survived significance
 testing anywhere in the grid was $+0.0893$, in one tier, under one policy
 (Table~\ref{tab:significance}). Sharing data across genes is roughly twice that, in the
-tier augmentation was supposed to rescue, at both scales, and it requires no generative
-model and invents no labels --- which is precisely the step this study found to be the
+tier augmentation was supposed to rescue, at both scales. It also requires no generative
+model and invents no labels, which is precisely the step this study found to be the
 failure point.
 
-Two qualifications. First, the per-gene estimator is not a straw man: it is what a
-laboratory with its own variant history actually fits, and it is the configuration
-augmentation is designed for. The finding is that the configuration, rather than the
-quantity of data inside it, is what limits accuracy here. Second, pooling assumes the
-genes share enough structure for one decision boundary to serve them all; that holds
-across this benchmark, and whether it holds for a panel assembled on different criteria
-is an empirical question we cannot answer from these data.
+Two qualifications. The per-gene estimator is not a straw man: it is what a laboratory
+with its own variant history actually fits, and it is the configuration augmentation is
+designed for. Our finding is that the configuration, rather than the quantity of data
+inside it, is what limits accuracy here. Second, pooling assumes the genes share enough
+structure for one decision boundary to serve them all. That holds across this benchmark.
+Whether it holds for a panel assembled on different criteria is an empirical question we
+cannot answer from these data.
 
 \subsection{Deploying on variants nobody has classified}
 \label{sec:results-vus}
