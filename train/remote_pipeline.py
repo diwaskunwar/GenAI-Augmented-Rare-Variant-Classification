@@ -38,6 +38,15 @@ RATIOS = [int(r) for r in os.environ.get("RATIOS", "1,5,20").split(",")]
 POLICIES = os.environ.get("POLICIES", "neighbour,threshold").split(",")
 TIERS = os.environ.get("TIERS", "ultra_sparse sparse").split()
 MAX_LEN = os.environ.get("MAX_LEN", "1022")
+# Which blocks of work to attempt, in order. Free Colab hands back a VM after roughly an
+# hour, so a run is normally assembled from several sessions; naming the stages lets a
+# session be pointed at the part that is still missing instead of walking the whole
+# pipeline to discover that everything up to the last stage is already on disk.
+STAGES = os.environ.get("STAGES", "grid,vus,stats").split(",")
+# VUS deployment set: how many uncertain variants to keep per protein. The full pool is
+# 626,880 and does not fit in a free session; capping per protein keeps every gene
+# represented rather than spending the budget on the few heavily sequenced ones.
+VUS_PER_PROTEIN = os.environ.get("VUS_PER_PROTEIN", "20")
 # When set, shrink the benchmark to proteins at most this long before doing anything.
 # Used for smoke tests: it exercises every stage on a fraction of the data.
 SUBSET_MAX_LEN = os.environ.get("SUBSET_MAX_LEN", "").strip()
@@ -69,7 +78,62 @@ def archive_results() -> None:
     )
 
 
-def run(cmd: list[str], *, label: str) -> None:
+def features_match(npz: Path, variants: Path, tiers: list[str] | None,
+                   max_len: int) -> bool:
+    """Does an existing feature file actually describe this variants table?
+
+    Restored artefacts are the reason this check exists. `launch.sh` re-uploads feature
+    files rescued from a reclaimed session, and the skip logic in `run` only asks whether
+    a file exists. A file left over from a different model, tier selection or benchmark
+    version would then be accepted and concatenated against mismatched rows -- producing
+    features that are well-formed, misaligned, and wrong in a way no downstream stage can
+    detect.
+
+    The filters replicated here mirror `models/esm_features.py`: tier selection first,
+    then the ESM2 context limit. If that script's filtering changes, this must change
+    with it, which is why the two are named the same way.
+    """
+    import numpy as np
+    import pandas as pd
+
+    try:
+        with np.load(npz, allow_pickle=True) as z:
+            keys = set(zip(z["protein_id"].tolist(), z["mutant"].tolist()))
+    except Exception as exc:  # a truncated or partial restore
+        print(f"    cannot read {npz.name}: {exc}", flush=True)
+        return False
+
+    df = pd.read_parquet(variants)
+    if tiers:
+        df = df[df["tier"].isin(tiers)]
+    df = df[df["target_seq"].str.len() <= max_len]
+    expected = set(zip(df["protein_id"].tolist(), df["mutant"].tolist()))
+    if keys == expected:
+        return True
+    print(f"    {npz.name} covers {len(keys)} variants, this input needs "
+          f"{len(expected)} ({len(expected - keys)} missing, "
+          f"{len(keys - expected)} extra) -- recomputing", flush=True)
+    return False
+
+
+def run(cmd: list[str], *, label: str, produces: list[str] | None = None) -> None:
+    """Run a stage, unless everything it produces is already on disk.
+
+    Resumability is the whole design constraint here. Free Colab reclaimed five sessions
+    during this project, one after four hours, and a pipeline that restarts from stage
+    one on every relaunch can never finish a run longer than a session. `produces` names
+    the stage's outputs; when they all exist and are non-empty the stage is skipped, so
+    relaunching after a reclamation costs only the stage that was interrupted.
+
+    Feature files are safe to test this way because `esm_features.py` writes its final
+    `.npz` in one call at the end and removes its checkpoint afterwards: a file that
+    exists is a file that finished.
+    """
+    if produces:
+        paths = [Path(p) if Path(p).is_absolute() else ROOT / p for p in produces]
+        if all(p.exists() and p.stat().st_size > 0 for p in paths):
+            print(f"\n=== {label} === SKIP (already on disk)", flush=True)
+            return
     print(f"\n=== {label} ===", flush=True)
     started = time.time()
     result = subprocess.run(cmd, cwd=ROOT)
@@ -90,6 +154,7 @@ def ensure_packages() -> None:
         ("sklearn", "scikit-learn"),
         ("Bio", "biopython"),
         ("tabulate", "tabulate"),
+        ("scipy", "scipy"),
     ]:
         if importlib.util.find_spec(module) is None:
             needed.append(package)
@@ -134,96 +199,188 @@ def main() -> None:
     print(f"interim artefacts -> {INTERIM} "
           f"({'Drive, survives VM loss' if USE_DRIVE else 'LOCAL, lost if VM is reclaimed'})",
           flush=True)
+    print(f"stages: {STAGES} | model: {MODEL} | ratios: {RATIOS} | policies: {POLICIES}",
+          flush=True)
     ensure_packages()
     report_hardware()
     fetch_data()
 
     py = sys.executable
-    run([py, "scripts/build_splits.py"], label="1/5 splits")
+    run([py, "scripts/build_splits.py"], label="splits",
+        produces=["data/processed/variants_train.parquet",
+                  "data/processed/variants_test.parquet",
+                  "data/processed/protein_manifest.csv"])
 
     # `data` is where every later stage reads its splits from: the full benchmark
     # normally, or the length-limited subset when running a smoke test.
     data = "data/processed"
     if SUBSET_MAX_LEN:
         run([py, "scripts/make_proof_subset.py", "--max-len", SUBSET_MAX_LEN],
-            label=f"1b/5 subset (<= {SUBSET_MAX_LEN} residues)")
+            label=f"subset (<= {SUBSET_MAX_LEN} residues)",
+            produces=["data/processed/proof/variants_train.parquet"])
         data = "data/processed/proof"
         print(f"SMOKE TEST: using {data}", flush=True)
 
+    real = {split: INTERIM / f"features_{split}.npz" for split in ("train", "test")}
     for split in ("train", "test"):
+        variants = ROOT / data / f"variants_{split}.parquet"
+        if real[split].exists() and not features_match(
+            real[split], variants, TIERS, int(MAX_LEN)
+        ):
+            real[split].unlink()
         run(
             [py, "models/esm_features.py",
              "--variants", f"{data}/variants_{split}.parquet",
-             "--out", str(INTERIM / f"features_{split}.npz"),
+             "--out", str(real[split]),
              "--model", MODEL, "--max-len", MAX_LEN, "--tiers", *TIERS],
-            label=f"2/5 features [{split}]",
+            label=f"features [{split}]", produces=[str(real[split])],
         )
 
     run(
         [py, "models/train_eval.py",
-         "--train", str(INTERIM / "features_train.npz"),
-         "--test", str(INTERIM / "features_test.npz"),
+         "--train", str(real["train"]), "--test", str(real["test"]),
          "--tag", "baseline"],
-        label="3/5 baseline",
+        label="baseline", produces=["results/tables/metrics_baseline.csv"],
     )
-
-    arms = []
-    # Ratio is the OUTER loop on purpose. Free Colab can reclaim the VM at any time, so
-    # the arms are ordered by scientific priority: every policy at the cheapest ratio
-    # completes before any expensive ratio starts. Losing the session then costs a
-    # ratio point, not the policy comparison the central claim rests on.
-    for ratio in RATIOS:
-        for policy in POLICIES:
-            tag = f"{policy}_{ratio}x"
-            syn = str(INTERIM / f"synthetic_{tag}.parquet")
-
-            run(
-                [py, "generation/synthesize.py",
-                 "--train", f"{data}/variants_train.parquet",
-                 "--out", syn, "--model", MODEL, "--policy", policy,
-                 "--ratio", str(ratio), "--tiers", *TIERS, "--max-len", MAX_LEN],
-                label=f"4/5 generate [{tag}]",
-            )
-
-            filtered = str(INTERIM / f"synthetic_{tag}_filtered.parquet")
-            run(
-                [py, "generation/filters.py",
-                 "--synthetic", syn, "--real", f"{data}/variants_train.parquet",
-                 "--real-features", str(INTERIM / "features_train.npz"),
-                 "--out", filtered, "--filters", "blosum", "score_floor"],
-                label=f"4/5 filter [{tag}]",
-            )
-
-            # The filtered set is always a subset of the unfiltered one, so ESM2
-            # runs once per policy and the filtered features are selected from it.
-            unfiltered_feat = str(INTERIM / f"features_syn_{tag}.npz")
-            filtered_feat = str(INTERIM / f"features_syn_{tag}_filtered.npz")
-            run(
-                [py, "models/esm_features.py", "--variants", syn,
-                 "--out", unfiltered_feat, "--model", MODEL, "--max-len", MAX_LEN],
-                label=f"5/5 featurise [{tag}]",
-            )
-            run(
-                [py, "scripts/subset_features.py", "--features", unfiltered_feat,
-                 "--keep", filtered, "--out", filtered_feat],
-                label=f"5/5 subset features [{tag}]",
-            )
-
-            for kind, feat in (("unfiltered", unfiltered_feat), ("filtered", filtered_feat)):
-                arm_tag = f"{tag}_{kind}"
-                run(
-                    [py, "models/train_eval.py",
-                     "--train", str(INTERIM / "features_train.npz"),
-                     "--test", str(INTERIM / "features_test.npz"),
-                     "--augment", feat, "--tag", arm_tag],
-                    label=f"5/5 train [{arm_tag}]",
-                )
-                arms.append(arm_tag)
-                archive_results()
-
-    run([py, "scripts/compare_arms.py", "--baseline", "baseline", "--arms", *arms],
-        label="comparison")
     archive_results()
+
+    # Arm features are needed by both the grid comparison and the VUS deployment stage,
+    # so the paths are computed once and the two stages agree on them by construction.
+    arm_features: dict[str, Path] = {}
+    arms: list[str] = []
+
+    if "grid" in STAGES:
+        # Ratio is the OUTER loop on purpose. Free Colab can reclaim the VM at any time,
+        # so the arms are ordered by scientific priority: every policy at the cheapest
+        # ratio completes before any expensive ratio starts. Losing the session then
+        # costs a ratio point, not the policy comparison the central claim rests on.
+        for ratio in RATIOS:
+            for policy in POLICIES:
+                tag = f"{policy}_{ratio}x"
+                syn = str(INTERIM / f"synthetic_{tag}.parquet")
+
+                run(
+                    [py, "generation/synthesize.py",
+                     "--train", f"{data}/variants_train.parquet",
+                     "--out", syn, "--model", MODEL, "--policy", policy,
+                     "--ratio", str(ratio), "--tiers", *TIERS, "--max-len", MAX_LEN,
+                     "--exclude", f"{data}/variants_val.parquet",
+                     f"{data}/variants_test.parquet"],
+                    label=f"generate [{tag}]", produces=[syn],
+                )
+
+                filtered = str(INTERIM / f"synthetic_{tag}_filtered.parquet")
+                run(
+                    [py, "generation/filters.py",
+                     "--synthetic", syn, "--real", f"{data}/variants_train.parquet",
+                     "--real-features", str(real["train"]),
+                     "--out", filtered, "--filters", "blosum", "score_floor"],
+                    label=f"filter [{tag}]", produces=[filtered],
+                )
+
+                # The filtered set is always a subset of the unfiltered one, so ESM2
+                # runs once per policy and the filtered features are selected from it.
+                unfiltered_feat = str(INTERIM / f"features_syn_{tag}.npz")
+                filtered_feat = str(INTERIM / f"features_syn_{tag}_filtered.npz")
+                if (Path(unfiltered_feat).exists()
+                        and not features_match(Path(unfiltered_feat), Path(syn),
+                                               None, int(MAX_LEN))):
+                    Path(unfiltered_feat).unlink()
+                run(
+                    [py, "models/esm_features.py", "--variants", syn,
+                     "--out", unfiltered_feat, "--model", MODEL, "--max-len", MAX_LEN],
+                    label=f"featurise [{tag}]", produces=[unfiltered_feat],
+                )
+                run(
+                    [py, "scripts/subset_features.py", "--features", unfiltered_feat,
+                     "--keep", filtered, "--out", filtered_feat],
+                    label=f"subset features [{tag}]", produces=[filtered_feat],
+                )
+
+                for kind, feat in (("unfiltered", unfiltered_feat),
+                                   ("filtered", filtered_feat)):
+                    arm_tag = f"{tag}_{kind}"
+                    run(
+                        [py, "models/train_eval.py",
+                         "--train", str(real["train"]), "--test", str(real["test"]),
+                         "--augment", feat, "--tag", arm_tag],
+                        label=f"train [{arm_tag}]",
+                        produces=[f"results/tables/metrics_{arm_tag}.csv"],
+                    )
+                    arm_features[arm_tag] = Path(feat)
+                    arms.append(arm_tag)
+                    archive_results()
+
+        run([py, "scripts/compare_arms.py", "--baseline", "baseline", "--arms", *arms],
+            label="comparison")
+        archive_results()
+
+    # --- deployment on real unlabelled variants -------------------------------------
+    # This is the only stage scored against variants nobody has classified, which is the
+    # situation the method would actually be used in. It runs after the grid because the
+    # comparison it makes is baseline-against-arm, so it needs the arm features; it runs
+    # before the ratio sweep in priority terms for the same reason the 1x arms do.
+    if "vus" in STAGES:
+        vus_pool = ROOT / "data" / "processed" / "clinvar_vus_pool.parquet"
+        if not vus_pool.exists():
+            print("\n=== vus === SKIP: clinvar_vus_pool.parquet was not uploaded",
+                  flush=True)
+        else:
+            vus_input = "data/processed/vus_input.parquet"
+            run(
+                [py, "scripts/build_vus_input.py", "--per-protein", VUS_PER_PROTEIN,
+                 "--tiers", *TIERS, "--max-len", MAX_LEN, "--out", vus_input],
+                label="vus input", produces=[vus_input],
+            )
+            vus_feat = INTERIM / "features_vus.npz"
+            if vus_feat.exists() and not features_match(
+                vus_feat, ROOT / vus_input, None, int(MAX_LEN)
+            ):
+                vus_feat.unlink()
+            run(
+                [py, "models/esm_features.py", "--variants", vus_input,
+                 "--out", str(vus_feat), "--model", MODEL, "--max-len", MAX_LEN],
+                label="vus features", produces=[str(vus_feat)],
+            )
+            # Only the 1x arms are compared here: the deployment question is whether
+            # augmentation reorders real variants, and answering it at every ratio would
+            # multiply the cost without changing what is being asked.
+            specs = [f"{tag}={path}" for tag, path in arm_features.items()
+                     if "_1x_" in tag and Path(path).exists()]
+            if not specs:
+                specs = [f"{name}={INTERIM / f'features_syn_{name}.npz'}"
+                         for name in (f"{pol}_1x" for pol in POLICIES)
+                         if (INTERIM / f"features_syn_{name}.npz").exists()]
+            run(
+                [py, "scripts/score_vus.py", "--train", str(real["train"]),
+                 "--vus", str(vus_feat), "--vus-table", vus_input, "--arms", *specs],
+                label="vus deployment", produces=["results/tables/vus_deployment.csv"],
+            )
+            archive_results()
+
+    # --- uncertainty on everything reported -----------------------------------------
+    if "stats" in STAGES:
+        specs = [f"{tag}={path}" for tag, path in arm_features.items()
+                 if Path(path).exists()]
+        if specs:
+            run(
+                [py, "scripts/significance.py", "--train", str(real["train"]),
+                 "--test", str(real["test"]), "--arms", *specs, "--seeds", "5"],
+                label="significance", produces=["results/tables/significance.csv"],
+            )
+            archive_results()
+        else:
+            print("\n=== significance === SKIP: no arm features on disk", flush=True)
+
+        # Needs no synthetic data, so it runs whether or not the grid completed.
+        run(
+            [py, "scripts/pooled_vs_pergene.py", "--train", str(real["train"]),
+             "--test", str(real["test"]), "--tag", "pooled_vs_pergene",
+             "--model", MODEL],
+            label="per-gene vs pooled",
+            produces=["results/tables/pooled_vs_pergene.csv"],
+        )
+        archive_results()
 
     archive = Path("/content/results.tar.gz")
     subprocess.run(

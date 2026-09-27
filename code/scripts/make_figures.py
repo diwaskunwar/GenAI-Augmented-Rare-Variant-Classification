@@ -383,6 +383,70 @@ def fig_pooled_vs_protein() -> None:
     save(fig, "fig7_pooled_vs_protein")
 
 
+# --------------------------------------------------------------------------- fig 8
+def fig_estimator() -> None:
+    """Where the accuracy actually is: the estimator, not the training-set size.
+
+    Panel (a) puts the three estimators side by side at both model scales. Panel (b) shows
+    the paired per-gene differences, which is what the test is run on -- a mean difference
+    is only worth reading if the distribution behind it is not two opposing halves.
+    """
+    frames = {}
+    for tag, label in (("8m", "ESM2-8M"), ("150m", "ESM2-150M")):
+        path = TABLES / f"pooled_vs_pergene_{tag}.csv"
+        if path.exists():
+            frames[label] = pd.read_csv(path)
+    if not frames:
+        print("  fig8 skipped: run scripts/pooled_vs_pergene.py first")
+        return
+
+    cols = ["per-gene", "zero-shot (untrained)", "pooled across genes"]
+    short = ["one model\nper gene", "no training\n(zero-shot)", "one model\nacross genes"]
+    colours = [C_NEIGH, C_GREY, C_REAL]
+
+    fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.2))
+
+    ax = axes[0]
+    width = 0.36
+    x = np.arange(len(cols))
+    for i, (label, df) in enumerate(frames.items()):
+        means = [df[c].mean() for c in cols]
+        offset = (i - (len(frames) - 1) / 2) * width
+        bars = ax.bar(x + offset, means, width, label=label,
+                      color=colours, edgecolor="white", linewidth=0.6,
+                      alpha=1.0 if i == len(frames) - 1 else 0.55)
+        for b, v in zip(bars, means):
+            ax.text(b.get_x() + b.get_width() / 2, v + 0.008, f"{v:.3f}",
+                    ha="center", fontsize=7)
+    ax.set_xticks(x)
+    ax.set_xticklabels(short, fontsize=8)
+    ax.set_ylabel("macro per-gene AUROC")
+    ax.set_ylim(0.5, 0.95)
+    ax.axhline(0.5, color=C_GREY, lw=0.8, ls=":")
+    ax.set_title("(a) Three ways to score a sparse gene", fontsize=9)
+    # The legend distinguishes scale by opacity, since colour already encodes estimator.
+    handles = [mpatches.Patch(facecolor=C_GREY, alpha=a, label=l)
+               for a, l in zip([0.55, 1.0], frames)]
+    ax.legend(handles=handles, fontsize=7.5, frameon=False, loc="upper left")
+
+    ax = axes[1]
+    label, df = list(frames.items())[-1]
+    diff = (df["pooled across genes"] - df["per-gene"]).dropna()
+    ax.hist(diff, bins=30, color=C_REAL, edgecolor="white", linewidth=0.5)
+    ax.axvline(0, color="black", lw=1.0)
+    ax.axvline(diff.mean(), color=C_NEIGH, lw=1.4, ls="--")
+    ax.set_xlabel("per-gene AUROC: one model across genes $-$ one per gene")
+    ax.set_ylabel("genes")
+    ax.set_title(f"(b) Paired differences, {label}", fontsize=9)
+    ax.text(0.97, 0.94,
+            f"mean {diff.mean():+.3f}\n"
+            f"{(diff > 0).sum()} genes better\n"
+            f"{(diff < 0).sum()} worse, {(diff == 0).sum()} tied",
+            transform=ax.transAxes, ha="right", va="top", fontsize=7.5)
+    fig.tight_layout()
+    save(fig, "fig8_estimator")
+
+
 def main() -> None:
     print("figures ->", FIGS)
     fig_pipeline()
@@ -392,6 +456,7 @@ def main() -> None:
     fig_scale()
     fig_case_study()
     fig_pooled_vs_protein()
+    fig_estimator()
 
 
 if __name__ == "__main__":

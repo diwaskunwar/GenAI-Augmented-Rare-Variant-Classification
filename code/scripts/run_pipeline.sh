@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # Full experiment pipeline.
 #
-# Stages 1-2 are CPU-only and run anywhere, including the project laptop.
-# Stages 3-6 need a GPU and are deliberately NOT run locally: ESM2 on an Intel Mac CPU
+# Stages 0-3 are CPU-only and run anywhere, including the project laptop. That includes
+# the statistics: fitting a logistic regression on features that already exist costs
+# seconds, so significance testing belongs on the CPU side even though the features it
+# reads came from a GPU.
+#
+# Stages 4-9 need a GPU and are deliberately NOT run locally: ESM2 on an Intel Mac CPU
 # is too slow to be useful and Evo will not run there at all. On a GPU machine,
 # `uv sync` reproduces this exact environment, then run the whole file.
 #
@@ -18,23 +22,60 @@ GPU=0
 
 MODEL="${ESM_MODEL:-esm2_t33_650M_UR50D}"
 
-echo "=== [0/6] test suite (CPU, no model weights) ==="
+echo "=== [0/9] test suite (CPU, no model weights) ==="
 uv run pytest -q
 
-echo "=== [1/6] splits (CPU) ==="
+echo "=== [1/9] splits (CPU) ==="
 uv run python scripts/build_splits.py
 
-echo "=== [2/6] ClinVar cross-check + VUS pool (CPU, ~2 min) ==="
+echo "=== [2/9] ClinVar cross-check + VUS pool (CPU, ~2 min) ==="
 uv run python scripts/clinvar_crosscheck.py
 uv run python scripts/dataset_stats.py
 
+echo "=== [3/9] label reliability and the deployment set (CPU) ==="
+# What laboratories disagree about, and the unlabelled variants the method would be
+# pointed at in practice. Both are derived from the cross-check above, so they run here
+# rather than waiting on a GPU.
+uv run python scripts/contested_analysis.py
+uv run python scripts/build_vus_input.py \
+  --tiers ultra_sparse sparse --per-protein 20 \
+  --out data/processed/vus_input.parquet
+
+if [[ -f data/interim/features_train.npz && -f data/interim/features_test.npz ]]; then
+  echo "=== [3b/9] significance tests on existing features (CPU) ==="
+  SIG_ARMS=()
+  for policy in neighbour threshold; do
+    for kind in "" "_filtered"; do
+      f="data/interim/features_syn_${policy}_1x${kind}.npz"
+      [[ -f "$f" ]] && SIG_ARMS+=("${policy}_1x${kind:-_unfiltered}=$f")
+    done
+  done
+  if (( ${#SIG_ARMS[@]} )); then
+    uv run python scripts/significance.py \
+      --train data/interim/features_train.npz \
+      --test data/interim/features_test.npz \
+      --arms "${SIG_ARMS[@]}" --seeds 5
+  else
+    echo "    no synthetic features on disk yet; skipping"
+  fi
+
+  echo "=== [3c/9] per-gene against pooled-across-genes (CPU) ==="
+  # Needs no synthetic data at all: it compares two ways of fitting on the real
+  # variants, and it is the comparison that produced the paper's only positive
+  # recommendation.
+  uv run python scripts/pooled_vs_pergene.py \
+    --train data/interim/features_train.npz \
+    --test data/interim/features_test.npz \
+    --tag pooled_vs_pergene --model "${ESM_MODEL:-ESM2}"
+fi
+
 if [[ $GPU -eq 0 ]]; then
   echo
-  echo "Stopping here: stages 3-6 need a GPU. Re-run with --gpu on a CUDA machine."
+  echo "Stopping here: stages 4-9 need a GPU. Re-run with --gpu on a CUDA machine."
   exit 0
 fi
 
-echo "=== [3/6] ESM2 features for the real variants ==="
+echo "=== [4/9] ESM2 features for the real variants ==="
 for split in train val test; do
   uv run python models/esm_features.py \
     --variants "data/processed/variants_${split}.parquet" \
@@ -42,13 +83,13 @@ for split in train val test; do
     --model "$MODEL"
 done
 
-echo "=== [4/6] baseline, real data only ==="
+echo "=== [5/9] baseline, real data only ==="
 uv run python models/train_eval.py \
   --train data/interim/features_train.npz \
   --test  data/interim/features_test.npz \
   --tag baseline
 
-echo "=== [5/6] generate + filter synthetic variants ==="
+echo "=== [6/9] generate + filter synthetic variants ==="
 for policy in neighbour threshold; do
   for ratio in 1 5 20; do
     tag="${policy}_${ratio}x"
@@ -56,7 +97,8 @@ for policy in neighbour threshold; do
       --train data/processed/variants_train.parquet \
       --out "data/interim/synthetic_${tag}.parquet" \
       --model "$MODEL" --policy "$policy" --ratio "$ratio" \
-      --tiers ultra_sparse sparse
+      --tiers ultra_sparse sparse \
+      --exclude data/processed/variants_val.parquet data/processed/variants_test.parquet
 
     # Unfiltered arm is the synthetic file as generated; filtered arm below.
     uv run python generation/filters.py \
@@ -68,7 +110,7 @@ for policy in neighbour threshold; do
   done
 done
 
-echo "=== [6/6] featurise the synthetic sets, retrain, and compare ==="
+echo "=== [7/9] featurise the synthetic sets, retrain, and compare ==="
 ARMS=()
 for policy in neighbour threshold; do
   for ratio in 1 5 20; do
@@ -95,3 +137,35 @@ for policy in neighbour threshold; do
 done
 
 uv run python scripts/compare_arms.py --baseline baseline --arms "${ARMS[@]}"
+
+echo "=== [8/9] uncertainty on every reported effect ==="
+SIG_ARMS=()
+for arm in "${ARMS[@]}"; do
+  base="${arm%_unfiltered}"; base="${base%_filtered}"
+  f="data/interim/features_syn_${base}.npz"
+  [[ "$arm" == *_filtered ]] && f="data/interim/features_syn_${base}_filtered.npz"
+  [[ -f "$f" ]] && SIG_ARMS+=("$arm=$f")
+done
+uv run python scripts/significance.py \
+  --train data/interim/features_train.npz \
+  --test data/interim/features_test.npz \
+  --arms "${SIG_ARMS[@]}" --seeds 5
+
+echo "=== [9/9] deployment on real variants of uncertain significance ==="
+# The only stage scored against variants nobody has classified, which is the situation
+# the method would actually be used in.
+uv run python models/esm_features.py \
+  --variants data/processed/vus_input.parquet \
+  --out data/interim/features_vus.npz --model "$MODEL"
+VUS_ARMS=()
+for policy in neighbour threshold; do
+  for kind in "" "_filtered"; do
+    f="data/interim/features_syn_${policy}_1x${kind}.npz"
+    [[ -f "$f" ]] && VUS_ARMS+=("${policy}_1x${kind:-_unfiltered}=$f")
+  done
+done
+uv run python scripts/score_vus.py \
+  --train data/interim/features_train.npz \
+  --vus data/interim/features_vus.npz \
+  --vus-table data/processed/vus_input.parquet \
+  --arms "${VUS_ARMS[@]}"

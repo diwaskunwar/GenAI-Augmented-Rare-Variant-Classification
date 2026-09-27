@@ -4,7 +4,11 @@
 #   bash train/launch.sh                 # T4, full grid
 #   GPU=L4 bash train/launch.sh          # pick the accelerator
 #   RATIOS=1,5 bash train/launch.sh      # shrink the grid
+#   STAGES=vus bash train/launch.sh      # only the deployment stage
 #   KEEP=1 bash train/launch.sh          # leave the VM up afterwards
+#
+# Every stage checks for its own output first, so relaunching after a reclaimed session
+# resumes rather than restarting. `supervise.sh` wraps this in that relaunch loop.
 #
 # Requires a Google account with Colab access. The first `colab` command opens a
 # browser for authentication; everything after that is non-interactive.
@@ -20,6 +24,20 @@ REMOTE_ROOT="/content/code"
 # `colab` lives in train/'s own uv project: it needs Python >=3.13, while code/ is
 # pinned to 3.11 for the Intel-macOS torch wheel. The two cannot share an environment.
 colab() { (cd "$HERE" && uv run colab "$@"); }
+
+# The websocket to a Colab kernel drops from time to time ("RuntimeError: Connection was
+# lost"), and under `set -e` that would abandon a GPU session that is otherwise healthy --
+# the scarcest resource here. Setup calls are cheap and idempotent, so retry them.
+retry() {
+  local tries="$1"; shift
+  local attempt
+  for attempt in $(seq 1 "$tries"); do
+    if "$@"; then return 0; fi
+    echo "    retry $attempt/$tries failed: $*" >&2
+    sleep $(( attempt * 10 ))
+  done
+  return 1
+}
 
 # Free Colab allows a single GPU assignment, so re-provisioning while a session is
 # already up fails with TooManyAssignmentsError. Reuse the session when it exists.
@@ -75,7 +93,7 @@ if [[ "${DRIVE:-0}" == "1" ]]; then
 fi
 
 echo "==> creating remote directory tree"
-colab exec -s "$SESSION" <<'PY'
+retry 4 colab exec -s "$SESSION" --timeout 120 <<'PY'
 import pathlib
 for d in ("models", "generation", "scripts", "data/raw/proteingym",
           "data/processed", "data/interim", "results/tables", "results/figures"):
@@ -89,6 +107,10 @@ for f in \
   scripts/compare_arms.py \
   scripts/subset_features.py \
   scripts/make_proof_subset.py \
+  scripts/build_vus_input.py \
+  scripts/score_vus.py \
+  scripts/significance.py \
+  scripts/pooled_vs_pergene.py \
   models/esm_features.py \
   models/train_eval.py \
   generation/synthesize.py \
@@ -98,17 +120,71 @@ do
   colab upload -s "$SESSION" "$CODE/$f" "$REMOTE_ROOT/$f"
 done
 
+# The VUS deployment set is derived from ClinVar, which the VM does not download: the
+# variant_summary table is ~100 MB compressed and the cross-check that distils it to this
+# pool is CPU work already done on the laptop. Uploading the 9 MB result is cheaper than
+# repeating the derivation, and guarantees the deployment set is byte-identical to the one
+# the manuscript describes.
+VUS_POOL="$CODE/data/processed/clinvar_vus_pool.parquet"
+if [[ -f "$VUS_POOL" ]]; then
+  echo "==> uploading the ClinVar VUS pool ($(du -h "$VUS_POOL" | cut -f1))"
+  retry 3 colab upload -s "$SESSION" "$VUS_POOL" \
+    "$REMOTE_ROOT/data/processed/clinvar_vus_pool.parquet" \
+    || echo "    upload failed; the VUS stage will be skipped remotely" >&2
+else
+  echo "==> no VUS pool on disk; run scripts/clinvar_crosscheck.py to build it" >&2
+fi
+
 # Re-upload any feature files saved from an earlier (reclaimed) session. Feature
 # extraction is the expensive stage; restoring it turns a lost session into a resumed
 # one. _fetch_artifacts.sh pulls these down while a run is in flight.
+# The Jupyter contents API rejects large bodies (400 Bad Request somewhere below 80 MB),
+# and a feature file for a mid-sized model comfortably exceeds that. Splitting the file
+# and reassembling it on the VM turns "recompute an hour of GPU time" into "upload a few
+# chunks", which is the difference between a resumable run and a run that can never
+# outlast one session.
+CHUNK_BYTES=$((30 * 1024 * 1024))
+upload_artifact() {
+  local f="$1" name
+  name="$(basename "$f")"
+  local size
+  size=$(wc -c < "$f" | tr -d ' ')
+  if (( size <= CHUNK_BYTES )); then
+    colab upload -s "$SESSION" "$f" "/content/code/data/interim/$name"
+    return
+  fi
+  local tmp
+  tmp="$(mktemp -d)"
+  split -b "$CHUNK_BYTES" "$f" "$tmp/$name.part."
+  local parts=("$tmp/$name.part."*)
+  echo "        split into ${#parts[@]} chunks"
+  local part
+  for part in "${parts[@]}"; do
+    retry 3 colab upload -s "$SESSION" "$part" "/content/code/data/interim/$(basename "$part")" || {
+      rm -rf "$tmp"; return 1; }
+  done
+  rm -rf "$tmp"
+  # Reassemble in sorted order, then drop the chunks so a later session does not mistake
+  # them for artefacts of its own.
+  colab exec -s "$SESSION" --timeout 300 <<PY
+import pathlib
+d = pathlib.Path("/content/code/data/interim")
+parts = sorted(d.glob("$name.part.*"))
+target = d / "$name"
+with target.open("wb") as out:
+    for p in parts:
+        out.write(p.read_bytes())
+        p.unlink()
+print(f"reassembled {target.name} from {len(parts)} chunks: {target.stat().st_size} bytes")
+PY
+}
+
 if compgen -G "$HERE/artifacts/*.npz" > /dev/null; then
   echo "==> restoring saved feature files"
   for f in "$HERE"/artifacts/*.npz; do
     echo "    $(basename "$f") ($(du -h "$f" | cut -f1))"
-    # The Jupyter contents API rejects large bodies (400 Bad Request at ~80 MB), so a
-    # failed restore is not fatal: the pipeline recomputes what it cannot restore.
-    colab upload -s "$SESSION" "$f" "/content/code/data/interim/$(basename "$f")" \
-      || echo "    restore failed (file too large for the contents API); will recompute" >&2
+    upload_artifact "$f" \
+      || echo "    restore failed; the pipeline will recompute this file" >&2
   done
 fi
 
@@ -118,7 +194,7 @@ ENVFILE="$(mktemp -t pipeline_env).json"
 {
   printf '{'
   first=1
-  for var in ESM_MODEL RATIOS POLICIES TIERS MAX_LEN SUBSET_MAX_LEN; do
+  for var in ESM_MODEL RATIOS POLICIES TIERS MAX_LEN SUBSET_MAX_LEN STAGES VUS_PER_PROTEIN; do
     value="${!var:-}"
     if [[ -n "$value" ]]; then
       if [[ $first -eq 0 ]]; then printf ','; fi
@@ -177,7 +253,9 @@ while true; do
   fi
   if printf '%s' "$OUT" | grep -q '@@FAILED@@'; then
     echo "==> pipeline FAILED (traceback above)" >&2
-    exit 1
+    # A dedicated code, because supervise.sh must tell a traceback (never retry) apart
+    # from a dropped connection or a reclaimed VM (always retry).
+    exit 9
   fi
 done
 

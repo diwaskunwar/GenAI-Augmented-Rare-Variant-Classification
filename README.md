@@ -48,8 +48,29 @@ measurable at all — the scarcity that motivates augmentation is the same scarc
 prevents assessing it.
 
 Training on a dozen examples also proved worse than not training: at ESM2-150M the
-untrained zero-shot score reached 0.8256 macro-AUROC against 0.6876 supervised. Scaling
+untrained zero-shot score reached 0.8256 macro-AUROC against 0.6886 supervised. Scaling
 the encoder widened that gap.
+
+## What does work
+
+Sharing the labelled variants that already exist in other genes. One classifier fitted
+across all genes, applied to each gene's held-out variants, against one fitted per gene —
+same evaluation, AUROC within each gene averaged over genes:
+
+| estimator | ESM2-8M | ESM2-150M |
+|---|---|---|
+| one model per gene | 0.5965 | 0.6886 |
+| no training (zero-shot) | 0.6743 | 0.8256 |
+| **one model across genes** | **0.7210** | **0.8615** |
+
+Paired gene by gene: **+0.173** at 150M (95% CI +0.143 to +0.202, p = 1e-25) and **+0.125**
+at 8M. That is roughly twice the largest augmentation effect that survived testing
+anywhere in the grid, it lands in the tier augmentation was meant to rescue, and it needs
+no generative model and no manufactured labels.
+
+This is a different thing from the pooling artefact above: that one is about how scores
+are *summarised*, this one about how the classifier is *fitted*. Both are measured per
+gene.
 
 ## Reproducing
 
@@ -73,7 +94,7 @@ Nothing regenerable is committed. A fresh clone is ~6 MB; the working tree reach
 ## Layout
 
 ```
-code/      pipeline + 69 tests that need no model weights and no network
+code/      pipeline + 109 tests that need no model weights and no network
   scripts/     download, splits, ClinVar cross-check, figures, sensitivity analysis
   models/      ESM2 features, training and evaluation
   generation/  synthesis and plausibility filters
@@ -88,9 +109,9 @@ manuscript.
 
 ## Status
 
-Complete and reported: the four-arm grid at ESM2-8M over 539 proteins, the ESM2-150M
-baseline over 1,512 proteins, the ClinVar reliability analysis, and the
-contested-label sensitivity check.
+Complete and reported: the four-arm grid at ESM2-8M over 539 proteins, the full ESM2-150M
+baseline over 1,512 proteins, the per-gene-versus-pooled estimator comparison at both
+scales, the ClinVar reliability analysis, and the contested-label sensitivity check.
 
 Not done, and stated as such in the manuscript:
 
