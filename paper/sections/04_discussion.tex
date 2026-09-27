@@ -101,9 +101,11 @@ and both inflate results in the direction an author would prefer.
 \label{sec:limits}
 
 \paragraph{Scale.} The complete four-arm grid uses ESM2-8M over 539 proteins of at most
-400 residues. The arms were repeated at ESM2-150M over 1{,}512 proteins, where the sign
-disagreement, the damping effect of filtering and the absence of any per-gene effect
-distinguishable from noise all reproduce (Table~\ref{tab:replication}). Magnitudes are
+400 residues. The \texttt{neighbour} arms were repeated at ESM2-150M over 1{,}512
+proteins, where the sign disagreement, the damping effect of filtering and the absence of
+any per-gene effect distinguishable from noise all reproduce
+(Table~\ref{tab:replication}); the \texttt{threshold} arms at that scale were not
+completed, so the policy comparison itself rests on the smaller model. Magnitudes are
 smaller there and should not be assumed to transfer further. Nothing was run at ESM2-650M
 or above, and no non-ESM2 generator was run at all; whether a genome-scale model such as
 Evo \citep{nguyen2024evo} manufactures labels with different failure characteristics is
