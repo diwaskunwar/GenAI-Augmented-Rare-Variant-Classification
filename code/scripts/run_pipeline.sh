@@ -157,6 +157,20 @@ done
 
 uv run python scripts/compare_arms.py --baseline baseline --arms "${ARMS[@]}"
 
+# The controlled design is what the central claim rests on, and nothing enforces it: the
+# two policies receive identical molecules only because the proposal sampler consumes the
+# same random draws either way. Verified rather than assumed; a failure stops the run.
+for ratio in 1 5 20; do
+  a="data/interim/synthetic_neighbour_${ratio}x.parquet"
+  b="data/interim/synthetic_threshold_${ratio}x.parquet"
+  [[ -f "$a" && -f "$b" ]] || continue
+  uv run python scripts/verify_policy_identity.py \
+    --a "$a" --b "$b" \
+    --a-features "data/interim/features_syn_neighbour_${ratio}x.npz" \
+    --b-features "data/interim/features_syn_threshold_${ratio}x.npz" \
+    --tag "policy_identity_${ratio}x"
+done
+
 echo "=== [8/9] uncertainty on every reported effect ==="
 SIG_ARMS=()
 for arm in "${ARMS[@]}"; do
