@@ -1,0 +1,13 @@
+{
+  "id": "witcherrr/rare-variant-esm-features",
+  "title": "rare variant esm features",
+  "code_file": "run.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": ["witcherrr/rare-variant-esm-inputs"],
+  "competition_sources": [],
+  "kernel_sources": []
+}
