@@ -1,2 +1,2 @@
-a,b,n_a,n_b,n_shared,identical,label_disagreement
-a,b,3,3,3,False,0.0
+a,b,n_a,n_b,n_shared,identical,label_disagreement,a_pathogenic,b_pathogenic,a_pathogenic_share_of_disagreement
+a,b,3,3,3,False,0.0,0.0,0.0,

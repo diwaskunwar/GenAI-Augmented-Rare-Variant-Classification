@@ -63,7 +63,7 @@ authorship statements as a research-integrity matter, not a formality.
 - [x] Contested-label sensitivity analysis
 - [x] SDHC case study
 - [x] Six figures, all generated from the result files
-- [x] 114 tests passing, no model weights or network required
+- [x] 133 tests passing, no model weights or network required
 - [x] Manuscript in Springer submission format; repository published
 
 ### Open — blocking submission
@@ -152,7 +152,7 @@ be written up properly.
 
 ```bash
 cd code && uv sync                 # environment, exact versions from uv.lock
-uv run pytest -q                   # 114 tests, no weights or network needed
+uv run pytest -q                   # 133 tests, no weights or network needed
 bash scripts/run_pipeline.sh       # CPU stages
 bash ../train/launch.sh            # GPU stages on Colab
 cd ../paper && bash build.sh       # rebuild PDF and DOCX
