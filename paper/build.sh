@@ -12,11 +12,16 @@ mkdir -p build
 what="${1:-all}"
 TECTONIC="${TECTONIC:-$HOME/.local/bin/tectonic}"
 PANDOC="${PANDOC:-$HOME/.local/bin/pandoc}"
-DOCX="build/GenAI-Augmented-Rare-Variant-Classification.docx"
+NAME="GenAI-Augmented-Rare-Variant-Classification"
+DOCX="build/$NAME.docx"
+PDF="build/$NAME.pdf"
 
 if [[ "$what" == "all" || "$what" == "pdf" ]]; then
   "$TECTONIC" -X compile main.tex --outdir build
-  echo "-> $(pwd)/build/main.pdf"
+  # Submission portals take the filename as the document's name, so the PDF carries the
+  # same one as the DOCX rather than "main.pdf".
+  cp build/main.pdf "$PDF"
+  echo "-> $(pwd)/$PDF"
 fi
 
 if [[ "$what" == "all" || "$what" == "docx" ]]; then
@@ -30,4 +35,10 @@ if [[ "$what" == "all" || "$what" == "docx" ]]; then
     --resource-path=.:figures:../code/results/figures \
     -o "$DOCX"
   echo "-> $(pwd)/$DOCX"
+fi
+
+if [[ "$what" == "all" ]]; then
+  echo
+  echo "sizes:"
+  du -h "$PDF" "$DOCX" | sed "s|$(pwd)/||"
 fi
