@@ -32,6 +32,8 @@ authorship statements as a research-integrity matter, not a formality.
 | Generation and labelling policies | `code/generation/synthesize.py` | Diwas, Pushkar |
 | Plausibility filters | `code/generation/filters.py` | Pushkar |
 | ClinVar cross-check, label reliability | `code/scripts/clinvar_crosscheck.py`, `sensitivity_contested.py` | Anil (interpretation), Diwas (implementation) |
+| Estimator comparison | `code/scripts/pooled_vs_pergene.py` | Diwas |
+| VUS deployment set and scoring | `code/scripts/build_vus_input.py`, `score_vus.py` | Diwas (implementation), Anil (interpretation) |
 | Figures | `code/scripts/make_figures.py` | Diwas |
 | GPU runs | `train/` | Diwas |
 | Manuscript: Background, clinical framing | `paper/sections/01_background.tex` | Anil, Diwas |
@@ -52,11 +54,13 @@ authorship statements as a research-integrity matter, not a formality.
 - [x] Generation with two labelling policies; verified bit-for-bit identical sequences
 - [x] Plausibility filters (BLOSUM62, score floor, embedding)
 - [x] Four-arm grid at ESM2-8M over 539 proteins
-- [x] ESM2-150M baseline over 1,512 proteins
+- [x] Full ESM2-150M baseline over 1,512 proteins, all tiers and methods
+- [x] Per-gene versus pooled-across-genes estimator comparison, both scales
+- [x] ClinVar VUS deployment set prepared and verified against the reference sequences
 - [x] Contested-label sensitivity analysis
 - [x] SDHC case study
 - [x] Six figures, all generated from the result files
-- [x] 69 tests passing, no model weights or network required
+- [x] 114 tests passing, no model weights or network required
 - [x] Manuscript in Springer submission format; repository published
 
 ### Open — blocking submission
@@ -71,14 +75,33 @@ authorship statements as a research-integrity matter, not a formality.
 
 | # | Item | Owner | Why it matters |
 |---|---|---|---|
-| 4 | Augmentation grid at ESM2-150M | Diwas | **The reviewer's first question.** Reported effects come from ESM2-8M because five free Colab sessions were reclaimed mid-run. Needs paid GPU or a cluster; the pipeline checkpoints and resumes |
-| 5 | Ratio sweep (5x, 20x) | Diwas | Claim C4 is untested; only 1x was run |
+| 4 | Augmentation grid at ESM2-150M | Diwas | **The reviewer's first question.** Reported effects come from ESM2-8M. In progress: `bash train/supervise.sh` now relaunches after a reclaimed session and every stage resumes from what is on disk. Train and test features are already done and cached in `train/artifacts/` |
+| 5 | Ratio sweep (5x, 20x) | Diwas | Claim C4 is untested; only 1x was run. Run it with `RATIOS=1,5 bash train/supervise.sh` once item 4 lands |
 | 6 | Clinical review of the contested-variant set | Anil | See below |
-| 7 | Score the VUS deployment set | Diwas, Anil | 626,880 real unlabelled variants; asking whether augmented models rank them differently is informative without ground truth |
+| 7 | Score the VUS deployment set | Diwas, Anil | Set is built and verified (`data/processed/vus_input.parquet`, 27,794 variants over 1,419 genes); the GPU scoring stage runs as part of `train/supervise.sh`. Anil's read on which genes get reordered is the part that makes it a result rather than a measurement |
 | 8 | Conservation filter | Pushkar | Specified in Methods but unimplemented; needs the per-protein MSA download |
 | 9 | Evo comparison | Pushkar | Referenced but unused; all generation is ESM2 |
 
 ---
+
+## Two numbers Anil should look at first
+
+Preparing the deployment set turned up two facts that bear on clinical use, and neither
+is an artefact of our implementation:
+
+1. **4.3% of ClinVar's uncertain variants in these genes do not match the benchmark's
+   protein sequence.** ClinVar records a change against the submitter's transcript; the
+   benchmark pins one RefSeq protein. Where they disagree on isoform the substitution
+   lands on a different residue or past the end of the sequence. Is 4.3% in line with
+   what you would expect from isoform drift, or does it point at something else?
+
+2. **43.7% of the pool sits in a protein longer than ESM2 can read (1,022 residues).**
+   That is a hard ceiling on this whole class of method, and it falls on exactly the
+   large multi-domain genes rare-disease panels are full of. Which genes on a panel you
+   would actually order does this exclude?
+
+Both are in Methods now. A clinical read on what they mean for practice would strengthen
+that section considerably.
 
 ## Item 6: clinical review of the contested set
 
@@ -103,7 +126,7 @@ be written up properly.
 
 ```bash
 cd code && uv sync                 # environment, exact versions from uv.lock
-uv run pytest -q                   # 69 tests, no weights or network needed
+uv run pytest -q                   # 114 tests, no weights or network needed
 bash scripts/run_pipeline.sh       # CPU stages
 bash ../train/launch.sh            # GPU stages on Colab
 cd ../paper && bash build.sh       # rebuild PDF and DOCX

@@ -94,7 +94,7 @@ Nothing regenerable is committed. A fresh clone is ~6 MB; the working tree reach
 ## Layout
 
 ```
-code/      pipeline + 109 tests that need no model weights and no network
+code/      pipeline + 114 tests that need no model weights and no network
   scripts/     download, splits, ClinVar cross-check, figures, sensitivity analysis
   models/      ESM2 features, training and evaluation
   generation/  synthesis and plausibility filters
