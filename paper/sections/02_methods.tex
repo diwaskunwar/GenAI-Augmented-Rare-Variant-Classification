@@ -328,6 +328,35 @@ report the macro-average of per-protein AUROC, because a few variant-rich protei
 otherwise dominate the pooled figure, and the question is about typical rare genes
 rather than aggregate variants.
 
+Effects carry a paired Wilcoxon signed-rank test over per-protein AUROC and a percentile
+bootstrap that resamples \emph{proteins}. Resampling variants would give intervals far too
+narrow, because variants within a protein share a sequence, a wild type and a label
+distribution.
+
+\subsubsection{Three ways to fit, one way to score}
+\label{sec:estimators}
+
+Alongside the augmentation arms we compare how the classifier is fitted, holding the
+evaluation fixed at AUROC within each gene averaged over genes:
+
+\begin{itemize}
+  \item \textbf{Per gene.} One classifier per protein, trained only on that protein's
+    labelled variants. This is the configuration augmentation targets and the one a
+    laboratory with its own variant history fits.
+  \item \textbf{Across genes.} One classifier fitted on every gene's training variants and
+    applied to each gene's held-out variants.
+  \item \textbf{Across genes, gene unseen.} As above, but refitted once per gene with that
+    gene's own training variants removed before fitting. This is the cold-start case: a
+    newly implicated gene with nothing classified in it, which is also the one situation
+    augmentation cannot address, since there are no real variants to generate from.
+    Refitting is once per gene, so this estimator is evaluated on a seeded random sample of
+    genes rather than on all of them.
+\end{itemize}
+
+This comparison is distinct from the pooling artefact of Section~\ref{sec:artefact}. There
+the question is how scores are \emph{summarised}; here the summary is held fixed and the
+fitting changes.
+
 \subsection{Reproducibility and correctness}
 
 Dependencies are pinned with a lockfile and the pipeline is driven by a single script on
