@@ -34,6 +34,7 @@ artifact_bytes() {
 }
 
 stalled=0
+refused_count=0
 for attempt in $(seq 1 "$ATTEMPTS"); do
   before="$(artifact_bytes)"
   echo "=== attempt $attempt/$ATTEMPTS at $(date '+%Y-%m-%d %H:%M:%S') (rescued: $before bytes)" \
@@ -45,8 +46,19 @@ for attempt in $(seq 1 "$ATTEMPTS"); do
   bash "$HERE/_fetch_artifacts.sh" "$SESSION" >> "$LOG" 2>&1 &
   fetcher=$!
 
+  marker="$(wc -l < "$LOG" 2>/dev/null || echo 0)"
   bash "$HERE/launch.sh" 2>&1 | tee -a "$LOG"
   status="${PIPESTATUS[0]}"
+
+  # Being refused a GPU is not the same as making no progress with one. Free-tier quota
+  # runs out and capacity comes and goes, so an attempt that never got a machine should
+  # wait longer and try again rather than count against the stall budget, which exists to
+  # stop a session that is dying mid-stage from looping forever.
+  refused=0
+  if tail -n +"$((marker + 1))" "$LOG" 2>/dev/null \
+     | grep -qiE "Service Unavailable|TooManyAssignments|quota|ResourceExhausted|no backend"; then
+    refused=1
+  fi
 
   kill "$fetcher" 2>/dev/null
   wait "$fetcher" 2>/dev/null
@@ -69,6 +81,20 @@ for attempt in $(seq 1 "$ATTEMPTS"); do
       exit 1
       ;;
     *)
+      if (( refused == 1 )); then
+        # Back off: 10 minutes, then 20, then 30, capped there. Availability returns.
+        backoff=$(( 600 * (refused_count + 1) ))
+        (( backoff > 1800 )) && backoff=1800
+        refused_count=$(( refused_count + 1 ))
+        echo "=== no GPU was allocated (attempt $attempt). Free-tier capacity or quota." \
+          | tee -a "$LOG"
+        echo "=== waiting ${backoff}s before trying again; nothing is lost, every stage" \
+          | tee -a "$LOG"
+        echo "    resumes from train/artifacts/" | tee -a "$LOG"
+        sleep "$backoff"
+        continue
+      fi
+      refused_count=0
       if (( gained > 0 )); then
         stalled=0
       else
