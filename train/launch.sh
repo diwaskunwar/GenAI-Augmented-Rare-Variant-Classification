@@ -219,27 +219,30 @@ rm -f "$ENVFILE"
 colab exec -s "$SESSION" --timeout 120 -f "$HERE/_start.py"
 
 EMPTY=0
+ALIVE_CHECK=0
 echo "==> polling every 30s (the remote job keeps running even if this stops)"
 SEEN=0
 while true; do
   sleep 30
   OUT="$(colab exec -s "$SESSION" --timeout 120 -f "$HERE/_poll.py" 2>/dev/null || true)"
 
-  # A free Colab VM can be reclaimed at any time. Swallowing the exec error and
-  # continuing meant polling a dead session forever, which is how a four-hour run went
-  # unnoticed on 2026-09-09. Treat repeated empty polls as a liveness question and ask
-  # the server directly before giving up.
+  # A free Colab VM can be reclaimed at any time, and the first version of this check only
+  # asked the server whether the session still existed after three *empty* polls. A dead
+  # session does not poll empty: `colab exec` fails with an error message, which is output,
+  # so the counter never advanced and the loop polled a corpse indefinitely. Ask the server
+  # directly on a fixed cadence instead, whatever the poll returned.
+  ALIVE_CHECK=$((ALIVE_CHECK + 1))
+  if (( ALIVE_CHECK % 4 == 0 )); then
+    if ! colab sessions 2>/dev/null | grep -q "\[$SESSION\]"; then
+      echo "==> session '$SESSION' is GONE (reclaimed or stopped)." >&2
+      echo "    Every stage checkpoints and skips completed work, so re-running this" >&2
+      echo "    command resumes rather than restarting from zero." >&2
+      exit 2
+    fi
+  fi
+
   if [[ -z "$OUT" ]]; then
     EMPTY=$((EMPTY + 1))
-    if (( EMPTY >= 3 )); then
-      if ! colab sessions 2>/dev/null | grep -q "\[$SESSION\]"; then
-        echo "==> session '$SESSION' is GONE (reclaimed or stopped)." >&2
-        echo "    Feature extraction checkpoints to <out>.checkpoint.npz, so re-running" >&2
-        echo "    this same command resumes rather than restarting from zero." >&2
-        exit 2
-      fi
-      EMPTY=0
-    fi
     continue
   fi
   EMPTY=0
