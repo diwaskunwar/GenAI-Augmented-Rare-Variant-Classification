@@ -231,10 +231,26 @@ def train_arms() -> None:
     same code trains the generation-seed replicates and the 5x ratio sweep without being
     edited between kernels.
     """
+    # The arms arrive on the read-only mount, while everything downstream addresses them
+    # through the code tree. Symlinks rather than copies: these are 390 MB apiece and
+    # numpy reads a link exactly as it reads a file.
+    linked = 0
+    for pattern in ("features_syn_*.npz", "synthetic_*_filtered.parquet"):
+        for src in sorted(IN.rglob(pattern)):
+            if not src.is_file():
+                continue
+            dest = INTERIM / src.name
+            if not dest.exists():
+                dest.symlink_to(src)
+                linked += 1
+    print(f"linked {linked} mounted artefacts into {INTERIM}", flush=True)
+
     syn = sorted(INTERIM.glob("features_syn_*.npz"))
     syn = [p for p in syn if not p.stem.endswith("_filtered")]
     if not syn:
-        raise SystemExit("no features_syn_*.npz on the mount; nothing to train")
+        mounted = sorted(str(q) for q in IN.rglob("*.npz"))
+        raise SystemExit("no synthetic arms reached " + str(INTERIM) +
+                         ". /kaggle/input holds:\n  " + "\n  ".join(mounted or ["(no npz)"]))
     print(f"found {len(syn)} synthetic arms: {[p.stem for p in syn]}", flush=True)
 
     sh(["models/train_eval.py",
