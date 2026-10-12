@@ -86,10 +86,44 @@ for path in sorted(IN.rglob("*")):
     if path.is_file():
         print(f"  {path} ({path.stat().st_size / 1e6:.1f} MB)", flush=True)
 
-CODE.mkdir(parents=True, exist_ok=True)
-with tarfile.open(find("code.tar.gz")) as tar:
-    tar.extractall(CODE)
-print(f"\nunpacked code: {sorted(p.name for p in CODE.iterdir())}", flush=True)
+def install_code() -> None:
+    """Put the repository's scripts where the kernel can run them.
+
+    Kaggle unpacks archives on upload, so a tarball of the source arrives already
+    extracted as a directory and `code.tar.gz` never exists on the mount. Both shapes are
+    handled: the directory is copied if present, the tarball extracted if it is not.
+
+    macOS `tar` writes an AppleDouble `._name` sidecar beside every file. Those are not
+    Python and must not land next to the modules, so they are skipped on the way in.
+    """
+    CODE.mkdir(parents=True, exist_ok=True)
+    roots = [p for p in IN.rglob("code")
+             if p.is_dir() and (p / "models").is_dir() and (p / "scripts").is_dir()]
+    if roots:
+        src = roots[0]
+        copied = 0
+        for path in src.rglob("*"):
+            if path.is_file() and not path.name.startswith("._"):
+                dest = CODE / path.relative_to(src)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(path.read_bytes())
+                copied += 1
+        print(f"copied {copied} source files from {src}", flush=True)
+        return
+
+    archives = [p for p in IN.rglob("code.tar.gz") if p.is_file()]
+    if not archives:
+        listing = sorted(str(p) for p in IN.rglob("*") if p.is_file())
+        raise SystemExit("neither a code/ directory nor code.tar.gz is mounted. "
+                         "/kaggle/input holds:\n  " + "\n  ".join(listing or ["(nothing)"]))
+    with tarfile.open(archives[0]) as tar:
+        members = [m for m in tar.getmembers() if not Path(m.name).name.startswith("._")]
+        tar.extractall(CODE, members=members)
+    print(f"extracted {archives[0]}", flush=True)
+
+
+install_code()
+print(f"code root holds: {sorted(p.name for p in CODE.iterdir())}", flush=True)
 
 DATA = CODE / "data" / "processed"
 INTERIM = CODE / "data" / "interim" / "esm150m"
