@@ -89,3 +89,8 @@ paper/build/main.pdf
 **/.env
 .kaggle/
 kaggle.json
+
+# Kaggle staging and retrieval directories for the extras kernel
+train/kaggle_extras_data/
+train/kaggle_extras_output/
+train/.kaggle_extras_build/

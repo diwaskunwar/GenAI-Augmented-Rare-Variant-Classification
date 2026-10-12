@@ -1,0 +1,176 @@
+#!/usr/bin/env bash
+# Run the remaining research items on a Kaggle GPU.
+#
+#   bash train/kaggle_extras_launch.sh            # push and poll to completion
+#   bash train/kaggle_extras_launch.sh --push     # push and return; poll later
+#   bash train/kaggle_extras_launch.sh --fetch    # retrieve a finished run's output
+#
+# STAGES=families            bash train/kaggle_extras_launch.sh --push   # just one stage
+# STAGES=families,seeds,ratio ...                                        # the default
+#
+# Unlike the feature-extraction kernel, this one uploads the repository's own scripts and
+# invokes them, so what runs on the GPU is the code the local test suite covers. The
+# dataset therefore carries a tarball of models/, generation/ and scripts/ alongside the
+# splits and the ESM2-150M real features.
+#
+# Credentials come from train/.env (gitignored), which holds KAGGLE_API_TOKEN. Nothing
+# here prints it.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$HERE/.." && pwd)"
+CODE="$ROOT/code"
+cd "$HERE"
+
+if [[ ! -f .env ]]; then
+  echo "train/.env is missing. It must define KAGGLE_API_TOKEN." >&2
+  exit 1
+fi
+set -a; . ./.env; set +a
+export KAGGLE_KEY="${KAGGLE_API_TOKEN:?KAGGLE_API_TOKEN is not set in train/.env}"
+
+kg() { uv run kaggle "$@"; }
+
+USER_SLUG="${KAGGLE_USERNAME:-witcherrr}"
+DATASET="${USER_SLUG}/rare-variant-extras-inputs"
+KERNEL="${USER_SLUG}/rare-variant-extras"
+STAGE="$HERE/kaggle_extras_data"
+KERNELDIR="$HERE/kaggle_extras"
+OUTDIR="$HERE/kaggle_extras_output"
+STAGES="${STAGES:-families,seeds,ratio}"
+
+MODE="${1:-all}"
+
+stage_inputs() {
+  rm -rf "$STAGE"; mkdir -p "$STAGE"
+
+  # The scripts travel as a tarball so the kernel can run them unmodified. data/ and
+  # external/ are excluded: the first is staged separately and the second is vendored
+  # upstream code the kernel installs from pip instead.
+  tar -czf "$STAGE/code.tar.gz" -C "$CODE" \
+    --exclude='__pycache__' --exclude='*.pyc' \
+    models generation scripts
+  echo "    staged code.tar.gz ($(du -h "$STAGE/code.tar.gz" | cut -f1))"
+
+  local missing=0
+  for src in "$CODE/data/processed/variants_train.parquet" \
+             "$CODE/data/processed/variants_val.parquet" \
+             "$CODE/data/processed/variants_test.parquet" \
+             "$CODE/data/interim/esm150m/features_train.npz" \
+             "$CODE/data/interim/esm150m/features_test.npz"; do
+    if [[ -f "$src" ]]; then
+      cp "$src" "$STAGE/"
+      echo "    staged $(basename "$src") ($(du -h "$src" | cut -f1))"
+    else
+      echo "    MISSING $src" >&2
+      missing=1
+    fi
+  done
+  (( missing == 0 )) || { echo "stage incomplete" >&2; exit 1; }
+
+  cat > "$STAGE/dataset-metadata.json" <<JSON
+{
+  "title": "rare variant extras inputs",
+  "id": "$DATASET",
+  "licenses": [{"name": "CC0-1.0"}]
+}
+JSON
+}
+
+push_dataset() {
+  echo "==> uploading inputs as $DATASET"
+  if kg datasets status "$DATASET" >/dev/null 2>&1; then
+    kg datasets version -p "$STAGE" -m "refresh inputs" --dir-mode zip
+  else
+    kg datasets create -p "$STAGE" --dir-mode zip
+  fi
+}
+
+wait_for_dataset() {
+  # `datasets create` returns before the dataset is queryable, and a kernel pushed in that
+  # window reports "the following are not valid dataset sources" and runs with nothing
+  # mounted. This cost one launch already.
+  echo "==> waiting for $DATASET to become available"
+  for _ in $(seq 1 60); do
+    if kg datasets status "$DATASET" 2>/dev/null | grep -qi "ready"; then
+      echo "    dataset ready"; return 0
+    fi
+    sleep 10
+  done
+  echo "    dataset still not ready; pushing anyway" >&2
+}
+
+push_kernel() {
+  # Kaggle does not carry the caller's environment into a kernel, so STAGES is baked into
+  # a copy of the script at push time rather than exported. The copy is what gets pushed;
+  # the committed run.py keeps its own default.
+  local build="$HERE/.kaggle_extras_build"
+  rm -rf "$build"; mkdir -p "$build"
+  sed "s|^STAGES = os.environ.get(\"STAGES\", \"[^\"]*\")|STAGES = os.environ.get(\"STAGES\", \"$STAGES\")|" \
+    "$KERNELDIR/run.py" > "$build/run.py"
+  grep -q "\"$STAGES\"" "$build/run.py" || {
+    echo "failed to set STAGES in the kernel script" >&2; exit 1; }
+  KERNELDIR="$build"
+
+  # The title must match the id's slug, or Kaggle resolves the push to a different kernel
+  # and every run reports "version 1".
+  cat > "$KERNELDIR/kernel-metadata.json" <<JSON
+{
+  "id": "$KERNEL",
+  "title": "rare variant extras",
+  "code_file": "run.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": ["$DATASET"],
+  "competition_sources": [],
+  "kernel_sources": []
+}
+JSON
+  echo "==> pushing kernel $KERNEL (stages: $STAGES)"
+  kg kernels push -p "$KERNELDIR"
+}
+
+poll() {
+  echo "==> polling every 2 min (the kernel keeps running even if this stops)"
+  local last=""
+  while true; do
+    sleep 120
+    local status
+    status="$(kg kernels status "$KERNEL" 2>&1 | tr -d '\r' || true)"
+    [[ "$status" == "$last" ]] || { echo "    $(date +%H:%M:%S) $status"; last="$status"; }
+    case "$status" in
+      *complete*) echo "==> kernel finished"; return 0 ;;
+      *error*|*cancel*)
+        echo "==> kernel FAILED" >&2
+        kg kernels output "$KERNEL" -p "$OUTDIR" 2>/dev/null || true
+        return 1 ;;
+    esac
+  done
+}
+
+fetch() {
+  mkdir -p "$OUTDIR"
+  echo "==> retrieving output"
+  kg kernels output "$KERNEL" -p "$OUTDIR"
+  shopt -s nullglob
+  for f in "$OUTDIR"/*.npz "$OUTDIR"/*.parquet; do
+    cp "$f" "$CODE/data/interim/esm150m/"
+    cp "$f" "$HERE/artifacts/"
+    echo "    $(basename "$f") -> data/interim/esm150m ($(du -h "$f" | cut -f1))"
+  done
+  for f in "$OUTDIR"/classifier_families*.csv "$OUTDIR"/classifier_families*.md; do
+    cp "$f" "$CODE/results/tables/"
+    echo "    $(basename "$f") -> results/tables"
+  done
+  shopt -u nullglob
+}
+
+case "$MODE" in
+  --fetch)  fetch ;;
+  --push)   stage_inputs; push_dataset; wait_for_dataset; push_kernel ;;
+  --kernel) push_kernel ;;
+  *)        stage_inputs; push_dataset; wait_for_dataset; push_kernel; poll && fetch ;;
+esac

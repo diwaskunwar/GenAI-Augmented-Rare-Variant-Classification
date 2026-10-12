@@ -1,0 +1,172 @@
+"""The three open research items, on a Kaggle GPU.
+
+What is left after the four-arm grid are robustness questions rather than new claims:
+
+1. **Classifier family.** Every number in the paper comes from logistic regression. If the
+   per-gene failure is partly an artefact of that one choice, the central negative result
+   softens. This needs no new features and runs first, so the answer arrives in minutes
+   even if the rest of the kernel is lost.
+2. **Generation variance.** One synthetic sample per policy was drawn. A different draw
+   gives a different arm, and that spread has never been measured. Three further seeds.
+3. **Ratio sweep.** Only 1x was run, so claim C4 is untested. 5x for both policies.
+
+Unlike the first kernel, this one does not reimplement anything. The repository's own
+scripts are uploaded and invoked, so what runs here is what the local test suite covers.
+Reimplementing featurisation once was defensible for a single pass; doing it again for
+generation, filtering and training would be three more chances to diverge silently from
+the code the paper describes.
+
+Ordering is by value per hour and by risk. The cheap, highest-value item runs first;
+within the expensive items, each policy's artefacts are written as they complete, so a
+kernel that dies at hour six still leaves everything finished before it.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import tarfile
+import time
+from pathlib import Path
+
+IN = Path("/kaggle/input")
+OUT = Path("/kaggle/working")
+CODE = OUT / "code"
+MODEL = "esm2_t30_150M_UR50D"
+MAX_LEN = "1022"
+TIERS = ["ultra_sparse", "sparse"]
+
+# Stages can be selected from the kernel metadata if a run needs splitting across
+# sessions; by default everything runs.
+STAGES = os.environ.get("STAGES", "families,seeds,ratio").split(",")
+
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "fair-esm"], check=True)
+
+import pandas as pd  # noqa: E402
+import torch  # noqa: E402
+
+assert torch.cuda.is_available(), "no GPU on this kernel; enable the accelerator"
+print(f"torch {torch.__version__} on {torch.cuda.get_device_name(0)}", flush=True)
+
+
+def find(name: str) -> Path:
+    """Locate a mounted input by basename.
+
+    The first kernel of this project printed `inputs: []` and exited cleanly because its
+    glob assumed the dataset mounts one level below /kaggle/input. It mounts at
+    /kaggle/input/datasets/<user>/<slug>/, three levels down. Searching recursively and
+    failing loudly is the fix.
+    """
+    hits = [p for p in IN.rglob(name) if p.is_file()]
+    if not hits:
+        listing = sorted(str(p) for p in IN.rglob("*") if p.is_file())
+        raise SystemExit(f"{name} is not mounted. /kaggle/input holds:\n  " +
+                         "\n  ".join(listing or ["(nothing)"]))
+    return hits[0]
+
+
+def sh(args: list[str], label: str) -> None:
+    """Run a repository script from the code root, streaming its output."""
+    print(f"\n=== {label} ===", flush=True)
+    started = time.time()
+    result = subprocess.run([sys.executable, *args], cwd=CODE)
+    if result.returncode != 0:
+        raise SystemExit(f"{label} failed with exit code {result.returncode}")
+    print(f"--- {label} done in {(time.time() - started) / 60:.1f}m ---", flush=True)
+
+
+def stage(name: str) -> bool:
+    return name in STAGES
+
+
+# ----------------------------------------------------------------- unpack the repository
+print("contents of /kaggle/input:", flush=True)
+for path in sorted(IN.rglob("*")):
+    if path.is_file():
+        print(f"  {path} ({path.stat().st_size / 1e6:.1f} MB)", flush=True)
+
+CODE.mkdir(parents=True, exist_ok=True)
+with tarfile.open(find("code.tar.gz")) as tar:
+    tar.extractall(CODE)
+print(f"\nunpacked code: {sorted(p.name for p in CODE.iterdir())}", flush=True)
+
+DATA = CODE / "data" / "processed"
+INTERIM = CODE / "data" / "interim" / "esm150m"
+DATA.mkdir(parents=True, exist_ok=True)
+INTERIM.mkdir(parents=True, exist_ok=True)
+
+for name in ("variants_train.parquet", "variants_val.parquet", "variants_test.parquet"):
+    (DATA / name).write_bytes(find(name).read_bytes())
+for name in ("features_train.npz", "features_test.npz"):
+    (INTERIM / name).write_bytes(find(name).read_bytes())
+print("staged inputs into the code tree", flush=True)
+
+
+def publish(path: Path) -> None:
+    """Copy a finished artefact to /kaggle/working so it survives the session."""
+    if path.exists():
+        (OUT / path.name).write_bytes(path.read_bytes())
+        print(f"  published {path.name} ({path.stat().st_size / 1e6:.1f} MB)", flush=True)
+
+
+# ------------------------------------------------------ 1. does the classifier matter?
+if stage("families"):
+    sh(["scripts/classifier_families.py",
+        "--train", str(INTERIM / "features_train.npz"),
+        "--test", str(INTERIM / "features_test.npz"),
+        "--model", "ESM2-150M", "--jobs", "4", "--tag", "classifier_families_150m"],
+       "classifier families (ESM2-150M)")
+    tables = CODE / "results" / "tables"
+    for name in ("classifier_families_150m.csv", "classifier_families_150m.md"):
+        publish(tables / name)
+
+
+def generate(tag: str, policy: str, ratio: int, seed: int) -> None:
+    """Generate, filter and featurise one arm, publishing each artefact as it lands."""
+    syn = INTERIM / f"synthetic_{tag}.parquet"
+    filtered = INTERIM / f"synthetic_{tag}_filtered.parquet"
+    feats = INTERIM / f"features_syn_{tag}.npz"
+
+    sh(["generation/synthesize.py",
+        "--train", str(DATA / "variants_train.parquet"),
+        "--out", str(syn), "--model", MODEL, "--policy", policy,
+        "--ratio", str(ratio), "--tiers", *TIERS, "--max-len", MAX_LEN,
+        "--seed", str(seed),
+        "--exclude", str(DATA / "variants_val.parquet"), str(DATA / "variants_test.parquet")],
+       f"generate [{tag}]")
+    publish(syn)
+
+    sh(["generation/filters.py",
+        "--synthetic", str(syn), "--real", str(DATA / "variants_train.parquet"),
+        "--real-features", str(INTERIM / "features_train.npz"),
+        "--out", str(filtered), "--filters", "blosum", "score_floor"],
+       f"filter [{tag}]")
+    publish(filtered)
+
+    # The filtered set is a subset of the unfiltered one, so ESM2 runs once per arm and
+    # the filtered features are selected from the result on the laptop afterwards.
+    sh(["models/esm_features.py",
+        "--variants", str(syn), "--out", str(feats),
+        "--model", MODEL, "--batch-size", "8", "--max-len", MAX_LEN],
+       f"featurise [{tag}]")
+    publish(feats)
+
+
+# ------------------------------------------------------- 2. how much does the draw vary?
+if stage("seeds"):
+    # Seed 0 is the arm already in the manuscript, so the replicates start at 1. Only the
+    # neighbour policy is replicated: the question is the spread of a single policy's
+    # sampling, and doubling it across policies would double the cost for no extra answer.
+    for seed in (1, 2, 3):
+        generate(f"neighbour_1x_seed{seed}", "neighbour", 1, seed)
+
+# ----------------------------------------------------------- 3. does more synthetic help?
+if stage("ratio"):
+    for policy in ("neighbour", "threshold"):
+        generate(f"{policy}_5x", policy, 5, 0)
+
+print("\nALL DONE", flush=True)
+for path in sorted(OUT.glob("*")):
+    if path.is_file():
+        print(f"  {path.name} ({path.stat().st_size / 1e6:.1f} MB)", flush=True)
