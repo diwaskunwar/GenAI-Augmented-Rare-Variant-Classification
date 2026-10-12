@@ -173,9 +173,29 @@ def main() -> None:
     ap.add_argument("--jobs", type=int, default=-1)
     ap.add_argument("--model", default="", help="model name for the report header")
     ap.add_argument("--tag", default="classifier_families")
+    ap.add_argument("--min-test-variants", type=int, default=0, metavar="K",
+                    help="restrict every comparison to genes with at least K held-out "
+                         "variants, as pooled_vs_pergene.py does. Per-gene AUROC is "
+                         "degenerate below about four held-out variants, and the "
+                         "manuscript currently withdraws the pooled-beats-zero-shot "
+                         "claim on that ground; this is how to find out whether the "
+                         "claim survives on the genes that can actually be measured")
     args = ap.parse_args()
 
     train, test = load(args.train), load(args.test)
+
+    if args.min_test_variants:
+        # Same rule and same wording as pooled_vs_pergene.py, deliberately: if the two
+        # scripts restricted the evaluation set differently their numbers could not be
+        # read side by side. Only the test set narrows; training data is untouched.
+        sizes = pd.Series(test["protein_id"]).value_counts()
+        keep = set(sizes[sizes >= args.min_test_variants].index)
+        mask = np.array([p in keep for p in test["protein_id"]])
+        print(f"min-test-variants={args.min_test_variants}: keeping {len(keep):,} of "
+              f"{len(sizes):,} genes ({mask.sum():,} of {len(mask):,} test variants)",
+              flush=True)
+        test = {k: v[mask] for k, v in test.items()}
+
     xtr, xte = feature_matrix(train, args.kind), feature_matrix(test, args.kind)
     print(f"train {len(train['label']):,} | test {len(test['label']):,} | "
           f"features {xtr.shape[1]}", flush=True)
@@ -214,12 +234,14 @@ def main() -> None:
 
     zs_macro = float(np.mean(list(zs_per_gene.values()))) if zs_per_gene else float("nan")
     header = f" ({args.model})" if args.model else ""
+    restriction = (f", restricted to genes with at least {args.min_test_variants} "
+                   f"held-out variants" if args.min_test_variants else "")
     lines = [
         f"# Does the per-gene result depend on the classifier?{header}",
         "",
         f"{len(np.unique(test['protein_id'])):,} genes, {len(test['label']):,} test "
-        f"variants. Every column is macro-averaged AUROC within genes, so the families "
-        f"differ only in how the classifier is fitted.",
+        f"variants{restriction}. Every column is macro-averaged AUROC within genes, so "
+        f"the families differ only in how the classifier is fitted.",
         "",
         f"The untrained zero-shot score reaches **{zs_macro:.4f}** on the same genes and "
         "is the line every trained estimator has to clear.",
