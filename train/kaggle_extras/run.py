@@ -218,6 +218,80 @@ def generate(tag: str, policy: str, ratio: int, seed: int) -> None:
     publish(feats)
 
 
+# --------------------- train whatever arms are mounted (runs last; see the call at the end)
+def train_arms() -> None:
+    """Fit and score every synthetic arm whose features are on the mount.
+
+    Fitting a logistic regression on features that already exist costs seconds, so this
+    would ordinarily run on the laptop. It runs here because the project's rule is that no
+    stage executes locally, and because keeping training beside generation means an arm is
+    never scored against a feature file from a different run.
+
+    The stage is deliberately generic: it discovers arms rather than naming them, so the
+    same code trains the generation-seed replicates and the 5x ratio sweep without being
+    edited between kernels.
+    """
+    syn = sorted(INTERIM.glob("features_syn_*.npz"))
+    syn = [p for p in syn if not p.stem.endswith("_filtered")]
+    if not syn:
+        raise SystemExit("no features_syn_*.npz on the mount; nothing to train")
+    print(f"found {len(syn)} synthetic arms: {[p.stem for p in syn]}", flush=True)
+
+    sh(["models/train_eval.py",
+        "--train", str(INTERIM / "features_train.npz"),
+        "--test", str(INTERIM / "features_test.npz"),
+        "--tag", "esm150m_baseline"],
+       "baseline (real data only)")
+
+    arms: list[str] = []
+    for feats in syn:
+        base = feats.stem.replace("features_syn_", "")
+        # The filtered arm is a row subset of the unfiltered one, so it is derived rather
+        # than refeaturised. Its parquet may not have travelled; if it has not, the arm is
+        # skipped rather than silently trained on the wrong rows.
+        keep = INTERIM / f"synthetic_{base}_filtered.parquet"
+        pairs = [(f"esm150m_{base}_unfiltered", feats)]
+        if keep.exists():
+            sub = INTERIM / f"features_syn_{base}_filtered.npz"
+            sh(["scripts/subset_features.py", "--features", str(feats),
+                "--keep", str(keep), "--out", str(sub)], f"subset [{base}]")
+            pairs.append((f"esm150m_{base}_filtered", sub))
+        else:
+            print(f"  no filtered parquet for {base}; unfiltered arm only", flush=True)
+
+        for tag, path in pairs:
+            sh(["models/train_eval.py",
+                "--train", str(INTERIM / "features_train.npz"),
+                "--test", str(INTERIM / "features_test.npz"),
+                "--augment", str(path), "--tag", tag],
+               f"train [{tag}]")
+            arms.append(tag)
+
+    sh(["scripts/compare_arms.py", "--baseline", "esm150m_baseline",
+        "--arms", *arms, "--out", "arm_comparison_esm150m_full"],
+       "compare every arm against the baseline")
+
+    # The generation-seed replicates, if they travelled, answer the question none of the
+    # tables above can: how much of any of this is the draw rather than the method.
+    seeds = [a for a in arms
+             if "_seed" in a and a.endswith("_unfiltered")]
+    if "esm150m_neighbour_1x_unfiltered" in arms:
+        seeds.insert(0, "esm150m_neighbour_1x_unfiltered")
+    if len(seeds) >= 2:
+        sh(["scripts/generation_variance.py",
+            "--baseline", "esm150m_baseline", "--arms", *seeds,
+            "--model", "ESM2-150M", "--claimed", "0.0248",
+            "--tag", "generation_variance_150m"],
+           "spread across generation draws")
+    else:
+        print(f"only {len(seeds)} seed replicate(s) mounted; skipping the spread", flush=True)
+
+    tables = CODE / "results" / "tables"
+    for path in sorted(tables.glob("*")):
+        if path.is_file() and path.suffix in (".csv", ".md", ".json"):
+            publish(path)
+
+
 # ------------------------------------------------------- 2. how much does the draw vary?
 if stage("seeds"):
     # Seed 0 is the arm already in the manuscript, so the replicates start at 1. Only the
@@ -230,6 +304,12 @@ if stage("seeds"):
 if stage("ratio"):
     for policy in ("neighbour", "threshold"):
         generate(f"{policy}_5x", policy, 5, 0)
+
+# Training runs last whatever else is selected: an arm must exist before it can be fitted,
+# and in a kernel that both generates and trains, ordering it any other way would score the
+# previous kernel's arms and call them this one's.
+if stage("train_arms"):
+    train_arms()
 
 print("\nALL DONE", flush=True)
 for path in sorted(OUT.glob("*")):
