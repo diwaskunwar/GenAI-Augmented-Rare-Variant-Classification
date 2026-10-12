@@ -1,35 +1,292 @@
-## The Label, Not the Sequence
+# The Label, Not the Sequence
 
-The problem
+**Can we use AI to invent extra training data for rare-disease genetics — and does it actually work?**
 
-When doctors sequence a patient's DNA to find the cause of a rare disease, they often discover mutations but cannot tell whether they are harmful or harmless. These are called variants of uncertain significance (VUS).
+Short answer: no, and the reason is not the one the field expects. This repository holds the
+experiment, the code, the results and the manuscript.
 
-The main reason is a lack of labeled data. A typical protein may have only around 14 variants with known classifications, while hundreds of thousands of other variants remain unclassified in ClinVar. The genes that need better prediction often have the least data available.
+This README is written for someone new to the intersection of AI and medicine. It assumes no
+genetics background. Start here, then read `paper/` for the formal version.
 
-The proposed solution and its problem
+---
 
-Researchers have proposed using AI models such as ESM2 to generate synthetic DNA mutations and increase the training data.
+## 1. The clinical problem
 
-However, generating realistic mutations is only half the problem. Synthetic mutations have no confirmed clinical classifications, so researchers must assign labels to them. These labels may incorrectly identify harmless mutations as harmful, or vice versa.
+A child has a rare disease. Doctors sequence their DNA and find a change — say, in the gene
+`SDHC`, the amino acid at position 68 is a **S** where it should be, or an **E** where almost
+everyone else has an **S**.
 
-The key insight
+Is that change what made the child sick, or is it harmless background variation that everyone
+carries a bit of?
 
-Synthetic sequences can be inspected, compared with known mutations, and filtered if they appear unrealistic. But their assigned labels are different. Once a synthetic label enters the training data, a classifier cannot distinguish it from a label supported by real clinical evidence.
+If the lab can answer, the family gets a diagnosis. If it cannot, the result goes into the
+record as a **VUS — variant of uncertain significance**. A VUS is not a diagnosis. It is a
+shrug. Families can wait years.
 
-Therefore, the main problem may not be the sequences AI generates, but the labels assigned to them.
+### Why labs often cannot answer
 
-What the experiment found
+They need examples. To learn "changes like this one are harmful," a model needs variants in the
+*same gene* that have already been classified by laboratories.
 
-1. Unreliable labels: Two reasonable labeling methods disagreed on approximately 30–50% of the labels assigned to the same synthetic variants.
+For most genes, those barely exist:
 
-2. No meaningful improvement: AI-generated data appeared helpful when all variants were evaluated together, but showed no benefit—and slightly worse results—when evaluated per gene, which better reflects the real clinical task.
+| | |
+|---|---|
+| Proteins in our benchmark | **2,300** |
+| Variants with a trusted classification | **62,140** |
+| Median per protein | **14** |
+| Proteins with 10 or fewer | **881** (38%) |
+| ClinVar variants in those same proteins still *unclassified* | **626,880** |
 
-3. Bigger models did not help: Increasing the size of the AI model did not solve the problem.
+Fourteen examples. That is the entire training set for a typical gene. And there are ten times
+more unanswered variants than answered ones.
 
-4. A better alternative: Training one classifier across multiple genes allowed it to share knowledge between them. This approach improved performance by 0.17, outperforming the benefits that remained from synthetic data augmentation.
+Worse, the problem is self-reinforcing: **the genes that most need a good predictor are exactly
+the genes with the least data to build one.** A well-studied gene like `BRCA1` has thousands of
+classified variants. A gene implicated in rare disease last year has eight.
 
-The main takeaway
+---
 
-Instead of generating more synthetic mutations with uncertain labels, researchers can achieve better results by allowing models to learn across multiple genes.
+## 2. The idea everybody reaches for
 
-The central argument is simple: the problem is not necessarily what AI generates, but how researchers label what it generates. Synthetic sequences can be examined and filtered, but incorrect labels can silently mislead the model.
+AI models called **protein language models** (we use Meta's **ESM2**) have read millions of
+protein sequences. They can be asked: *"given this protein, how surprising is it to see an E at
+position 68?"* They produce a plausibility score.
+
+So the obvious move: **generate synthetic variants to pad out the training set.** Fourteen real
+examples become a hundred. Machine learning likes more data.
+
+This is an active research direction, and the objection usually raised against it is that the
+model might invent unrealistic sequences — biological nonsense.
+
+### The hole nobody checks
+
+To *train* on a synthetic variant you need two things:
+
+```
+  the sequence   ...A C D E F G H...     ← the model generates this
+  the label      harmful / harmless      ← nobody generates this. you make it up.
+```
+
+Real variants come with a label earned from clinical evidence — patients, families, functional
+assays. A synthetic variant has no patients. **Its label has to be invented by a rule.**
+
+And here is the asymmetry that gives this project its name:
+
+- **A bad sequence can be caught.** You can look at it, score it, compare it to known proteins,
+  filter it out. People build exactly these filters.
+- **A bad label cannot.** Once it is written into the training table, it is a row of numbers
+  identical in form to a row backed by twenty years of clinical evidence. Nothing downstream can
+  tell them apart. No filter inspects it. The model simply believes it.
+
+So: is the risk in the sequences, or in the labels?
+
+---
+
+## 3. The experiment, in one example
+
+We made the question answerable by running the same thing twice, changing **only** the labelling
+rule — identical sequences, identical model, identical everything else. Then any difference is
+caused by the labels and by nothing else. (We verify this bit-for-bit rather than trusting it;
+see `code/scripts/verify_policy_identity.py`.)
+
+Two labelling rules, both of which a competent researcher would defend:
+
+- **`neighbour`** — *"it sits where a known harmful variant sits, so call it harmful."*
+  Position is what matters.
+- **`threshold`** — *"ask ESM2 how disruptive the swap is; if the score is bad enough, call it
+  harmful, otherwise harmless."* Chemistry is what matters.
+
+### Worked example: the gene `SDHC`
+
+`SDHC` is 169 amino acids long and causes hereditary paraganglioma–pheochromocytoma. In our data
+it has **7 training variants** (6 harmful, 1 harmless) and **2 held-out test variants**. Textbook
+sparse gene.
+
+We generated 7 synthetic variants from 3 seed positions. **The seven sequences are byte-identical
+under both rules.** Only the labels differ:
+
+| synthetic | from seed | ESM2 score | `neighbour` says | `threshold` says |
+|---|---|---|---|---|
+| S68W  | S68P  | −0.791 | harmful | harmful |
+| G75T  | G75R  | −0.553 | harmful | harmful |
+| S68E  | S68P  | −0.266 | harmful | **harmless** |
+| G75A  | G75D  | +0.282 | harmful | **harmless** |
+| G75L  | G75D  | +0.384 | harmful | **harmless** |
+| H127I | H127R | +0.954 | harmful | **harmless** |
+| H127L | H127Y | +2.073 | harmful | **harmless** |
+
+**Five of seven disagree.** Same molecules. Both rules defensible. And notice the failure modes
+are instructive in opposite directions:
+
+- `neighbour` calls `H127L` harmful even though ESM2 scores it **+2.073** — the model thinks that
+  swap is *more* natural than the original amino acid.
+- `threshold` quietly manufactures a training set that is far more "harmless" than the real one.
+
+Neither rule is stupid. That is the point. A lab picks one, and never sees what the other would
+have produced.
+
+---
+
+## 4. What we used
+
+| | |
+|---|---|
+| **Benchmark** | ProteinGym clinical substitution set — real variants, real labels |
+| **Clinical database** | ClinVar (GRCh38), for the unclassified variants and for label-reliability checks |
+| **AI model** | ESM2, two sizes: 8M parameters and 150M (19× larger) |
+| **Classifier** | Logistic regression on ESM2 embeddings + the zero-shot score |
+| **Compute** | Free Kaggle GPU kernels (Tesla T4). The whole project cost £0 |
+| **Language** | Python 3.11, dependencies via `uv`, 133 automated tests |
+
+Everything is run four ways (`neighbour`/`threshold` × filtered/unfiltered) at both model sizes,
+giving a complete grid, and measured with proper statistics: paired tests gene by gene, and
+confidence intervals that resample **proteins** rather than variants (variants inside one protein
+are not independent — they share a sequence).
+
+> **Reading the scores:** we report **AUROC**. 0.5 means the model is guessing. 1.0 means perfect.
+> A change of +0.17 is large; +0.02 is small; a *negative* change means the model got worse.
+
+---
+
+## 5. What we found
+
+**1. The invented labels are not stable.** The two rules disagree on **49.9%** of labels at the
+small model and **30.6%** at the large one. Not random disagreement either — **82%** of it runs
+one way, with `neighbour` calling harmful what `threshold` calls harmless. So the choice of rule
+does not just add noise; it systematically shifts how harmful your training set looks, and nobody
+can see it happening.
+
+**2. The apparent benefit was a measurement artefact.** Pool every variant together and
+augmentation looks like it helps: **+0.064** AUROC in the sparsest genes. Measure it *per gene* —
+which is the actual clinical task, since a lab works on one patient's gene at a time — and the
+same model on the same data goes the **other way: −0.024**, with **138 of 187 genes completely
+unchanged** and p = 0.55. The gain was a handful of variant-rich genes dominating a pooled
+average. This reproduces at both model sizes, in all four arms.
+
+**3. A bigger model does not fix it.** Going from 8M to 150M parameters, the *untrained* ESM2
+score gained **0.19** AUROC while the supervised per-gene classifier did not follow — it ends up
+**0.14 behind the untrained model**. Put plainly: *training on a dozen examples is worse than not
+training at all.* A better encoder does not rescue that.
+
+**4. One honest positive, reported small.** Of twelve comparisons, two survive statistical
+testing, both using `threshold` in the second-sparsest tier (+0.089 and +0.066 at 8M). At the
+larger model only one of the two is still there, at **+0.025** — roughly a quarter of its former
+size — and the other disappears. Real and reproducible, but far smaller than the pooled numbers
+advertised.
+
+**5. Something cheaper works far better.** Stop fitting one classifier *per gene* and fit **one
+classifier across all genes**: **+0.173** AUROC per gene (p = 1e-25) — roughly twice the best
+augmentation effect anywhere, with no generated sequences and no invented labels. It even works
+when the gene being scored contributed **zero** training examples (**+0.130**), which is precisely
+the situation a newly discovered rare-disease gene is always in.
+
+> We checked whether this works because it supplies missing labels. It does not — the gain has
+> **no relationship** to how few labels a gene has (Spearman −0.018, p = 0.58). What pooling
+> actually supplies is the *prior* that the harmful/harmless boundary looks similar across genes.
+> That matters: if scarcity were the binding constraint, manufacturing labels would have helped.
+> It is not, and it does not.
+
+**6. The ground truth is shakier than the field admits.** For **12.1%** of benchmark variants,
+the submitting laboratories *themselves disagree* while the benchmark records a confident
+yes-or-no. Remove those variants and the ranking of methods in the sparsest genes does not
+survive. Any effect smaller than that should be read with suspicion — including some published
+ones.
+
+**7. On real patients' unclassified variants.** We scored **27,794 actual ClinVar VUS** across
+1,419 proteins. Augmentation changes the call on up to **22.1%** of them — 4,731 pushed toward
+harmless, 1,404 toward harmful — while the held-out results show no evidence the new ordering is
+any better. That is the uncomfortable part: one variant in five on a real worklist moves, for no
+demonstrated gain.
+
+---
+
+## 6. What this is for
+
+**The direct outcome.** A laboratory deciding whether to adopt generative augmentation now has a
+clear answer: not yet, and here is specifically why — not because the sequences are unrealistic,
+but because the labels are invented and uninspectable. And they have a cheaper thing to do
+instead, which is to pool across the genes they already have data for before generating anything.
+
+**What we want to achieve:**
+
+1. Move the field's attention from sequence realism to **label provenance**. Filters that inspect
+   sequences are solving the visible half of the problem.
+2. Make **per-gene evaluation** the default in this literature. Pooled tier-level numbers flatter
+   augmentation, and we show by how much.
+3. Make the **12.1% contested-label check** routine. It costs nothing and it bounds what any
+   result can mean.
+4. Point the methods work somewhere more promising: stop manufacturing labels altogether — let
+   synthetic variants shape *representations* rather than supervise them, or carry the uncertainty
+   of an invented label into the objective instead of discarding it the moment it is written down.
+
+---
+
+## 7. Running it
+
+```bash
+cd code
+uv sync                                  # dependencies (never pip)
+
+bash scripts/download_data.sh            # ~818 MB, checksums in data/MANIFEST.md
+bash scripts/run_pipeline.sh             # CPU: splits, ClinVar cross-check, stats, tests
+bash ../train/kaggle_launch.sh           # GPU: feature extraction on a free Kaggle kernel
+                                         # (needs KAGGLE_API_TOKEN in train/.env, gitignored)
+```
+
+`bash paper/build.sh` rebuilds the manuscript as PDF and DOCX. Every table and figure is generated
+from the result files, never typed by hand, so re-running the pipeline updates the paper.
+
+Nothing regenerable is committed. A fresh clone is ~6 MB; the working tree reaches ~2.8 GB once
+data and environments are built.
+
+### Layout
+
+```
+code/
+  scripts/     download, splits, ClinVar cross-check, figures, sensitivity analyses
+  models/      ESM2 feature extraction, training, evaluation
+  generation/  synthesis and the plausibility filters
+  results/     metric tables and figures the manuscript is built from
+  tests/       133 tests; no model weights, no network
+train/         launcher for the GPU stages on a free Kaggle kernel
+paper/         LaTeX sources, generated tables, built PDF and DOCX
+```
+
+**Good first files to read**, in order: `code/generation/synthesize.py` (where labels get
+invented), `code/scripts/verify_policy_identity.py` (how we prove the two arms differ only in
+labels), `code/scripts/pooled_vs_pergene.py` (the result that actually works).
+
+Two notes files are worth your time: `paper/notes/numbers.md` maps every number in the manuscript
+to the file it came from and the command that regenerates it, and `paper/notes/claims.md` is a log
+of every claim we had to correct, including the ones that went against our first interpretation.
+
+---
+
+## 8. Status, and what is still open
+
+Complete: the four-arm grid at both model sizes, the estimator comparison with its cold-start and
+evaluable-gene checks, the label-reliability analysis, the contested-label sensitivity check, and
+the deployment run over 27,794 VUS. The manuscript is 24 pages; 133 tests pass.
+
+Open, and stated as such in the paper:
+
+1. **Does pooling beat not training at all?** On all genes, yes (+0.036, p = 1e-4). On the genes
+   with enough held-out variants to judge properly, it is marginal (+0.023, confidence interval
+   crosses zero). This is the sharpest open question, and more compute will not settle it — it
+   needs a benchmark with deeper per-gene coverage.
+2. **One classifier family.** Everything here is logistic regression. If the per-gene failure is
+   partly an artefact of that choice, the central negative result softens. CPU-only to check.
+3. **Generation variance.** One synthetic sample per rule. A different draw would give a slightly
+   different arm, and that spread is not characterised.
+4. **Ratio sweep.** Only 1× augmentation was run; 5× is untested.
+5. **One generator.** All generation is ESM2. Evo and other models are cited but unused, so
+   "the label, not the sequence" currently rests on one generator's evidence.
+6. **The conservation filter** is specified but unimplemented (needs an MSA download).
+
+Before submission: ORCIDs for all three authors, and each author confirming their own line in the
+contributions statement — both tracked in [`COLLABORATION.md`](COLLABORATION.md).
+
+---
+
+Kunwar, Niroula, Bhusal. Code MIT-licensed. All data public; none redistributed.
