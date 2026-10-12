@@ -137,7 +137,7 @@ have produced.
 | **AI model** | ESM2, two sizes: 8M parameters and 150M (19× larger) |
 | **Classifier** | Logistic regression on ESM2 embeddings + the zero-shot score |
 | **Compute** | Free Kaggle GPU kernels (Tesla T4). The whole project cost £0 |
-| **Language** | Python 3.11, dependencies via `uv`, 133 automated tests |
+| **Language** | Python 3.11, dependencies via `uv`, 151 automated tests |
 
 Everything is run four ways (`neighbour`/`threshold` × filtered/unfiltered) at both model sizes,
 giving a complete grid, and measured with proper statistics: paired tests gene by gene, and
@@ -248,7 +248,7 @@ code/
   models/      ESM2 feature extraction, training, evaluation
   generation/  synthesis and the plausibility filters
   results/     metric tables and figures the manuscript is built from
-  tests/       133 tests; no model weights, no network
+  tests/       151 tests; no model weights, no network
 train/         launcher for the GPU stages on a free Kaggle kernel
 paper/         LaTeX sources, generated tables, built PDF and DOCX
 ```
@@ -267,7 +267,7 @@ of every claim we had to correct, including the ones that went against our first
 
 Complete: the four-arm grid at both model sizes, the estimator comparison with its cold-start and
 evaluable-gene checks, the label-reliability analysis, the contested-label sensitivity check, and
-the deployment run over 27,794 VUS. The manuscript is 24 pages; 133 tests pass.
+the deployment run over 27,794 VUS. The manuscript runs to 23 pages of text and declarations plus three of references; 151 tests pass.
 
 Open, and stated as such in the paper:
 
