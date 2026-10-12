@@ -110,17 +110,28 @@ push_dataset() {
 }
 
 wait_for_dataset() {
-  # `datasets create` returns before the dataset is queryable, and a kernel pushed in that
-  # window reports "the following are not valid dataset sources" and runs with nothing
-  # mounted. This cost one launch already.
-  echo "==> waiting for $DATASET to become available"
-  for _ in $(seq 1 60); do
-    if kg datasets status "$DATASET" 2>/dev/null | grep -qi "ready"; then
-      echo "    dataset ready"; return 0
+  # A kernel pins its dataset version at PUSH time, not at execution, so the new version
+  # has to be fully live before push_kernel runs. `datasets status` is no use here: it
+  # answers "ready" about the version that already existed, which is how a run once
+  # mounted the previous version, found no synthetic arms and failed in seconds after a
+  # 1.2 GB upload and a seventy-minute queue.
+  #
+  # The only trustworthy signal is the new file itself appearing in the version listing.
+  # The largest staged file is the sentinel because it finishes uploading last.
+  local sentinel size
+  sentinel="$(ls -S "$STAGE" | head -1)"
+  size="$(stat -f %z "$STAGE/$sentinel" 2>/dev/null || stat -c %s "$STAGE/$sentinel")"
+  echo "==> waiting for $DATASET to publish $sentinel ($size bytes)"
+  for _ in $(seq 1 120); do
+    if kg datasets files "$DATASET" --page-size 200 2>/dev/null | tr -d '\r' \
+         | grep -q "^${sentinel}[[:space:]]\+${size}[[:space:]]"; then
+      echo "    dataset version is live"; return 0
     fi
-    sleep 10
+    sleep 15
   done
-  echo "    dataset still not ready; pushing anyway" >&2
+  echo "    $sentinel never appeared in the dataset listing; refusing to push a kernel" >&2
+  echo "    that would silently mount the previous version" >&2
+  exit 1
 }
 
 push_kernel() {
