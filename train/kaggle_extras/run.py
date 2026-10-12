@@ -41,7 +41,18 @@ TIERS = ["ultra_sparse", "sparse"]
 # sessions; by default everything runs.
 STAGES = os.environ.get("STAGES", "families,seeds,ratio").split(",")
 
-subprocess.run([sys.executable, "-m", "pip", "install", "-q", "fair-esm"], check=True)
+# Kaggle images carry torch, scikit-learn, scipy and joblib. fair-esm supplies the model;
+# biopython supplies the BLOSUM62 matrix the plausibility filter reads. Installing torch
+# here is the standard way to break a Kaggle GPU image, so it is left alone.
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "fair-esm", "biopython"],
+               check=True)
+
+# Import every third-party module the uploaded scripts need, before hours of GPU work
+# rather than after. The previous run spent twenty minutes generating an arm and then
+# failed on `import Bio` in the filter that followed it.
+for module in ("esm", "Bio", "sklearn", "scipy", "joblib", "pandas", "numpy"):
+    __import__(module)
+print("dependency check passed", flush=True)
 
 import pandas as pd  # noqa: E402
 import torch  # noqa: E402
@@ -153,6 +164,26 @@ if stage("families"):
        "classifier families (ESM2-150M)")
     tables = CODE / "results" / "tables"
     for name in ("classifier_families_150m.csv", "classifier_families_150m.md"):
+        publish(tables / name)
+
+
+# ------------------------------- 1b. does the pooled win survive the measurable genes?
+if stage("families_evaluable"):
+    # The manuscript withdraws the pooled-beats-zero-shot claim because per-gene AUROC is
+    # degenerate on genes with one or two held-out variants. Those genes are in the
+    # unrestricted table above, so that table cannot settle it either way. Repeating the
+    # comparison on genes with at least four held-out variants is the same restriction
+    # pooled_vs_pergene.py already applies, and it is what decides whether the manuscript
+    # is being honest or merely understating the result.
+    sh(["scripts/classifier_families.py",
+        "--train", str(INTERIM / "features_train.npz"),
+        "--test", str(INTERIM / "features_test.npz"),
+        "--min-test-variants", "4",
+        "--model", "ESM2-150M", "--jobs", "4",
+        "--tag", "classifier_families_150m_min4"],
+       "classifier families, genes with >=4 held-out variants (ESM2-150M)")
+    tables = CODE / "results" / "tables"
+    for name in ("classifier_families_150m_min4.csv", "classifier_families_150m_min4.md"):
         publish(tables / name)
 
 
