@@ -71,6 +71,26 @@ stage_inputs() {
   done
   (( missing == 0 )) || { echo "stage incomplete" >&2; exit 1; }
 
+  # The training stage needs the synthetic arms themselves, which the generation kernels
+  # produced and this machine now holds. They are several hundred megabytes and are
+  # useless to a generation kernel, so they travel only when asked for:
+  #   STAGE_SYN=1 STAGES=train_arms bash train/kaggle_extras_launch.sh --push
+  if [[ "${STAGE_SYN:-0}" == "1" ]]; then
+    local staged=0
+    shopt -s nullglob
+    for src in "$CODE"/data/interim/esm150m/features_syn_*.npz \
+               "$CODE"/data/interim/esm150m/synthetic_*_filtered.parquet; do
+      # The filtered feature files are derived on the kernel by row selection, so sending
+      # them would upload hundreds of megabytes the kernel is about to recompute anyway.
+      [[ "$(basename "$src")" == features_syn_*_filtered.npz ]] && continue
+      cp "$src" "$STAGE/"
+      echo "    staged $(basename "$src") ($(du -h "$src" | cut -f1))"
+      staged=$(( staged + 1 ))
+    done
+    shopt -u nullglob
+    (( staged > 0 )) || { echo "    STAGE_SYN=1 but no synthetic arms on disk" >&2; exit 1; }
+  fi
+
   cat > "$STAGE/dataset-metadata.json" <<JSON
 {
   "title": "rare variant extras inputs",
@@ -164,7 +184,7 @@ fetch() {
     cp "$f" "$HERE/artifacts/"
     echo "    $(basename "$f") -> data/interim/esm150m ($(du -h "$f" | cut -f1))"
   done
-  for f in "$OUTDIR"/classifier_families*.csv "$OUTDIR"/classifier_families*.md; do
+  for f in "$OUTDIR"/*.csv "$OUTDIR"/*.md "$OUTDIR"/*.json; do
     cp "$f" "$CODE/results/tables/"
     echo "    $(basename "$f") -> results/tables"
   done
