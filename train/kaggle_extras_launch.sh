@@ -47,8 +47,11 @@ stage_inputs() {
   # The scripts travel as a tarball so the kernel can run them unmodified. data/ and
   # external/ are excluded: the first is staged separately and the second is vendored
   # upstream code the kernel installs from pip instead.
-  tar -czf "$STAGE/code.tar.gz" -C "$CODE" \
-    --exclude='__pycache__' --exclude='*.pyc' \
+  # COPYFILE_DISABLE stops macOS tar writing an AppleDouble `._name` beside every file;
+  # Kaggle unpacks the archive on upload, so those sidecars would otherwise land in the
+  # source tree on the kernel.
+  COPYFILE_DISABLE=1 tar -czf "$STAGE/code.tar.gz" -C "$CODE" \
+    --exclude='__pycache__' --exclude='*.pyc' --exclude='._*' \
     models generation scripts
   echo "    staged code.tar.gz ($(du -h "$STAGE/code.tar.gz" | cut -f1))"
 
