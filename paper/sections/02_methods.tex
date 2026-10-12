@@ -161,7 +161,7 @@ alone. Figure~\ref{fig:pipeline} marks the divergence point.
 
 Three sequence-level filters are implemented, matching the safeguards proposed in the
 reliability literature. \texttt{blosum} rejects substitutions scoring below a BLOSUM62
-threshold; the cut-off is deliberately permissive ($\geq -3$), because genuinely
+\citep{henikoff1992blosum} threshold; the cut-off is deliberately permissive ($\geq -3$), because genuinely
 pathogenic variants are often the chemically drastic ones, and we verify it retains $>95\%$
 of real clinical variants. \texttt{score\_floor} rejects proposals whose zero-shot score
 falls outside the range spanned by that protein's real variants. \texttt{embedding}

@@ -64,7 +64,11 @@ authorship statements as a research-integrity matter, not a formality.
 - [x] SDHC case study
 - [x] Six figures, all generated from the result files
 - [x] 133 tests passing, no model weights or network required
-- [x] Manuscript in Springer submission format; repository published
+- [x] Manuscript in Springer submission format
+- [x] Four-arm grid at ESM2-150M over 1,512 proteins (completed 2026-09-27)
+- [x] Deployment run: 27,794 ClinVar VUS over 1,419 proteins scored under all four arms
+- [x] Bibliography expanded from 5 to 17 references, every entry verified against the
+      publisher record (2026-10-12)
 
 ### Open — blocking submission
 
@@ -79,12 +83,13 @@ authorship statements as a research-integrity matter, not a formality.
 
 | # | Item | Owner | Why it matters |
 |---|---|---|---|
-| 4 | Augmentation grid at ESM2-150M | Diwas | **The reviewer's first question.** Reported effects come from ESM2-8M. In progress: `bash train/supervise.sh` now relaunches after a reclaimed session and every stage resumes from what is on disk. Train and test features are already done and cached in `train/artifacts/` |
-| 5 | Ratio sweep (5x, 20x) | Diwas | Claim C4 is untested; only 1x was run. Run it with `RATIOS=1,5 bash train/supervise.sh` once item 4 lands |
+| 5 | Ratio sweep (5x, 20x) | Diwas | Claim C4 is untested; only 1x was run. Cheap now that the Kaggle path works: ~2.8 GPU-hours for 5x |
 | 6 | Clinical review of the contested-variant set | Anil | See below |
-| 7 | Score the VUS deployment set | Diwas, Anil | Set is built and verified (`data/processed/vus_input.parquet`, 27,794 variants over 1,419 genes); the GPU scoring stage runs as part of `train/supervise.sh`. Anil's read on which genes get reordered is the part that makes it a result rather than a measurement |
+| 7b | Clinical read on the VUS deployment result | Anil | The scoring is done (`results/tables/vus_deployment.csv`): augmentation changes the call on up to 22.1% of 27,794 real VUS. Which genes get reordered, and whether the direction is clinically tolerable, is the part that makes it a result rather than a measurement. Start from `results/tables/vus_top_movers.csv`, which carries VariationIDs |
 | 8 | Conservation filter | Pushkar | Specified in Methods but unimplemented; needs the per-protein MSA download |
-| 9 | Evo comparison | Pushkar | Referenced but unused; all generation is ESM2 |
+| 9 | Evo comparison | Pushkar | Referenced but unused; all generation is ESM2, so the paper's thesis rests on one generator |
+| 10 | Second classifier family | Diwas | Everything is logistic regression. If the per-gene failure is partly an artefact of that choice the central negative result softens. CPU-only, features already on disk |
+| 11 | Generation variance | Diwas | One synthetic sample per policy; the spread over generation seeds is not characterised |
 
 ---
 
