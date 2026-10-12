@@ -128,7 +128,116 @@ have produced.
 
 ---
 
-## 4. What we used
+## 4. Two real families
+
+Every number below is from this repository's own data files, not from memory. The point of
+putting two cases side by side is that the same question lands completely differently
+depending on which child walks in.
+
+### Case A — a child who is not growing. This is exactly our problem.
+
+A seven-year-old is far below the growth curve. No growth-hormone deficiency, nothing on the
+scans. The paediatrician sequences a panel of growth genes and finds a single amino-acid
+change in **`SHOX`**, a gene in the region shared by the X and Y chromosomes that controls
+limb growth.
+
+Here is what the lab is working with, from our benchmark:
+
+| | `SHOX` | `GH1` | `STAT5B` |
+|---|---|---|---|
+| Classified variants, all of history | **10** | 9 | **4** |
+| Of those, usable for training | 7 | 5 | 2 |
+| Variants in that same gene still unclassified | **90** | 75 | **252** |
+
+`STAT5B` is the one to sit with: **four** variants that anyone has ever classified, against
+**252** waiting. Sixty-three unanswered questions for every answered one. Each of those 252 is
+a family who was sequenced and told "we found something, and we don't know what it means."
+
+This is the sparse regime the whole study is about. All three sit in our `ultra_sparse` tier —
+10 or fewer classified variants — and `STAT5B` is at the far end of it. A lab here
+genuinely cannot train a per-gene predictor, which is precisely why generating synthetic
+training variants is tempting — and why we tested whether it works.
+
+**Contrast with the common case.** Most achondroplasia — the best-known form of short stature —
+is caused by the *same* `FGFR3` change recurring independently in unrelated people. That variant
+has been seen thousands of times, is in every database, and a lab answers it in minutes with no
+AI at all. `FGFR3` sits in our `moderate` tier with 49 classified variants.
+
+So "short stature" is not one problem. The recurrent variant is solved. The private variant in
+`SHOX` that only this one family carries is the hard one, and that is where this work lives.
+
+### Case B — an autistic child. Mostly *not* our problem, and the reason matters.
+
+A three-year-old is diagnosed as autistic. The family asks for genetic testing, hoping for an
+explanation. Can a tool like ours help?
+
+Usually no, for two separate reasons, and both are worth understanding because they mark the
+edge of what this entire line of research can touch.
+
+**First: most autism is not a single protein.** Autism is strongly heritable, but the heritability
+is spread across many common variants of small effect plus rare new mutations, rather than
+concentrated in one gene with one typo in it. There is often no single protein to hand a model
+and ask "is this amino acid swap harmful?" Our method needs exactly that and has nothing to say
+otherwise.
+
+Even where a single gene *is* responsible, it is frequently a kind of change we cannot score at
+all. We handle **missense substitutions only** — one amino acid swapped for another. Fragile X
+syndrome, a leading single-gene cause of autism, is a stretch of DNA repeated too many times.
+That is not a substitution. Our model cannot see it. The same goes for deleted genes, duplicated
+chromosome segments, truncations and changes outside the protein-coding sequence.
+
+**Second: where autism *is* monogenic, those genes are comparatively data-rich** — which is the
+opposite of the problem we study:
+
+| gene | syndrome | classified variants | our tier | still unclassified |
+|---|---|---|---|---|
+| `TSC2` | tuberous sclerosis | **376** | rich | 3,619 |
+| `SCN2A` | developmental epilepsy / autism | 270 | rich | 1,117 |
+| `MECP2` | Rett syndrome | 197 | rich | 351 |
+| `SYNGAP1` | intellectual disability / autism | 126 | rich | 527 |
+| `CTNNB1` | intellectual disability / autism | **13** | **sparse** | 299 |
+
+Four of those five are in our `rich` tier, where a lab already has enough real labels to train on
+and augmentation has the least to offer. `CTNNB1` is the exception — 13 classified
+variants, 299 unanswered, squarely in our sparse regime.
+
+And note `TSC2`: 376 classified variants is the most any of these has, and **3,619** variants in
+that one gene are still unclassified. "Data-rich" is relative. Nobody is comfortable here.
+
+### What both families should take from our result
+
+Nothing in this repository will get either child a diagnosis today. Our headline finding is a
+**negative** one, and it is a warning aimed at method developers:
+
+- If a lab had built a per-gene predictor for `SHOX` and padded its 7 real variants with
+  synthetic ones, we find **no gain**: measured gene by gene the change was −0.0241 AUROC,
+  indistinguishable from doing nothing (p = 0.55), with 138 of 187 genes not moving at all. The
+  tier-level number that first looked like a +0.0637 improvement was an averaging artefact.
+- Worse, which way the synthetic labels pointed was decided by a choice nobody writes down. Two
+  defensible labelling rules, applied to byte-identical molecules, disagreed on **49.9%** of them.
+- The cheaper thing that *does* help is to stop training one model per gene. A single model
+  trained across all genes at once beat the per-gene approach by **+0.1245** AUROC
+  (p = 0.00014) with the small encoder and **+0.1729** (p = 1e-25) with the larger one, and it
+  still scored 0.84 on genes it had never seen a single label from. For `SHOX` with 7 variants,
+  that is the difference between a model that cannot be fitted and one that can.
+
+  (The first two bullets are ESM2-8M, the study's primary scale; the third is reported at both.
+  Every figure here is traceable to a file in `code/results/tables/` — see `paper/notes/numbers.md`.)
+
+### Can this be used on a real patient?
+
+**No.** This is a methods study, not a diagnostic tool, and it is not validated, registered or
+approved for clinical use anywhere. Real variant classification follows the ACMG/AMP guidelines
+and is done by qualified laboratory staff who weigh family history, functional assays, population
+frequency and much else that no sequence model sees. Computational predictions are *one piece of
+supporting evidence* in that process and never the verdict.
+
+What this work is for is the people building those computational predictions — so that the tools
+that eventually do reach the clinic are not quietly trained on labels somebody invented.
+
+---
+
+## 5. What we used
 
 | | |
 |---|---|
@@ -149,7 +258,7 @@ are not independent — they share a sequence).
 
 ---
 
-## 5. What we found
+## 6. What we found
 
 **1. The invented labels are not stable.** The two rules disagree on **49.9%** of labels at the
 small model and **30.6%** at the large one. Not random disagreement either — **82%** of it runs
@@ -201,7 +310,7 @@ demonstrated gain.
 
 ---
 
-## 6. What this is for
+## 7. What this is for
 
 **The direct outcome.** A laboratory deciding whether to adopt generative augmentation now has a
 clear answer: not yet, and here is specifically why — not because the sequences are unrealistic,
@@ -222,7 +331,7 @@ instead, which is to pool across the genes they already have data for before gen
 
 ---
 
-## 7. Running it
+## 8. Running it
 
 ```bash
 cd code
@@ -263,7 +372,7 @@ of every claim we had to correct, including the ones that went against our first
 
 ---
 
-## 8. Status, and what is still open
+## 9. Status, and what is still open
 
 Complete: the four-arm grid at both model sizes, the estimator comparison with its cold-start and
 evaluable-gene checks, the label-reliability analysis, the contested-label sensitivity check, and
