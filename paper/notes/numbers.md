@@ -94,3 +94,27 @@ The overlap column reports the **mean**, not the median: the per-protein cap of 
 variants makes the top fifth four variants, so the Jaccard index of two four-element sets
 takes only five values and its median is 0.6 for every arm. Reporting the median would
 have shown four identical numbers and concealed a real spread.
+
+## Fivefold ratio and generation variance (added after the sweep completed)
+
+| number in the prose | file | command that regenerates it |
+|---|---|---|
+| 54,152 molecules proposed per policy at 5x; 42,090 retained by both | `results/tables/` kernel log; `data/interim/esm150m/synthetic_*_5x*.parquet` | `STAGES=ratio bash train/kaggle_extras_launch.sh --push` |
+| 31.2% vs 17.5% labelled pathogenic at 5x | `data/interim/esm150m/synthetic_{neighbour,threshold}_5x.parquet` | same |
+| threshold 5x unfiltered, all tiers: +0.0398 over 360 genes, p = 0.0078 | `results/tables/significance_150m_5x.csv` | `STAGES=stats bash train/kaggle_extras_launch.sh --push` |
+| threshold 5x unfiltered tiers: +0.0472 (p = 0.063), +0.0344 (p = 0.050) | same | same |
+| neighbour 5x unfiltered, all tiers: -0.0010, p = 0.93 | same | same |
+| threshold 1x unfiltered at 150M, all tiers: +0.0138, p = 0.245 | `results/tables/significance_150m.csv` | earlier stats run |
+| neighbour 1x unfiltered at 150M, all tiers: -0.0108, p = 0.429 | same | same |
+| pooled AUROC 0.7713 for threshold 5x against baseline 0.7859 | `results/tables/significance_150m_5x.csv` (`auroc_mean`) | same |
+| four draws: ultra-sparse +0.0429 ± 0.0040, range 0.0086 | `results/tables/generation_variance_150m.csv` | same |
+| macro per-protein -0.0051 ± 0.0053, sign not stable | same | same |
+| classifier families at min 4 held-out variants: 311 genes, 1,447 variants | `results/tables/classifier_families_150m_min4.csv` | `STAGES=families_evaluable ...` |
+| pooled minus zero-shot on evaluable genes: p = 0.048 to 0.058 | same | same |
+
+Two corrections belong with these. The Benjamini--Hochberg statement in
+Section~3 was computed, not assumed: with twelve tests the first rank requires
+p <= 0.00417, so the procedure rejects nothing in that table and neither correction
+retains the +0.0398 result. And `seed_sd` is 0.0000 in every significance table because
+L-BFGS is deterministic, so that column bounds nothing; the manuscript says so rather
+than letting a zero read as a tight interval.

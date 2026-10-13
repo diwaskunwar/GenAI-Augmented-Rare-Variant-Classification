@@ -71,6 +71,19 @@ the usual framing treats noise as something that happens to a dataset. Here it i
 something the method introduces deliberately, at a rate and in a direction set by a design
 choice nobody records.
 
+That design choice has a name outside this field. Assigning labels to unlabelled examples
+with a rule and then training on them as though observed is pseudo-labelling, and its
+characteristic failure is confirmation bias: the model is trained towards whatever the
+rule believed, and errors in the rule are reinforced rather than detected
+\citep{arazo2020pseudolabel}. The semi-supervised literature treats that risk as the
+central design problem and builds machinery against it. The variant-augmentation
+literature inherits the same risk without inheriting the machinery, because the labelling
+step is usually described in a sentence, if at all. This is the gap the present study
+addresses: not whether pseudo-labelling is risky in general, which is known, but how large
+the induced disagreement is in this specific clinical setting, and whether the safeguards
+actually deployed here --- sequence plausibility filters --- can see it. They cannot,
+because they inspect the wrong object.
+
 A second, quieter problem sits underneath: benchmarks derived from clinical sources
 inherit the disagreement between submitting laboratories, usually silently, by collapsing
 contested variants to a single label. We quantify that for the benchmark we use rather

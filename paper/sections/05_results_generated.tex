@@ -16,7 +16,7 @@ pooled, delta emb. & 0.6174 & 0.6282 & 0.6320 & 0.6645 \\
 pooled, combined & 0.6642 & 0.7774 & 0.7799 & 0.7210 \\
 \bottomrule
 \end{tabular}
-\caption{Real-data-only baseline (ESM2-8M), AUROC by sparsity tier. The zero-shot row uses no training at all.}
+\caption{Real-data-only baseline (ESM2-8M, 539 proteins), AUROC by sparsity tier. The zero-shot row uses no training at all.}
 \label{tab:baseline}
 \end{table}
 
@@ -33,7 +33,7 @@ threshold 1x, filtered & -0.0117 & -0.0439 & -0.0063 & +0.0141 \\
 threshold 1x, unfiltered & +0.0045 & -0.0410 & +0.0118 & +0.0192 \\
 \bottomrule
 \end{tabular}
-\caption{Change in AUROC against the real-data-only baseline (per\_protein\_logreg\_combo, ESM2-8M). Largest absolute effect in bold.}
+\caption{Change in AUROC against the real-data-only baseline (per\_protein\_logreg\_combo, ESM2-8M, 539 proteins). Largest absolute effect in bold.}
 \label{tab:deltas}
 \end{table}
 
