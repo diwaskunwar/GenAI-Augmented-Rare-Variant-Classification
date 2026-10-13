@@ -203,6 +203,45 @@ random sample of genes. This comparison is distinct from the pooling artefact of
 Section~\ref{sec:artefact}: there the question is how scores are \emph{summarised}, here
 the summary is fixed and the fitting changes.
 
+\subsection{Compute environment}
+\label{sec:compute}
+
+The entire study was run on free, publicly available GPU allocations, with no local
+model execution at any point: the development machine has no CUDA device, and the
+pipeline is written so that every stage touching a model is dispatched to a remote
+accelerator and every stage that does not is still run there, so that nothing in the
+reported results depends on a second, undocumented environment.
+
+Two providers were used, for different reasons.
+
+\paragraph{Google Colab, initial grid.} The first complete ESM2-8M grid --- baseline and
+the one-fold arms --- was produced on a free Colab T4 through the Colab CLI, driven by a
+supervising loop that relaunches on session loss and resumes from whichever artefacts
+already exist. The loop was necessary: free-tier accelerators are allocated on
+availability, and the run log records twelve launch attempts of which several returned no
+GPU at all. Stages are therefore written to check for their own output before computing
+it, which makes an interrupted run resumable rather than restartable.
+
+\paragraph{Kaggle Kernels, everything subsequent.} The ESM2-150M replication, the
+generation replicates, the fivefold sweep, the classifier-family comparison and all
+statistics were run as scripted Kaggle kernels against a weekly 30 GPU-hour quota on a
+T4. Kaggle became the primary platform for a practical reason rather than a technical
+one: a quota that is known in advance can be planned against, whereas an allocation that
+may not arrive cannot. It also allows a run to be pushed and collected without an
+interactive session, which matters for stages measured in hours.
+
+The kernel executes the repository's own scripts from an uploaded archive rather than
+reimplementations of them. This is a deliberate constraint: an earlier feature-extraction
+kernel did reimplement its stage, and while that was defensible once, repeating it for
+generation, filtering and training would have created three further opportunities for the
+executed code to diverge silently from the code this manuscript describes and the test
+suite covers.
+
+Total cost is approximately 32 GPU-hours for every result reported here, itemised in the
+annexure. The practical consequence of working within free quotas is that experiment
+scheduling, rather than method design, set what could be attempted; the experiments
+deferred on those grounds are listed in Section~\ref{sec:limits}.
+
 \subsection{Reproducibility}
 
 Dependencies are pinned with a lockfile and the pipeline is driven by a single script on

@@ -1,0 +1,36 @@
+% All manuscript figures as one file, each on its own page with its caption, which is the
+% usual requirement for a separate figures document.
+\documentclass[12pt]{article}
+\input{preamble}
+\begin{document}
+\begin{center}
+{\large\bfseries Figures}\\[0.6em]
+{\normalsize ``\papertitle''}
+\end{center}
+\vspace{1em}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.92\textwidth]{fig1_pipeline}
+\caption{The controlled comparison. Both arms receive identical molecules, identical
+embeddings and identical zero-shot scores; only the rule that assigns each synthetic
+variant its label differs.}
+\label{fig:sub-pipeline}
+\end{figure}
+\clearpage
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.92\textwidth]{fig6_pooled_vs_protein}
+\caption{The pooling artefact. Pooling variants across genes reports a gain in the
+sparsest tier that the per-gene measurement, which is the clinical task, does not show.}
+\label{fig:sub-artefact}
+\end{figure}
+\clearpage
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.92\textwidth]{fig7_estimator}
+\caption{One classifier per gene against one across all genes, evaluated gene by gene.
+The pooled estimator leads, and continues to lead when the scored gene contributes no
+labels of its own.}
+\label{fig:sub-estimator}
+\end{figure}
+\end{document}

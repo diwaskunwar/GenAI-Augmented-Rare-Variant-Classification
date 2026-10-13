@@ -1,0 +1,63 @@
+% Cover letter. The journal name, editor and date are the only things that should need
+% changing between submissions; everything else is a claim about the work.
+\documentclass[12pt]{article}
+\input{preamble}
+\begin{document}
+\thispagestyle{empty}
+\noindent Diwas Kunwar\\
+Kathmandu, Nepal\\
+\texttt{diwas.kuwar@gmail.com}\\[1em]
+\noindent \today\\[1.5em]
+
+% TO DO BEFORE SUBMISSION: replace with the journal and editor being addressed.
+\noindent The Editors\\
+\emph{[Journal name]}\\[1.5em]
+
+\noindent Dear Editors,\\[0.8em]
+
+We submit ``\papertitle'' for consideration as a research article.
+
+Clinical sequencing in rare disease routinely returns variants of uncertain significance,
+and the obstacle to resolving them is labelled data: in a standard clinical benchmark the
+median protein carries fourteen classified variants. Generative protein language models
+are an increasingly popular remedy, and the objection usually raised against them is that
+they may produce implausible sequences. Our paper argues that the risk has been located in
+the wrong place, and demonstrates it.
+
+A synthetic variant arrives without a label, so a rule must supply one. We isolate that
+step by holding the generated sequences, their embeddings and their model scores
+bit-for-bit identical across conditions and varying only the labelling rule. Two rules
+that a competent researcher would defend then disagree on 49.9\% of the labels they assign
+to the same molecules, overwhelmingly in one direction. At a fivefold augmentation ratio
+the same identical molecules yield nothing under one rule and this study's only
+significant per-gene improvement under the other. The sequences were never the variable,
+and no sequence filter can inspect a manufactured label.
+
+Two further findings bear on how this literature is measured. The apparent benefit of
+augmentation in our own first analysis was an artefact of pooling variants across genes:
+measured gene by gene, which is the clinical task, the effect reverses. And the genes
+sparse enough to motivate augmentation supply too few held-out variants to evaluate it,
+which we quantify rather than assume. We also report a cheaper intervention that does
+work: one classifier fitted across all genes beats one fitted per gene by roughly four
+times the largest augmentation effect we could substantiate, including for genes
+contributing no labels at all.
+
+We have tried to report this at the strength the evidence supports. Of five predictions
+registered in writing before the experiments ran, one was supported, two were falsified,
+one was malformed as posed and one remains partially tested; the manuscript says so. The
+one augmentation effect that reaches nominal significance does not survive correction for
+multiplicity, and we state that in the abstract rather than only in a footnote. The
+experiments we could not afford are listed with their compute cost, so the boundary
+between what we concluded and what we could afford to ask is explicit.
+
+All code, result tables and the exact commands reproducing every number are released. The
+work was carried out on free, publicly available GPU quotas, and is reproducible in about
+a day and a half of a single commodity accelerator.
+
+The manuscript is original, is not under consideration elsewhere, and all authors have
+approved this submission. We declare no competing interests.
+
+\vspace{1.5em}
+\noindent Yours sincerely,\\[0.8em]
+\noindent Diwas Kunwar, on behalf of all authors
+\end{document}

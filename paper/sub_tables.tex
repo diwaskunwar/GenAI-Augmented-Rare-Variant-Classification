@@ -1,0 +1,20 @@
+% All manuscript tables as one file. Many journals require tables separately from the
+% text; collecting the generated ones here guarantees the separate file and the inline
+% version are the same tables, because both \input the same generated sources.
+\documentclass[12pt]{article}
+\input{preamble}
+\begin{document}
+\begin{center}
+{\large\bfseries Tables}\\[0.6em]
+{\normalsize ``\papertitle''}
+\end{center}
+\vspace{1em}
+\input{sections/05_results_generated}
+\input{sections/05_scale_generated}
+\input{sections/05_replication_generated}
+\input{sections/05_significance_generated}
+\input{sections/05_ratio_generated}
+\input{sections/05_variance_generated}
+\input{sections/05_estimator_generated}
+\input{sections/05_vus_generated}
+\end{document}
