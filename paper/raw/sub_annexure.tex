@@ -11,8 +11,8 @@
 \onehalfspacing
 \input{sections/08_annexure}
 \nolinenumbers
-\begin{singlespace}
-\bibliographystyle{apalike}
-\bibliography{references}
-\end{singlespace}
+% No bibliography here: the annexure cites nothing, and asking BibTeX to run against an
+% .aux with no \citation commands makes it report an error that the build then ignores.
+% If a citation is ever added to sections/08_annexure.tex, restore the three lines:
+%   \begin{singlespace}\bibliographystyle{apalike}\bibliography{references}\end{singlespace}
 \end{document}
