@@ -499,6 +499,48 @@ def ratio_replicates() -> None:
         print(f"only {len(trained)} draw(s) trained; no spread computed", flush=True)
 
 
+def ratio20() -> None:
+    """The twentyfold arm, which is the third point C4's prediction was registered on.
+
+    C4 predicts AUROC against synthetic-to-real ratio is non-monotone, and is falsified
+    if the curve is monotone across the whole sweep. Two points cannot be non-monotone,
+    so the claim was untestable until this arm existed.
+
+    Threshold runs first. It is the policy whose curve the claim turns on -- the
+    neighbour policy is inert at both ratios already measured -- so a run cut short by
+    the session limit or the weekly quota still answers the question for the policy that
+    moves. At roughly 7.7 hours per policy this will not fit in one session; it is not
+    meant to. Each step publishes as it lands and skips itself on the next run.
+    """
+    link_mounted()
+    for policy in ("threshold", "neighbour"):
+        generate(f"{policy}_20x", policy, 20, 0)
+
+
+def ratio_curve() -> None:
+    """Paired tests across the whole 1x/5x/20x sweep, which is what C4 reads.
+
+    Separate from stats() because that stage tests one ratio against the baseline. The
+    claim here is about the shape traced by three ratios, so every arm in the sweep has
+    to appear in one table under one baseline and one test.
+    """
+    link_mounted()
+    # Seeded replicates are redraws of a ratio already on the curve, not points on it.
+    arms = [a for a in derive_filtered()
+            if any(f"_{r}x_" in a for r in (1, 5, 20)) and "_seed" not in a]
+    if not arms:
+        raise SystemExit("no ratio-sweep arms on the mount; nothing to trace")
+    print(f"tracing the curve over {len(arms)} arms", flush=True)
+    sh(["scripts/significance.py",
+        "--train", str(INTERIM / "features_train.npz"),
+        "--test", str(INTERIM / "features_test.npz"),
+        "--arms", *arms, "--seeds", "3", "--tag", "significance_150m_ratio_curve"],
+       "paired tests across the ratio sweep")
+    for name in ("significance_150m_ratio_curve.csv",
+                 "significance_150m_ratio_curve.md"):
+        publish(CODE / "results" / "tables" / name)
+
+
 # --------------------- train whatever arms are mounted (runs last; see the call at the end)
 def train_arms() -> None:
     """Fit and score every synthetic arm whose features are on the mount.
@@ -601,11 +643,20 @@ if stage("ratio_replicates"):
 if stage("temporal"):
     temporal()
 
+# After temporal, which takes minutes: this one takes most of a day and publishes as it
+# goes, so a cheap stage queued behind it would be lost to a session that runs out.
+if stage("ratio20"):
+    ratio20()
+
 if stage("train_arms"):
     train_arms()
 
 if stage("stats"):
     stats()
+
+# Reads the whole sweep, so it runs after anything that could add an arm to it.
+if stage("ratio_curve"):
+    ratio_curve()
 
 print("\nALL DONE", flush=True)
 for path in sorted(OUT.glob("*")):
