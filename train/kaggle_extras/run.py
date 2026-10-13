@@ -54,6 +54,7 @@ for module in ("esm", "Bio", "sklearn", "scipy", "joblib", "pandas", "numpy"):
     __import__(module)
 print("dependency check passed", flush=True)
 
+import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import torch  # noqa: E402
 
@@ -187,34 +188,91 @@ if stage("families_evaluable"):
         publish(tables / name)
 
 
+def rows_in(path: Path) -> int | None:
+    """Row count of a finished artefact, or None if it cannot be read.
+
+    A kernel killed mid-write still has /kaggle/working saved, so a half-written file can
+    be published and then mounted by the next run. Treating "the file exists" as "the
+    stage is done" would therefore resume onto a truncated artefact and report numbers
+    computed from it. Opening the file is the cheap way to tell the two apart.
+    """
+    try:
+        if path.suffix == ".parquet":
+            return len(pd.read_parquet(path, columns=["mutant"]))
+        if path.suffix == ".npz":
+            with np.load(path, allow_pickle=True) as z:
+                return int(len(z[list(z.keys())[0]]))
+    except Exception as exc:
+        print(f"  {path.name} is present but unreadable ({exc}); recomputing", flush=True)
+        return None
+    return None
+
+
+def reusable(path: Path, expect: int | None = None) -> bool:
+    """True when `path` holds a complete artefact this run can skip recomputing."""
+    if not path.exists():
+        return False
+    n = rows_in(path)
+    if n is None:
+        return False
+    if expect is not None and n != expect:
+        print(f"  {path.name} has {n:,} rows, expected {expect:,}; recomputing",
+              flush=True)
+        return False
+    print(f"  reusing {path.name} ({n:,} rows)", flush=True)
+    return True
+
+
 def generate(tag: str, policy: str, ratio: int, seed: int) -> None:
-    """Generate, filter and featurise one arm, publishing each artefact as it lands."""
+    """Generate, filter and featurise one arm, publishing each artefact as it lands.
+
+    Every step is skipped when its output is already present and complete, so a run that
+    was cut short by the session limit resumes where it stopped rather than restarting.
+    Artefacts reach a later run through the dataset: publish puts them in /kaggle/working,
+    fetch brings them down, and STAGE_SYN=1 sends them back up, where link_mounted puts
+    them in the tree this function looks at. Resuming does not reduce the total GPU-hours
+    a job costs; it is what makes a job longer than one session possible at all.
+    """
     syn = INTERIM / f"synthetic_{tag}.parquet"
     filtered = INTERIM / f"synthetic_{tag}_filtered.parquet"
     feats = INTERIM / f"features_syn_{tag}.npz"
 
-    sh(["generation/synthesize.py",
-        "--train", str(DATA / "variants_train.parquet"),
-        "--out", str(syn), "--model", MODEL, "--policy", policy,
-        "--ratio", str(ratio), "--tiers", *TIERS, "--max-len", MAX_LEN,
-        "--seed", str(seed),
-        "--exclude", str(DATA / "variants_val.parquet"), str(DATA / "variants_test.parquet")],
-       f"generate [{tag}]")
+    if reusable(feats) and reusable(syn) and reusable(filtered):
+        print(f"--- {tag} already complete; skipping ---", flush=True)
+        for path in (syn, filtered, feats):
+            publish(path)
+        return
+
+    if not reusable(syn):
+        sh(["generation/synthesize.py",
+            "--train", str(DATA / "variants_train.parquet"),
+            "--out", str(syn), "--model", MODEL, "--policy", policy,
+            "--ratio", str(ratio), "--tiers", *TIERS, "--max-len", MAX_LEN,
+            "--seed", str(seed),
+            "--exclude", str(DATA / "variants_val.parquet"),
+            str(DATA / "variants_test.parquet")],
+           f"generate [{tag}]")
     publish(syn)
 
-    sh(["generation/filters.py",
-        "--synthetic", str(syn), "--real", str(DATA / "variants_train.parquet"),
-        "--real-features", str(INTERIM / "features_train.npz"),
-        "--out", str(filtered), "--filters", "blosum", "score_floor"],
-       f"filter [{tag}]")
+    expected = rows_in(syn)
+    if not reusable(filtered):
+        sh(["generation/filters.py",
+            "--synthetic", str(syn), "--real", str(DATA / "variants_train.parquet"),
+            "--real-features", str(INTERIM / "features_train.npz"),
+            "--out", str(filtered), "--filters", "blosum", "score_floor"],
+           f"filter [{tag}]")
     publish(filtered)
 
     # The filtered set is a subset of the unfiltered one, so ESM2 runs once per arm and
     # the filtered features are selected from the result on the laptop afterwards.
-    sh(["models/esm_features.py",
-        "--variants", str(syn), "--out", str(feats),
-        "--model", MODEL, "--batch-size", "8", "--max-len", MAX_LEN],
-       f"featurise [{tag}]")
+    # Featurisation is the expensive step -- 102 minutes for a fivefold arm -- so it is
+    # the one that most needs checking against the generated set rather than merely
+    # existing: a truncated feature file would otherwise be silently trained on.
+    if not reusable(feats, expect=expected):
+        sh(["models/esm_features.py",
+            "--variants", str(syn), "--out", str(feats),
+            "--model", MODEL, "--batch-size", "8", "--max-len", MAX_LEN],
+           f"featurise [{tag}]")
     publish(feats)
 
 
@@ -386,11 +444,12 @@ def ratio_replicates() -> None:
     # is the draw the other three are being compared against.
     draws = ["threshold_5x"] + [f"threshold_5x_seed{s}" for s in (1, 2, 3)]
 
-    sh(["models/train_eval.py",
-        "--train", str(INTERIM / "features_train.npz"),
-        "--test", str(INTERIM / "features_test.npz"),
-        "--tag", "esm150m_baseline"],
-       "baseline (real data only)")
+    if not (tables / "metrics_esm150m_baseline.csv").exists():
+        sh(["models/train_eval.py",
+            "--train", str(INTERIM / "features_train.npz"),
+            "--test", str(INTERIM / "features_test.npz"),
+            "--tag", "esm150m_baseline"],
+           "baseline (real data only)")
     publish(tables / "metrics_esm150m_baseline.csv")
 
     trained: list[tuple[str, Path]] = []
@@ -400,11 +459,17 @@ def ratio_replicates() -> None:
             print(f"  {feats.name} missing; skipping {tag}", flush=True)
             continue
         name = f"esm150m_{tag}_unfiltered"
-        sh(["models/train_eval.py",
-            "--train", str(INTERIM / "features_train.npz"),
-            "--test", str(INTERIM / "features_test.npz"),
-            "--augment", str(feats), "--tag", name],
-           f"train [{name}]")
+        # A metric file carried in from a previous session means this arm is already
+        # fitted. Fitting is cheaper than featurising but not free -- roughly 39 minutes
+        # per arm -- so it is worth not repeating either.
+        if not (tables / f"metrics_{name}.csv").exists():
+            sh(["models/train_eval.py",
+                "--train", str(INTERIM / "features_train.npz"),
+                "--test", str(INTERIM / "features_test.npz"),
+                "--augment", str(feats), "--tag", name],
+               f"train [{name}]")
+        else:
+            print(f"  reusing metrics_{name}.csv", flush=True)
         publish(tables / f"metrics_{name}.csv")
         trained.append((name, feats))
 
@@ -479,11 +544,14 @@ def train_arms() -> None:
             print(f"  no filtered parquet for {base}; unfiltered arm only", flush=True)
 
         for tag, path in pairs:
-            sh(["models/train_eval.py",
-                "--train", str(INTERIM / "features_train.npz"),
-                "--test", str(INTERIM / "features_test.npz"),
-                "--augment", str(path), "--tag", tag],
-               f"train [{tag}]")
+            if (CODE / "results" / "tables" / f"metrics_{tag}.csv").exists():
+                print(f"  reusing metrics_{tag}.csv", flush=True)
+            else:
+                sh(["models/train_eval.py",
+                    "--train", str(INTERIM / "features_train.npz"),
+                    "--test", str(INTERIM / "features_test.npz"),
+                    "--augment", str(path), "--tag", tag],
+                   f"train [{tag}]")
             arms.append(tag)
 
     sh(["scripts/compare_arms.py", "--baseline", "esm150m_baseline",
