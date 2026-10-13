@@ -8,7 +8,9 @@
 #   environments    -> uv sync   (exact versions pinned in uv.lock)
 #
 # What IS committed: all source, tests, the pinned lockfiles, the result tables and
-# figures the paper is built from, the manuscript sources, and the built PDF/DOCX.
+# figures the paper is built from, the manuscript sources, and the built PDF and DOCX
+# of both the manuscript and the submission package, so they can be read without a
+# LaTeX install.
 # Total checkout is a few MB rather than the ~2.8 GB working tree.
 # ---------------------------------------------------------------------------
 
@@ -76,11 +78,6 @@ Thumbs.db
 .vscode/
 .idea/
 
-# --- Manuscript build ---------------------------------------------------------------
-# tectonic's intermediate output. The submission PDF is the one named after the paper,
-# and keeping both in the repository stores the same document twice on every rebuild.
-paper/raw/build/
-
 # --- Secrets ------------------------------------------------------------------------
 # API tokens for the GPU providers. Never committed: a token in git history stays in it
 # even after deletion, and the repository is intended to go public at submission.
@@ -94,6 +91,3 @@ kaggle.json
 train/kaggle_extras_data/
 train/kaggle_extras_output/
 train/.kaggle_extras_build/
-
-# Submission package is rebuilt by paper/build_submission.sh; nothing in it is authored.
-paper/submission/

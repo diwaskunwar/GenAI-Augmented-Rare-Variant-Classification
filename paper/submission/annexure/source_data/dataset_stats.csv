@@ -1,0 +1,5 @@
+tier,proteins,variants,frac_pathogenic,median_variants_per_protein
+ultra_sparse,881,6030,0.3762852404643449,7.0
+sparse,916,16218,0.40054260697989885,16.0
+moderate,404,21305,0.5055620746303685,46.0
+rich,99,18587,0.6563189325872922,151.0
