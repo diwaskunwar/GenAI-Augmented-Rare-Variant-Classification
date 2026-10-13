@@ -16,8 +16,9 @@ magnitude more unlabelled than labelled, concentrated in exactly the genes where
 predictor would earn its keep. The obstacle is circular: the genes where a predictor would
 add most value are the genes with fewest examples to train it on. Because computational
 prediction is one of the evidence streams the ACMG/AMP interpretation framework admits as
-supporting evidence \citep{richards2015acmg}, this matters clinically and not only
-academically.
+supporting evidence \citep{richards2015acmg}, with calibrated thresholds now recommended
+for how much weight it may carry \citep{pejaver2022calibration}, this matters clinically
+and not only academically.
 
 \subsection{Variant effect prediction and generative augmentation}
 
@@ -25,9 +26,11 @@ Protein language models trained on unlabelled sequence assign likelihoods that c
 with mutational tolerance \citep{rives2021esm}. The wild-type-marginal score, the log-odds
 $\log p(x_{\text{mut}} \mid x_{\text{wt}}) - \log p(x_{\text{wt}} \mid x_{\text{wt}})$ at
 a masked position, is the standard zero-shot estimator of variant effect
-\citep{meier2021zeroshot}. ESM2 \citep{lin2023esm2} is the most widely used such model and
-Evo \citep{nguyen2024evo} extends the approach to genome scale. Our baselines reproduce
-this setting, using ESM2 both as a zero-shot scorer and as a feature extractor.
+\citep{meier2021zeroshot}, and applied across the proteome it separates known pathogenic
+from benign missense variants without clinical supervision \citep{brandes2023genome}.
+ESM2 \citep{lin2023esm2} is the most widely used such model and Evo
+\citep{nguyen2024evo} extends the approach to genome scale. Our baselines reproduce this
+setting, using ESM2 both as a zero-shot scorer and as a feature extractor.
 
 This sits in a crowded field. Supervised predictors such as CADD
 \citep{rentzsch2019cadd} and REVEL \citep{ioannidis2016revel} combine many annotations
@@ -39,11 +42,13 @@ mutational scans \citep{fowler2014dms} now places language-model scores at or ne
 proposing another predictor or claiming a better score; we are asking what happens to any
 of them when the training labels are manufactured rather than observed.
 
-If such a model can propose plausible mutant sequences, a sparse gene's training set can
-be enlarged on demand. Augmentation is standard practice where labels are scarce, and its
-implicit assumption is that a sampled input inherits, or can be assigned, a trustworthy
-label. In vision and language that is often benign: a rotated cat is still a cat. In
-variant effect prediction it is not. Two substitutions at the same residue can differ in
+Language models trained on protein families can also generate functional sequences
+\citep{madani2023progen}. If such a model can propose plausible mutant sequences, a sparse
+gene's training set can be enlarged on demand. Augmentation is standard practice where
+labels are scarce \citep{shorten2019augmentation}, and its implicit assumption is that a
+sampled input inherits, or can be assigned, a trustworthy label. In vision and language
+that is often benign: a rotated cat is still a cat. In variant effect prediction it is
+not. Two substitutions at the same residue can differ in
 clinical consequence, so a synthetic variant cannot inherit its seed's label by
 construction, and no cheap oracle supplies the correct one.
 
@@ -60,8 +65,9 @@ carries was not observed; some rule invented it, and a rule that invents labels 
 nothing behind to check.
 
 The asymmetry is the whole problem. A sequence can be scored, compared against known
-variants, tested against a substitution matrix \citep{henikoff1992blosum}. A label cannot. To the classifier that
-consumes it a manufactured label is indistinguishable from a real one, and no filter
+variants, tested against a substitution matrix \citep{henikoff1992blosum}. A label
+cannot. To the classifier that consumes it a manufactured label is indistinguishable from
+a real one, and no filter
 operating on sequences will say otherwise. If generative augmentation fails in this
 setting, this is where the failure should be expected to originate, and it is the one
 place current safeguards do not look.
@@ -85,7 +91,8 @@ actually deployed here --- sequence plausibility filters --- can see it. They ca
 because they inspect the wrong object.
 
 A second, quieter problem sits underneath: benchmarks derived from clinical sources
-inherit the disagreement between submitting laboratories, usually silently, by collapsing
+inherit the disagreement between submitting laboratories, which expert curation
+exists to resolve \citep{rehm2015clingen}, usually silently, by collapsing
 contested variants to a single label. We quantify that for the benchmark we use rather
 than assuming it away. How an evaluation is set up has changed conclusions in this field
 before \citep{grimm2015circularity}, which is why two of our results below concern
