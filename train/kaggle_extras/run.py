@@ -528,8 +528,17 @@ def ratio_curve() -> None:
     # Seeded replicates are redraws of a ratio already on the curve, not points on it.
     arms = [a for a in derive_filtered()
             if any(f"_{r}x_" in a for r in (1, 5, 20)) and "_seed" not in a]
-    if not arms:
-        raise SystemExit("no ratio-sweep arms on the mount; nothing to trace")
+
+    # A missing ratio is the one failure that would not look like one: significance.py
+    # would happily test whatever arms it was handed and write a table named for a curve
+    # that has a hole in it. C4 is a claim about shape, and two points have no shape, so
+    # refuse rather than publish something a later reader would take for the sweep.
+    found = {r for r in (1, 5, 20) if any(f"_{r}x_" in a for a in arms)}
+    if found != {1, 5, 20}:
+        raise SystemExit(
+            f"ratio sweep is incomplete: have {sorted(found) or 'nothing'}, need [1, 5, 20]. "
+            "The 1x and 5x features reach a kernel only through STAGE_SYN=1; relaunch with "
+            "it set. Refusing to publish a curve with a point missing.")
     print(f"tracing the curve over {len(arms)} arms", flush=True)
     sh(["scripts/significance.py",
         "--train", str(INTERIM / "features_train.npz"),
