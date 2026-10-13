@@ -15,21 +15,35 @@ carries fourteen classified variants. For the same proteins ClinVar
 magnitude more unlabelled than labelled, concentrated in exactly the genes where a
 predictor would earn its keep. The obstacle is circular: the genes where a predictor would
 add most value are the genes with fewest examples to train it on. Because computational
-prediction is one of the evidence streams the ACMG/AMP framework admits, this matters
-clinically and not only academically.
+prediction is one of the evidence streams the ACMG/AMP framework admits
+\citep{richards2015acmg}, with calibrated thresholds now recommended for how much weight
+it may carry \citep{pejaver2022calibration}, this matters clinically and not only
+academically.
 
 \subsection{Variant effect prediction and generative augmentation}
 
+Computational variant effect predictors range from supervised ensembles trained on
+curated clinical labels, such as REVEL and CADD \citep{ioannidis2016revel,
+rentzsch2019cadd}, to unsupervised models of evolutionary sequence variation that need no
+clinical labels at all \citep{frazer2021eve}. Benchmarks against deep mutational scans
+have found the unsupervised family competitive with, and less prone to circularity than,
+the supervised one \citep{livesey2020dms}.
+
 Protein language models trained on unlabelled sequence assign likelihoods that correlate
-with mutational tolerance. The wild-type-marginal score, the log-odds
+with mutational tolerance \citep{rives2021esm1b,meier2021esm1v}. The wild-type-marginal score, the log-odds
 $\log p(x_{\text{mut}} \mid x_{\text{wt}}) - \log p(x_{\text{wt}} \mid x_{\text{wt}})$ at
-a masked position, is the standard zero-shot estimator of variant effect. ESM2
-\citep{lin2023esm2} is the most widely used such model and Evo \citep{nguyen2024evo}
-extends the approach to genome scale. Our baselines reproduce this setting, using ESM2
+a masked position, is the standard zero-shot estimator of variant effect
+\citep{meier2021esm1v}, and applied across the proteome it separates known pathogenic from
+benign missense variants without clinical supervision
+\citep{brandes2023genome,cheng2023alphamissense}. ESM2 \citep{lin2023esm2} is the most
+widely used such model and Evo \citep{nguyen2024evo} extends the approach to genome
+scale. Our baselines reproduce this setting, using ESM2
 both as a zero-shot scorer and as a feature extractor.
 
-If such a model can propose plausible mutant sequences, a sparse gene's training set can
-be enlarged on demand. Augmentation is standard practice where labels are scarce, and its
+Language models trained on protein families can also generate functional sequences
+\citep{madani2023progen}. If such a model can propose plausible mutant sequences, a sparse
+gene's training set can be enlarged on demand. Augmentation is standard practice where
+labels are scarce \citep{shorten2019augmentation}, and its
 implicit assumption is that a sampled input inherits, or can be assigned, a trustworthy
 label. In vision and language that is often benign: a rotated cat is still a cat. In
 variant effect prediction it is not. Two substitutions at the same residue can differ in
@@ -51,12 +65,15 @@ nothing behind to check.
 The asymmetry is the whole problem. A sequence can be scored, compared against known
 variants, tested against a substitution matrix. A label cannot. To the classifier that
 consumes it a manufactured label is indistinguishable from a real one, and no filter
-operating on sequences will say otherwise. If generative augmentation fails in this
+operating on sequences will say otherwise. Label noise of this kind is known to degrade
+classifiers in ways that are difficult to detect after training
+\citep{frenay2014labelnoise}. If generative augmentation fails in this
 setting, this is where the failure should be expected to originate, and it is the one
 place current safeguards do not look.
 
 A second, quieter problem sits underneath: benchmarks derived from clinical sources
-inherit the disagreement between submitting laboratories, usually silently, by collapsing
+inherit the disagreement between submitting laboratories, which expert curation
+exists to resolve \citep{rehm2015clingen}, usually silently, by collapsing
 contested variants to a single label. We quantify that for the benchmark we use rather
 than assuming it away.
 
