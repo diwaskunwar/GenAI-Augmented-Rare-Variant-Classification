@@ -359,7 +359,9 @@ code/
   results/     metric tables and figures the manuscript is built from
   tests/       151 tests; no model weights, no network
 train/         launcher for the GPU stages on a free Kaggle kernel
-paper/         LaTeX sources, generated tables, built PDF and DOCX
+paper/raw/     LaTeX sources, generated tables, build scripts
+paper/submission/  the journal package: manuscript, tables, figures, annexure
+paper/notes/   provenance: every prose number traced to its result file
 ```
 
 **Good first files to read**, in order: `code/generation/synthesize.py` (where labels get

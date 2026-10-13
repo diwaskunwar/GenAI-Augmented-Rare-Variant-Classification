@@ -19,7 +19,8 @@ from pathlib import Path
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
-TABLES = HERE.parent / "code" / "results" / "tables"
+# HERE is paper/raw/; the result tables live in code/results/tables at the repo root.
+TABLES = HERE.parent.parent / "code" / "results" / "tables"
 OUT = HERE / "sections" / "05_results_generated.tex"
 # Separate files so each table can be placed in the subsection that discusses it. One
 # combined file would force every generated table to appear where the first one is
