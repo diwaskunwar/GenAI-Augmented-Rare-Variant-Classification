@@ -96,6 +96,10 @@ stage_inputs() {
     for src in "$CODE"/results/tables/metrics_esm150m_*.csv; do
       cp "$src" "$STAGE/"
     done
+    # The protein/mutant to VariationID crosswalk, for the temporal stage. Under a
+    # megabyte; the 422 MB ClinVar summary it joins against is fetched on the kernel.
+    [[ -f "$CODE/data/processed/clinvar_overlap.parquet" ]] &&
+      cp "$CODE/data/processed/clinvar_overlap.parquet" "$STAGE/"
     shopt -u nullglob
   fi
 

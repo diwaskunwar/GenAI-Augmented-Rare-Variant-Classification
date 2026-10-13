@@ -316,6 +316,50 @@ def stats() -> None:
             publish(path)
 
 
+# --------------------------- do the conclusions depend on when the labels were assigned?
+def temporal() -> None:
+    """Re-evaluate the main comparisons on recent versus older ClinVar classifications.
+
+    The study is measured on one benchmark assembled at one moment, and the obvious
+    objection is that it describes that snapshot rather than the problem. ClinVar records
+    when each classification was last evaluated, so the held-out set can be cut at a date
+    and the comparisons rerun on each side without retraining anything.
+
+    ``variant_summary.txt.gz`` is 422 MB and is fetched here rather than uploaded, since
+    shipping it with every dataset version would cost more transfer than the entire
+    feature set. The consequence is that the file is whichever ClinVar publishes on the
+    day the kernel runs, so the dates may differ slightly from the snapshot the rest of
+    the study used; the run prints the size it fetched so the difference is at least
+    recorded.
+    """
+    link_mounted()
+    raw = CODE / "data" / "raw" / "clinvar"
+    raw.mkdir(parents=True, exist_ok=True)
+    summary = raw / "variant_summary.txt.gz"
+    if not summary.exists():
+        url = ("https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/"
+               "variant_summary.txt.gz")
+        print(f"fetching {url}", flush=True)
+        subprocess.run(["curl", "-sSL", "-o", str(summary), url], check=True)
+    print(f"variant_summary.txt.gz is {summary.stat().st_size / 1e6:.0f} MB", flush=True)
+
+    for name in ("clinvar_overlap.parquet",):
+        hits = [q for q in IN.rglob(name) if q.is_file()]
+        if not hits:
+            raise SystemExit(f"{name} is not mounted; stage it with the dataset")
+        (DATA / name).write_bytes(hits[0].read_bytes())
+
+    arms = [a for a in derive_filtered() if "5x_unfiltered" in a or "1x_unfiltered" in a]
+    sh(["scripts/temporal_sensitivity.py",
+        "--train", str(INTERIM / "features_train.npz"),
+        "--test", str(INTERIM / "features_test.npz"),
+        "--arms", *arms, "--model", "ESM2-150M", "--tag", "temporal_sensitivity"],
+       "recent versus older classifications")
+    tables = CODE / "results" / "tables"
+    for name in ("temporal_sensitivity.csv", "temporal_sensitivity.md"):
+        publish(tables / name)
+
+
 # ------------------------------- does the fivefold threshold result survive redrawing?
 def ratio_replicates() -> None:
     """Three further draws of the threshold policy at fivefold, end to end.
@@ -485,6 +529,9 @@ if stage("ratio"):
 # previous kernel's arms and call them this one's.
 if stage("ratio_replicates"):
     ratio_replicates()
+
+if stage("temporal"):
+    temporal()
 
 if stage("train_arms"):
     train_arms()
