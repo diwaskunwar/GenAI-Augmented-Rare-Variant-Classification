@@ -75,6 +75,13 @@ stage_inputs() {
   # produced and this machine now holds. They are several hundred megabytes and are
   # useless to a generation kernel, so they travel only when asked for:
   #   STAGE_SYN=1 STAGES=train_arms bash train/kaggle_extras_launch.sh --push
+  # One megabyte, and the stage that needs it (temporal) is otherwise a late discovery:
+  # v11 lost a fifteen-hour run to its absence. Cheaper to send it every time.
+  if [[ -f "$CODE/data/processed/clinvar_overlap.parquet" ]]; then
+    cp "$CODE/data/processed/clinvar_overlap.parquet" "$STAGE/"
+    echo "    staged clinvar_overlap.parquet (1M)"
+  fi
+
   if [[ "${STAGE_SYN:-0}" == "1" ]]; then
     local staged=0
     shopt -s nullglob
@@ -98,8 +105,7 @@ stage_inputs() {
     done
     # The protein/mutant to VariationID crosswalk, for the temporal stage. Under a
     # megabyte; the 422 MB ClinVar summary it joins against is fetched on the kernel.
-    [[ -f "$CODE/data/processed/clinvar_overlap.parquet" ]] &&
-      cp "$CODE/data/processed/clinvar_overlap.parquet" "$STAGE/"
+    :  # clinvar_overlap.parquet is staged unconditionally, above this block
     shopt -u nullglob
   fi
 
