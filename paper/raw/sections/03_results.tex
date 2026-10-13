@@ -235,6 +235,43 @@ gain; here the per-gene view supplies a gain that pooling conceals. The lesson i
 one measure is optimistic and the other pessimistic. It is that they answer different
 questions, and that the clinical question is the per-gene one in both cases.
 
+\paragraph{Redrawn three more times.}
+The first of those qualifications --- that the result rested on a single sample from the
+generator --- can now be removed. We drew the fivefold threshold set three further times
+under independent generation seeds and carried each draw through filtering,
+featurisation, training and evaluation unchanged
+(Tables~\ref{tab:ratio-replication} and~\ref{tab:ratio-draws}). The paired per-gene gain
+is $+0.0398$, $+0.0402$, $+0.0386$ and $+0.0387$ across the four draws: a standard
+deviation of 0.0008 against an effect of 0.039, and no tier changes sign in any draw.
+Whatever this arm measures, it is not the luck of one sample. That matters here more than
+it would elsewhere, because Section~\ref{sec:results-variance} showed the per-gene
+measure flipping sign across draws of the \emph{neighbour} arm; the same test applied to
+this arm does not.
+
+\input{sections/05_ratio_replication_generated}
+
+Two things replication does not do are worth stating plainly. It does not address the
+multiplicity problem, because the four draws re-test the same cell of the same table ---
+the cell selected for having the smallest $p$-value among twelve --- and redrawing a
+hypothesis that was selected cannot correct for having selected it. Nor are the four
+$p$-values independent evidence that could be pooled: every draw is scored against the
+same held-out variants and the same baseline, so their errors are shared by construction.
+Applying Benjamini--Hochberg across the replicate draws would reject seven of twelve
+hypotheses, and we do not report that as a corrected result, because twelve correlated
+re-tests of one arm are not twelve hypotheses. The twelve-test correction that applies is
+the one in Table~\ref{tab:ratio}, and it still rejects nothing. What the replication
+establishes is narrower and still worth having: the size and the direction of this effect
+are properties of the method rather than of the sample that produced it.
+
+The per-tier pattern runs against the obvious expectation. The tier with the largest point
+estimate, \texttt{ultra\_sparse}, is the one that reaches significance in no draw at all
+($p = 0.063$, $0.172$, $0.162$, $0.085$), while \texttt{sparse} reaches it in three of
+four. Between 115 and 128 genes carry the ultra-sparse tier in a given draw, each with ten
+or fewer held-out variants, which makes it the least powered stratum in the study; this is
+therefore a statement about power rather than about where augmentation acts. It does mean
+that the tier the method exists to serve is the tier where its benefit is least
+demonstrable, which is the uncomfortable shape this result has throughout.
+
 \paragraph{What this does and does not overturn.}
 It does not overturn the label-channel result, which is a statement about disagreement
 between rules and is unaffected by whether either rule eventually helps. If anything the
@@ -249,10 +286,15 @@ remains what the one-fold data show.
 What it does suggest, without establishing, is that generative augmentation may not be
 uniformly inert. Under the policy that manufactures fewer pathogenic labels, and at a
 ratio five times larger than the one commonly reported, there is an effect large enough
-and consistent enough across tiers to be worth a dedicated experiment --- which is a
-weaker statement than the arm's nominal $p$-value invites, and the strongest one the
-twelve-test correction permits. We flag it as the most promising direction for a
-replication rather than as a result this paper has secured.
+and consistent enough across tiers to be worth a dedicated experiment, and it now
+reproduces across independent draws of the generator. It is still not established, and
+replication is not what would establish it: the obstacle is that the arm was selected
+from a table of twelve comparisons, and no amount of redrawing a selected cell repairs
+that. What would settle it is an arm specified in advance --- the fivefold threshold
+policy, the combined set, the paired per-gene test --- run once against data held back
+for it. That experiment is cheap now that the generation is known to be stable, and
+Section~\ref{sec:limits} records it as the next step. We report the effect as
+reproducible and uncorrected, which is exactly as much as the evidence supports.
 
 \subsection{Do the conclusions survive the disputed labels?}
 \label{sec:results-sensitivity}

@@ -85,17 +85,19 @@ Fivefold sweep (both policies) & 4.4 & Kaggle \\
 Classifier families (all genes, and $\geq 4$) & 0.3 & Kaggle \\
 Training 13 arms & 8.4 & Kaggle \\
 Significance and variance reports & 1.3 & Kaggle \\
+Fivefold threshold replicates (3 draws) & 6.0 & Kaggle \\
 \midrule
-total & $\approx$31 & \\
+total & $\approx$37 & \\
 \bottomrule
 \end{tabular}
 \end{center}
 
 The fivefold sweep is dominated by featurising 54{,}152 synthetic variants per policy at
 roughly 102 minutes each; training is dominated by the per-gene refits, which are one fit
-per gene per arm. The complete set of results is reproducible in about a day and a half of
-a single commodity accelerator, within the free weekly quota of one Kaggle account across
-two weeks.
+per gene per arm. Replicating the fivefold threshold arm costs 6.0 hours for the same
+reason: three draws at 99 minutes of featurisation each account for 4.9 of them. The
+complete set of results is reproducible in under two days of a single commodity
+accelerator, within the free weekly quota of one Kaggle account across two weeks.
 
 \paragraph{Why the platform changed.} Colab's free tier allocates accelerators on
 availability, and the supervising log for the initial grid records twelve launch attempts
@@ -141,8 +143,12 @@ The claims in this paper are falsifiable with the released material, and we stat
         regularisation setting per family; a stronger per-gene configuration would
         overturn the recommendation, and we would regard that as the most useful possible
         response to this paper.
-  \item \textbf{The fivefold result} fails if it does not survive redrawing. We report it
-        from a single draw, with its margin over the measured draw-to-draw spread as the
-        justification, which is weaker than a replicate would be. Three further draws of
-        the threshold policy at fivefold would settle it, at a cost of roughly 9 GPU-hours.
+  \item \textbf{The fivefold result} would have failed if it had not survived redrawing.
+        It was first reported from a single draw, justified only by its margin over the
+        measured draw-to-draw spread. We have since run the three further draws this
+        route called for, at a cost of 6.0 GPU-hours: the per-gene gain reproduces as
+        $+0.0398$, $+0.0402$, $+0.0386$ and $+0.0387$, with no tier changing sign. The
+        route the result can still fail by is the remaining one: it was selected as the
+        smallest of twelve $p$-values, and only an arm specified in advance can clear
+        that.
 \end{itemize}

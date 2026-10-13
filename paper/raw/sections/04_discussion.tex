@@ -25,7 +25,8 @@ experiments ran.
     experiment is the cleanest instance: identical molecules, identical retention under
     filtering, and one policy yields nothing ($-0.001$, $p = 0.93$) while the other
     yields this study's only nominally significant per-gene gain ($+0.0398$,
-    uncorrected $p = 0.0078$).
+    uncorrected $p = 0.0078$), which reproduces across four independent draws of the
+    generator to within 0.002.
 
   \item[C3, filtering flips the sign.] \emph{Falsified.} We predicted plausibility
     filtering would convert a harmful arm into a helpful one somewhere. It never did. It
@@ -38,9 +39,9 @@ experiments ran.
     (Section~\ref{sec:results-ratio}). Measured per gene at ESM2-150M on all tiers
     combined, the neighbour policy is inert at both ratios ($-0.011$ at $1\times$,
     $-0.001$ at $5\times$; $p = 0.43$ and $p = 0.93$), while the threshold policy rises
-    from $+0.014$ ($p = 0.25$) to $+0.0398$ (uncorrected $p = 0.0078$). The direction is
-    therefore
-    established and differs by policy. Curvature is not: two ratios fix a slope, not a
+    from $+0.014$ ($p = 0.25$) to $+0.0398$ (uncorrected $p = 0.0078$), the latter
+    reproducing across four draws with a standard deviation of 0.0008. The direction is
+    therefore established and differs by policy. Curvature is not: two ratios fix a slope, not a
     shape, and the prediction as posed asked for a shape. We report direction and leave
     non-monotonicity open rather than draw a curve through two points.
 
@@ -129,11 +130,14 @@ interval over proteins; refitting variance is zero by construction, because the 
 is deterministic. Generation variance was measured rather than assumed: four independent
 draws under the neighbour policy at $1\times$ (Section~\ref{sec:results-variance}) give
 tier-level gains reproducible to within 0.004, and a per-gene quantity whose sign is not
-stable across draws. The remaining gap is coverage rather than absence. Replicates exist
-for one policy at one ratio, so the spread reported here is assumed, not shown, to
-characterise the threshold arms and the $5\times$ sets; the $+0.0398$ result in particular
-rests on a single draw, and its margin over the measured spread is the reason we report it
-rather than a demonstration that it would survive redrawing.
+stable across draws. We subsequently drew the threshold policy at $5\times$ three further
+times (Section~\ref{sec:results-ratio}), which closes the coverage gap for the one arm
+where it mattered: the per-gene gain reproduces to within 0.002, with a standard deviation
+of 0.0008 and no tier changing sign. Replicates still do not exist for the filtered arms
+or for the $1\times$ threshold sets, so the spread reported for those remains assumed
+rather than shown. What replication cannot supply for any of them is protection against
+selection: the $5\times$ threshold arm was chosen as the smallest of twelve $p$-values,
+and redrawing a chosen cell does not correct that.
 
 \paragraph{The labels themselves.} 12.1\% of matched benchmark variants are classified
 inconsistently by the submitting laboratories. A test set built on such labels has an
@@ -156,11 +160,6 @@ afford to ask is explicit, and so that a reader with more compute can finish the
     $1\times$ and $5\times$. Two points fix a slope, not the shape C4 predicted; the
     $20\times$ arm specified in Section~\ref{sec:methods} would settle it. C4 is
     accordingly reported as partially tested and \emph{pending} rather than resolved.
-  \item[Replication breadth for the fivefold result ($\approx$9 GPU-hours per policy).]
-    We replicate the neighbour policy at $1\times$ across four draws. The threshold arm
-    at $5\times$, which is the only augmentation effect to reach nominal significance,
-    rests on a single draw; its margin over the measured spread is the reason we report
-    it, which is weaker than replication would be.
   \item[A third encoder scale ($\approx$10 GPU-hours).] Magnitudes attenuate from
     ESM2-8M to ESM2-150M. Whether they decay to nothing at ESM2-650M is a measurable
     trend we could not afford a third point for, so we state the attenuation and decline
