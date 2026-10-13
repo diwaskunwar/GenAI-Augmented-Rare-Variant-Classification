@@ -218,6 +218,93 @@ def generate(tag: str, policy: str, ratio: int, seed: int) -> None:
     publish(feats)
 
 
+def link_mounted() -> None:
+    """Point the code tree at the arms on the read-only mount.
+
+    Symlinks rather than copies: two of these are 390 MB apiece and numpy reads a link
+    exactly as it reads a file. Metric files are copied, because a later stage writes
+    beside them.
+    """
+    linked = 0
+    for pattern in ("features_syn_*.npz", "synthetic_*_filtered.parquet"):
+        for src in sorted(IN.rglob(pattern)):
+            if not src.is_file():
+                continue
+            dest = INTERIM / src.name
+            if not dest.exists():
+                dest.symlink_to(src)
+                linked += 1
+    tables = CODE / "results" / "tables"
+    tables.mkdir(parents=True, exist_ok=True)
+    copied = 0
+    for src in sorted(IN.rglob("metrics_*.csv")):
+        if src.is_file():
+            (tables / src.name).write_bytes(src.read_bytes())
+            copied += 1
+    print(f"linked {linked} arms, copied {copied} metric files", flush=True)
+
+
+def derive_filtered() -> list[str]:
+    """Build each arm's filtered feature file from its unfiltered one. Returns arm tags."""
+    arms = []
+    for feats in sorted(INTERIM.glob("features_syn_*.npz")):
+        if feats.stem.endswith("_filtered"):
+            continue
+        base = feats.stem.replace("features_syn_", "")
+        arms.append(f"esm150m_{base}_unfiltered={feats}")
+        keep = INTERIM / f"synthetic_{base}_filtered.parquet"
+        if keep.exists():
+            sub = INTERIM / f"features_syn_{base}_filtered.npz"
+            if not sub.exists():
+                sh(["scripts/subset_features.py", "--features", str(feats),
+                    "--keep", str(keep), "--out", str(sub)], f"subset [{base}]")
+            arms.append(f"esm150m_{base}_filtered={sub}")
+    return arms
+
+
+# --------------------------------- uncertainty on the arms the training stage produced
+def stats() -> None:
+    """Paired tests and bootstrap intervals, plus the generation-draw spread.
+
+    Separate from train_arms because that stage takes hours and this one takes minutes:
+    an effect that needs a significance test should not require refitting every arm to
+    get one.
+    """
+    link_mounted()
+    arms = derive_filtered()
+    if not arms:
+        raise SystemExit("no synthetic arms on the mount; nothing to test")
+    print(f"testing {len(arms)} arms", flush=True)
+
+    sh(["scripts/significance.py",
+        "--train", str(INTERIM / "features_train.npz"),
+        "--test", str(INTERIM / "features_test.npz"),
+        "--arms", *arms, "--seeds", "5", "--tag", "significance_150m_full"],
+       "significance over every arm")
+
+    # The four neighbour draws, if their metric files travelled. Re-run here rather than
+    # trusting the earlier report: its verdict sentence was worded backwards.
+    tables = CODE / "results" / "tables"
+    draws = [t for t in ("esm150m_neighbour_1x_unfiltered",
+                         "esm150m_neighbour_1x_seed1_unfiltered",
+                         "esm150m_neighbour_1x_seed2_unfiltered",
+                         "esm150m_neighbour_1x_seed3_unfiltered")
+             if (tables / f"metrics_{t}.csv").exists()]
+    if len(draws) >= 2 and (tables / "metrics_esm150m_baseline.csv").exists():
+        sh(["scripts/generation_variance.py",
+            "--baseline", "esm150m_baseline", "--arms", *draws,
+            "--model", "ESM2-150M", "--claimed", "0.0248",
+            "--tag", "generation_variance_150m"],
+           "spread across generation draws")
+    else:
+        print(f"only {len(draws)} draw metric file(s) mounted; skipping the spread",
+              flush=True)
+
+    for path in sorted(tables.glob("*")):
+        if path.is_file() and path.suffix in (".csv", ".md", ".json"):
+            publish(path)
+
+
 # --------------------- train whatever arms are mounted (runs last; see the call at the end)
 def train_arms() -> None:
     """Fit and score every synthetic arm whose features are on the mount.
@@ -231,20 +318,7 @@ def train_arms() -> None:
     same code trains the generation-seed replicates and the 5x ratio sweep without being
     edited between kernels.
     """
-    # The arms arrive on the read-only mount, while everything downstream addresses them
-    # through the code tree. Symlinks rather than copies: these are 390 MB apiece and
-    # numpy reads a link exactly as it reads a file.
-    linked = 0
-    for pattern in ("features_syn_*.npz", "synthetic_*_filtered.parquet"):
-        for src in sorted(IN.rglob(pattern)):
-            if not src.is_file():
-                continue
-            dest = INTERIM / src.name
-            if not dest.exists():
-                dest.symlink_to(src)
-                linked += 1
-    print(f"linked {linked} mounted artefacts into {INTERIM}", flush=True)
-
+    link_mounted()
     syn = sorted(INTERIM.glob("features_syn_*.npz"))
     syn = [p for p in syn if not p.stem.endswith("_filtered")]
     if not syn:
@@ -326,6 +400,9 @@ if stage("ratio"):
 # previous kernel's arms and call them this one's.
 if stage("train_arms"):
     train_arms()
+
+if stage("stats"):
+    stats()
 
 print("\nALL DONE", flush=True)
 for path in sorted(OUT.glob("*")):

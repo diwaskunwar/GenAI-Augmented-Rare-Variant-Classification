@@ -136,7 +136,9 @@ def main() -> None:
     if args.claimed is not None:
         worst = float(summary["sd_delta"].max())
         tier = summary.loc[summary["sd_delta"].idxmax(), "tier"]
-        verdict = ("smaller than" if abs(args.claimed) > worst else
+        # Reads in the direction of the claim: a claimed effect bigger than the spread
+        # stands clear of it, one of the same order is indistinguishable from it.
+        verdict = ("larger than" if abs(args.claimed) > worst else
                    "no larger than" if abs(args.claimed) > worst / 2 else "dwarfed by")
         lines += [
             "## Against what the manuscript claims",
