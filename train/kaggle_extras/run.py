@@ -316,6 +316,80 @@ def stats() -> None:
             publish(path)
 
 
+# ------------------------------- does the fivefold threshold result survive redrawing?
+def ratio_replicates() -> None:
+    """Three further draws of the threshold policy at fivefold, end to end.
+
+    This is the experiment the manuscript names as its own falsification route. The
+    +0.0398 result rests on one draw and reaches only nominal significance, because it is
+    one of twelve tests in its table; replicating it makes it a single pre-specified
+    hypothesis, which needs no multiplicity correction, and shows directly whether its
+    sign is stable under resampling of the generator.
+
+    Generation, training and the spread all happen here rather than across three kernels,
+    because each round trip costs a 1.2 GB upload to move feature files that already
+    exist on the machine that made them. Budget at roughly nine hours against a twelve
+    hour cap: 2 hours per draw, then one fit per arm. Every artefact publishes as it
+    lands, so a kernel killed late still returns the draws it finished.
+    """
+    link_mounted()
+    tables = CODE / "results" / "tables"
+
+    for seed in (1, 2, 3):
+        generate(f"threshold_5x_seed{seed}", "threshold", 5, seed)
+
+    # Seed 0 is the arm already reported; it is on the mount from the previous upload and
+    # is the draw the other three are being compared against.
+    draws = ["threshold_5x"] + [f"threshold_5x_seed{s}" for s in (1, 2, 3)]
+
+    sh(["models/train_eval.py",
+        "--train", str(INTERIM / "features_train.npz"),
+        "--test", str(INTERIM / "features_test.npz"),
+        "--tag", "esm150m_baseline"],
+       "baseline (real data only)")
+    publish(tables / "metrics_esm150m_baseline.csv")
+
+    trained: list[tuple[str, Path]] = []
+    for tag in draws:
+        feats = INTERIM / f"features_syn_{tag}.npz"
+        if not feats.exists():
+            print(f"  {feats.name} missing; skipping {tag}", flush=True)
+            continue
+        name = f"esm150m_{tag}_unfiltered"
+        sh(["models/train_eval.py",
+            "--train", str(INTERIM / "features_train.npz"),
+            "--test", str(INTERIM / "features_test.npz"),
+            "--augment", str(feats), "--tag", name],
+           f"train [{name}]")
+        publish(tables / f"metrics_{name}.csv")
+        trained.append((name, feats))
+
+    if len(trained) >= 2:
+        sh(["scripts/generation_variance.py",
+            "--baseline", "esm150m_baseline", "--arms", *[n for n, _ in trained],
+            "--model", "ESM2-150M", "--claimed", "0.0398",
+            "--tag", "generation_variance_threshold_5x"],
+           "spread across threshold fivefold draws")
+        for name in ("generation_variance_threshold_5x.csv",
+                     "generation_variance_threshold_5x.md"):
+            publish(tables / name)
+
+        # The paired test, now on a single pre-specified hypothesis rather than one of
+        # twelve, and across every draw rather than the first one.
+        arms = [f"{n}={f}" for n, f in trained]
+        sh(["scripts/significance.py",
+            "--train", str(INTERIM / "features_train.npz"),
+            "--test", str(INTERIM / "features_test.npz"),
+            "--arms", *arms, "--seeds", "1",
+            "--tag", "significance_threshold_5x_draws"],
+           "paired tests for every fivefold draw")
+        for name in ("significance_threshold_5x_draws.csv",
+                     "significance_threshold_5x_draws.md"):
+            publish(tables / name)
+    else:
+        print(f"only {len(trained)} draw(s) trained; no spread computed", flush=True)
+
+
 # --------------------- train whatever arms are mounted (runs last; see the call at the end)
 def train_arms() -> None:
     """Fit and score every synthetic arm whose features are on the mount.
@@ -409,6 +483,9 @@ if stage("ratio"):
 # Training runs last whatever else is selected: an arm must exist before it can be fitted,
 # and in a kernel that both generates and trains, ordering it any other way would score the
 # previous kernel's arms and call them this one's.
+if stage("ratio_replicates"):
+    ratio_replicates()
+
 if stage("train_arms"):
     train_arms()
 
