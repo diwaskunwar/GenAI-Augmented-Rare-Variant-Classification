@@ -180,7 +180,15 @@ per-protein AUROC, because a few variant-rich proteins otherwise dominate the po
 figure and the question is about typical rare genes. Effects carry a paired Wilcoxon
 signed-rank test over per-protein AUROC and a percentile bootstrap that resamples
 \emph{proteins}; resampling variants would give intervals far too narrow, because variants
-within a protein share a sequence, a wild type and a label distribution.
+within a protein share a sequence, a wild type and a label distribution. Treating each
+gene as one paired observation and testing the differences with a signed-rank test is the
+standard non-parametric comparison of two methods across many datasets
+\citep{demsar2006}, and a gene here plays the part of a dataset: its own variants, its own
+sequence, its own difficulty. Where a table reports several tests we give uncorrected
+$p$-values and state the number of comparisons alongside them, so that a reader may apply
+whichever correction they consider appropriate \citep{benjamini1995fdr}; we flag
+explicitly in Section~\ref{sec:results-ratio} the one result whose interpretation turns on
+that choice.
 
 Alongside the augmentation arms we compare how the classifier is \emph{fitted}, holding
 the evaluation fixed at AUROC within each gene averaged over genes. \textbf{Per gene}

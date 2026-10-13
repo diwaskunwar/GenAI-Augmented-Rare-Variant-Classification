@@ -129,7 +129,8 @@ proteins} rather than variants, and with paired Wilcoxon tests over per-protein 
 Each arm was also refitted under several seeds; the spread is exactly zero, which is a
 property of the estimator rather than a reassuring result, since L-BFGS logistic
 regression on a fixed design matrix is deterministic. The stochasticity that would matter
-is in generation, and varying that costs a full feature-extraction pass per replicate.
+is in generation, which costs a full feature-extraction pass per replicate. We paid that
+cost; Section~\ref{sec:results-variance} reports what it bought.
 
 Of the twelve arm-by-tier comparisons in the complete grid, two reach $p < 0.05$, and both
 are in \texttt{sparse} rather than \texttt{ultra\_sparse} (Table~\ref{tab:significance}).
@@ -149,6 +150,109 @@ $+0.0893$ it gained at ESM2-8M. Its filtered counterpart falls from $+0.0661$ to
 ($p = 0.24$) and no longer survives. The single place where augmentation helped is
 therefore reproducible, and small enough that a fourfold attenuation is sufficient to
 remove it from one of the two arms that showed it.
+
+\subsection{Redrawing the same experiment}
+\label{sec:results-variance}
+
+Every augmentation number reported so far rests on a single sample. The generator proposes
+substitutions stochastically, so a second draw yields different molecules, a different
+trained model and a different AUROC, and until now the size of that difference was
+unmeasured. We drew three further samples under the neighbour policy at one-fold, each
+generated, filtered, featurised, trained and evaluated exactly as the original, and
+compared all four against the same baseline (Table~\ref{tab:variance}).
+
+\input{sections/05_variance_generated}
+
+The tier-level quantities are stable. The \texttt{ultra\_sparse} gain reproduces at
+$+0.043 \pm 0.004$ across four draws, a range of 0.009, which is reassuring for the
+descriptive claim that pooled augmentation appears to help in that tier. The per-gene
+quantity is not stable: its mean is $-0.005$ with a standard deviation of 0.005, and its
+sign changes between draws. One of the four samples reports augmentation helping the
+typical gene; the other three report it hurting.
+
+Benchmark comparisons that vary only the training seed are known to understate the
+variance that matters, because the larger sources sit in data sampling rather than in
+optimisation \citep{bouthillier2021variance}. That is exactly the situation here, in an
+acute form: the estimator contributes no variance at all, and the data sampling is the
+generator itself.
+
+This is worth stating precisely, because it is a stronger statement than a large $p$-value.
+A non-significant result says the data cannot distinguish the effect from zero. A sign that
+flips under resampling of the generator says that the experiment, rerun with nothing
+changed but a random seed, would have reported the opposite direction. Any single-draw
+per-gene claim in this literature --- including the one this study would have made had we
+stopped at one sample --- carries that exposure whether or not it is acknowledged.
+
+The measurement also puts the surviving effect in proportion. The $+0.0248$ that the
+unfiltered \texttt{threshold} arm retains at ESM2-150M is roughly five times the largest
+draw-to-draw standard deviation observed here, so it stands clear of generator resampling
+noise. That is the comparison that licenses reporting it at all.
+
+\subsection{Five-fold augmentation, and the one arm that works}
+\label{sec:results-ratio}
+
+Claim~C4 --- that more synthetic data helps --- had not been tested, since only the
+one-fold ratio was run. We generated five-fold sets under both policies. The controlled
+design holds exactly at the larger ratio: both policies propose the same 54{,}152
+molecules, and the plausibility filters retain the same 42{,}090 of them, to the variant.
+What differs is the labelling, and it differs substantially: the neighbour rule calls
+31.2\% of the set pathogenic where the threshold rule calls 17.5\% pathogenic.
+
+The outcomes differ accordingly (Table~\ref{tab:ratio}).
+
+\input{sections/05_ratio_generated}
+
+Five times as much synthetic data does not rescue the neighbour policy. Both neighbour
+arms are flat and non-significant at every tier, as they were at one-fold; the additional
+data simply supplies more of the same manufactured labels.
+
+The threshold policy behaves differently. Its unfiltered arm improves per-gene
+discrimination by $+0.0398$ across all tiers combined over 360 genes, at a nominal
+$p = 0.0078$ --- the only augmentation result anywhere in this study to reach even nominal
+significance under a paired per-gene test on the combined set. We report it, and we attach
+three qualifications that together determine how much weight it can bear.
+
+First, neither individual tier reaches significance: \texttt{ultra\_sparse} gives
+$+0.047$ at $p = 0.063$ and \texttt{sparse} gives $+0.034$ at $p = 0.050$. The combined
+row is significant while its two components are not, which is what one expects when a
+consistent effect is split across two underpowered strata, but it means the result rests
+on the aggregate.
+
+Second, and decisively, the effect does not survive correction for the twelve tests the
+table reports. Bonferroni would require $p < 0.0042$. Controlling the false discovery rate
+instead \citep{benjamini1995fdr}, which is the less conservative choice and the more
+appropriate one for a table of this shape, requires $p \le 0.0042$ at the first rank and
+rejects no hypothesis in the table at all. The quoted $p = 0.0078$ is therefore a nominal,
+uncorrected value, and we report it as such. On the evidence here the fivefold threshold
+effect is suggestive and not established.
+
+Third, and most consequential for the argument of this paper, the pooled and per-gene
+measures disagree about this arm in the direction opposite to everything else reported
+here. Pooled AUROC for threshold at five-fold is 0.7713 against a baseline of 0.7859 ---
+pooling says the arm is \emph{worse} --- while the paired per-gene test says it is better.
+Elsewhere in this study pooling flattered augmentation and the per-gene view withdrew the
+gain; here the per-gene view supplies a gain that pooling conceals. The lesson is not that
+one measure is optimistic and the other pessimistic. It is that they answer different
+questions, and that the clinical question is the per-gene one in both cases.
+
+\paragraph{What this does and does not overturn.}
+It does not overturn the label-channel result, which is a statement about disagreement
+between rules and is unaffected by whether either rule eventually helps. If anything the
+five-fold experiment sharpens it: on molecules that are identical variant for variant and
+survive filtering identically, one labelling rule produces no measurable effect
+($-0.001$, $p = 0.93$) and the other produces this study's only significant per-gene gain.
+The same sequences, the same filters, the same encoder and the same classifier; only the
+manufactured labels differ, and the entire difference in outcome follows from them. Nor
+does it overturn the finding that the one-fold headline was a pooling artefact, which
+remains what the one-fold data show.
+
+What it does suggest, without establishing, is that generative augmentation may not be
+uniformly inert. Under the policy that manufactures fewer pathogenic labels, and at a
+ratio five times larger than the one commonly reported, there is an effect large enough
+and consistent enough across tiers to be worth a dedicated experiment --- which is a
+weaker statement than the arm's nominal $p$-value invites, and the strongest one the
+twelve-test correction permits. We flag it as the most promising direction for a
+replication rather than as a result this paper has secured.
 
 \subsection{Do the conclusions survive the disputed labels?}
 \label{sec:results-sensitivity}

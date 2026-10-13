@@ -1,0 +1,117 @@
+% 08_annexure
+\appendix
+\section*{Annexure}
+\addcontentsline{toc}{section}{Annexure}
+\label{sec:annexure}
+\renewcommand{\thetable}{A\arabic{table}}
+% hyperref builds its anchors from \theHtable, which is unaffected by the line above, so
+% resetting the counter would mint a second @table.1 and warn on every annexure table.
+\renewcommand{\theHtable}{annex.\arabic{table}}
+\setcounter{table}{0}
+
+This annexure holds material that supports the body without belonging in it: the complete
+set of arms rather than the ones that bear on a claim, the robustness checks whose
+conclusions are quoted in the text, and the information a reader would need to repeat the
+work. Every table here is generated from the result files by
+\texttt{paper/make\_results.py}; none is transcribed.
+
+\subsection*{A.1 Every arm, at the larger encoder}
+
+Section~\ref{sec:results} reports the arms that bear on a claim. Table~\ref{tab:annex-arms}
+gives all of them. The quantities are pooled within tier, which is the measurement
+Section~\ref{sec:artefact} argues should not be read as a per-gene effect; they appear here
+because the gap between this table and the paired tests is itself one of the paper's
+results, and a reader should be able to see both.
+
+\input{sections/08_annex_arms_generated}
+
+\subsection*{A.2 Does the central result depend on logistic regression?}
+
+Every supervised number in the body comes from one estimator. If the per-gene failure were
+a property of that choice rather than of the regime, the central negative result would be
+much weaker. Tables~\ref{tab:annex-families} and~\ref{tab:annex-families-min4} repeat the
+comparison under a linear model, two tree ensembles and a small neural network, both on all
+genes with a defined per-gene AUROC and on the 311 genes with at least four held-out
+variants.
+
+\input{sections/08_annex_families_generated}
+
+The pooled estimator leads under every family, by $+0.14$ to $+0.29$, with $p$ below
+$10^{-8}$ in all eight comparisons. The conclusion in Section~\ref{sec:results-estimator}
+is therefore a property of fitting a classifier to roughly a dozen labelled points in a
+space of several hundred dimensions, not of the particular classifier used.
+
+One row of those tables is deliberately not claimed in the body. The margin of the pooled
+estimator over the \emph{untrained} zero-shot score, restricted to evaluable genes, is
+positive under all four families but ranges from $p = 0.048$ to $p = 0.058$; only the
+neural network clears conventional significance decisively. A result that depends on which
+of four arbitrary estimators was chosen is not a result, and we report the comparison
+rather than resolve it.
+
+\subsection*{A.3 Spread across generation draws}
+
+Table~\ref{tab:annex-variance} gives the extremes behind the summary in
+Table~\ref{tab:variance}. The range column is the quantity to which any single-draw
+result is exposed.
+
+\input{sections/08_annex_variance_generated}
+
+For the per-gene measure that range spans zero, which is the basis for
+the statement in Section~\ref{sec:results-variance} that a reseeded run would have
+reported the opposite direction.
+
+\subsection*{A.4 Reproducing the computation}
+
+\paragraph{What runs where.} Feature extraction, generation, filtering and all model
+fitting were executed on a single rented GPU (NVIDIA T4, 16\,GB) through a scripted kernel
+interface; no stage was run on local hardware. The kernel executes the repository's own
+scripts from an uploaded archive rather than reimplementations of them, so the code that
+produced every number in this manuscript is the code the test suite covers.
+
+\paragraph{Cost.} The four-arm grid at ESM2-8M is approximately 3 GPU-hours. The ESM2-150M
+replication is approximately 11 GPU-hours. The three generation replicates are
+approximately 3 GPU-hours. The fivefold sweep is approximately 4.5 GPU-hours, dominated by
+featurising 54{,}152 synthetic variants per policy at roughly 102 minutes each. Model
+fitting and all statistics together are under 2 GPU-hours. The complete set of results is
+therefore reproducible for well under a day of a single commodity accelerator.
+
+\paragraph{Determinism.} Splits are built with a fixed seed and are byte-identical across
+runs. Generation is seeded explicitly, and the four draws reported in
+Section~\ref{sec:results-variance} are seeds 0 through 3. Classifier fitting is
+deterministic: L-BFGS logistic regression on a fixed design matrix returns the same
+solution regardless of the seed, which is why the seed-variance column of every
+significance table is exactly zero. That column bounds nothing and should not be read as
+if it did.
+
+\paragraph{Verification rather than assumption.} The controlled design --- that both
+labelling policies receive bit-identical molecules --- is the premise the central result
+rests on, and nothing in the implementation enforces it; it holds only because the proposal
+sampler consumes the same random draws under either policy. It is therefore checked rather
+than assumed, by \texttt{scripts/verify\_policy\_identity.py}, which compares the two
+policies' variant sets and their feature matrices and fails the run on any difference. At
+the fivefold ratio the check is visible in the outputs themselves: both policies propose
+54{,}152 variants and both retain 42{,}090 under the plausibility filters, to the variant.
+
+\subsection*{A.5 What a reader would need to challenge this}
+
+The claims in this paper are falsifiable with the released material, and we state how.
+
+\begin{itemize}
+  \item \textbf{The label-channel result} fails if the two policies can be shown to
+        receive different molecules. The verification script above is the place to look,
+        and the synthetic variant tables are released so the comparison can be redone
+        independently.
+  \item \textbf{The pooling artefact} fails if the per-gene and pooled quantities can be
+        reconciled --- that is, if the pooled gain survives a paired test over genes. The
+        per-gene AUROC for every gene under every estimator is released, so the test can
+        be rerun without refitting anything.
+  \item \textbf{The estimator result} fails if a per-gene classifier can be configured to
+        beat a pooled one on this benchmark. We tested four families and one
+        regularisation setting per family; a stronger per-gene configuration would
+        overturn the recommendation, and we would regard that as the most useful possible
+        response to this paper.
+  \item \textbf{The fivefold result} fails if it does not survive redrawing. We report it
+        from a single draw, with its margin over the measured draw-to-draw spread as the
+        justification, which is weaker than a replicate would be. Three further draws of
+        the threshold policy at fivefold would settle it, at a cost of roughly 9 GPU-hours.
+\end{itemize}

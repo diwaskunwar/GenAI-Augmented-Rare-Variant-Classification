@@ -448,3 +448,32 @@ four-element sets can only be 0, 1/7, 1/3, 3/5 or 1. The median therefore came o
 exactly 0.6 for all four arms, which would have been published as four identical numbers
 implying the arms agree equally. The means are 0.500 to 0.684, a real spread. The table
 now reports the mean and the caption states why.
+
+## The fivefold result, and what was nearly claimed for it
+
+The 5x sweep produced the only augmentation effect in the study to reach nominal
+significance under the paired per-gene test: threshold-unfiltered, +0.0398 over 360 genes,
+p = 0.0078. Three things nearly went wrong in writing it up.
+
+First, the number was read off the arm-comparison table before any test existed, where it
+appeared simply as the largest macro per-gene delta anywhere in the work. Writing it in at
+that point would have published an untested macro delta, which is the exact error the
+pooling-artefact result exists to warn against. It was held back until `significance.py`
+had run on it.
+
+Second, a draft sentence said a false-discovery-rate correction "would retain it". That was
+asserted, not computed. Computing it shows Benjamini--Hochberg requires p <= 0.00417 at the
+first of twelve ranks and rejects every hypothesis in the table. Both corrections fail, and
+the manuscript now says so in the body, the abstract and the conclusions. The claim was
+demoted from "survives a paired test" to "reaches nominal significance, not established".
+
+Third, a caveat was raised and then withdrawn on inspection. The arm is scored over 360
+genes where the neighbour arms are scored over 300, which looked like a differing gene set
+and therefore a confound. Reading `significance.py` shows `keep` is the intersection of
+genes defined under both the arm and the baseline, so the test is already paired on common
+genes, and `n_proteins` counts genes whose AUROC *moved*, not genes compared. The caveat
+was wrong and was dropped rather than hedged into the text.
+
+What the result does not disturb: the label-channel finding, which it sharpens (identical
+molecules, identical filter retention, one policy inert and the other not), and the
+one-fold pooling artefact, which remains what the one-fold data show.

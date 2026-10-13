@@ -13,6 +13,7 @@ Usage
 from __future__ import annotations
 
 import argparse
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -28,6 +29,11 @@ OUT_VUS = HERE / "sections" / "05_vus_generated.tex"
 OUT_SCALE = HERE / "sections" / "05_scale_generated.tex"
 OUT_ESTIMATOR = HERE / "sections" / "05_estimator_generated.tex"
 OUT_REPLICATION = HERE / "sections" / "05_replication_generated.tex"
+OUT_RATIO = HERE / "sections" / "05_ratio_generated.tex"
+OUT_VARIANCE = HERE / "sections" / "05_variance_generated.tex"
+OUT_ANNEX_ARMS = HERE / "sections" / "08_annex_arms_generated.tex"
+OUT_ANNEX_FAMILIES = HERE / "sections" / "08_annex_families_generated.tex"
+OUT_ANNEX_VARIANCE = HERE / "sections" / "08_annex_variance_generated.tex"
 
 TIERS = ["ultra_sparse", "sparse"]
 # Small counts read badly as digits in running prose, and a caption is prose.
@@ -64,13 +70,21 @@ def arm_label(tag: str) -> str:
     badly inside a narrow table column; the rendered cell breaks mid-word. The table is
     for a reader, so the policy/ratio/filter facets are spelled out instead.
     """
-    name = tag.removeprefix("proof_")
+    name = tag.removeprefix("proof_").removeprefix("esm150m_")
     for suffix, shown in (("_unfiltered", "unfiltered"), ("_filtered", "filtered"),
                           ("_filt", "filtered")):
         if name.endswith(suffix):
             head = name[: -len(suffix)]
+            # Replicates carry a trailing _seedN, which would otherwise be parsed as the
+            # ratio and leave a literal underscore in the policy -- a LaTeX error, not
+            # merely an ugly label.
+            seed = ""
+            match = re.search(r"_seed(\d+)$", head)
+            if match:
+                seed = f", draw {match.group(1)}"
+                head = head[: match.start()]
             policy, _, ratio = head.rpartition("_")
-            return f"{policy or head} {ratio}, {shown}"
+            return f"{(policy or head).replace('_', ' ')} {ratio}{seed}, {shown}"
     return name.replace("_", " ")
 
 
@@ -247,6 +261,183 @@ def replication_table() -> tuple[str, str] | None:
     if any("--" in row for row in lines):
         caption += r" A dash means the arm has not been run at that scale."
     return "\n".join(lines), caption
+
+
+def ratio_table(tag: str = "significance_150m_5x") -> str | None:
+    """The five-fold arms, with the paired test attached to every row.
+
+    Kept separate from ``significance_table`` for one reason: that table drops the
+    ``all`` tier, which is defensible where the argument is about sparsity but would
+    here delete the only augmentation result in the study that survives a paired test.
+    A table that silently omits the row a reader is looking for is worse than no table.
+    """
+    path = TABLES / f"{tag}.csv"
+    if not path.exists():
+        return None
+    df = pd.read_csv(path)
+    df = df[(df["arm"] != "baseline") & df["p_value"].notna()]
+    if df.empty:
+        return None
+    order = {"all": 0, "ultra_sparse": 1, "sparse": 2}
+    df = df.assign(_o=df["tier"].map(order).fillna(9)).sort_values(["arm", "_o"])
+    lines = [
+        r"\begin{tabular}{llrrr}",
+        r"\toprule",
+        r"arm & tier & per-gene change & genes moved & $p$ \\",
+        r"\midrule",
+    ]
+    previous = None
+    for _, r in df.iterrows():
+        if previous is not None and r["arm"] != previous:
+            lines.append(r"\addlinespace")
+        previous = r["arm"]
+        tier = r["tier"].replace("_", r"\_")
+        # \textbf does not reach inside math mode, so the number would silently stay
+        # upright while the p-value beside it turned bold.
+        number = fmt(r["paired_delta"], signed=True)
+        delta = f"${number}$"
+        p_cell = f"{r['p_value']:.4f}"
+        if r["p_value"] < 0.05:
+            delta = rf"$\mathbf{{{number}}}$"
+            p_cell = rf"\textbf{{{p_cell}}}"
+        lines.append(
+            rf"{arm_label(r['arm'])} & \texttt{{{tier}}} & {delta} & "
+            rf"{int(r['n_proteins'])} & {p_cell} \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join(lines)
+
+
+def variance_table(tag: str = "generation_variance_150m") -> str | None:
+    """Spread of the same experiment across generation seeds.
+
+    The column that matters is the last one. A tier whose sign is not stable across
+    draws cannot support a directional claim from any single draw, and this study made
+    exactly such a claim before the replicates existed.
+    """
+    path = TABLES / f"{tag}.csv"
+    if not path.exists():
+        return None
+    df = pd.read_csv(path)
+    if df.empty:
+        return None
+    lines = [
+        r"\begin{tabular}{lrrrrl}",
+        r"\toprule",
+        r"tier & draws & mean change & SD & range & sign stable \\",
+        r"\midrule",
+    ]
+    for _, r in df.iterrows():
+        tier = TIER_LABEL.get(r["tier"], r["tier"]).replace("_", r"\_")
+        stable = r"no" if bool(r["sign_flips"]) else r"yes"
+        if bool(r["sign_flips"]):
+            stable = r"\textbf{no}"
+        lines.append(
+            rf"{tier} & {int(r['n_draws'])} & ${fmt(r['mean_delta'], signed=True)}$ & "
+            rf"{r['sd_delta']:.4f} & {r['range_delta']:.4f} & {stable} \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join(lines)
+
+
+def families_table(tag: str, caption: str, label: str) -> str | None:
+    """One classifier-family comparison, for the annexure.
+
+    The manuscript quotes a single family. A reader's reasonable objection is that the
+    central negative result might be a property of logistic regression, so the full
+    four-family comparison belongs in the record even though only its conclusion belongs
+    in the body.
+    """
+    path = TABLES / f"{tag}.csv"
+    if not path.exists():
+        return None
+    df = pd.read_csv(path)
+    if df.empty:
+        return None
+    rows = [
+        r"\begin{tabular}{lrrrrr}",
+        r"\toprule",
+        r"family & per-gene & pooled & difference & $p$ & vs.\ zero-shot \\",
+        r"\midrule",
+    ]
+    names = {"logreg": "logistic regression", "hist_gb": "gradient-boosted trees",
+             "random_forest": "random forest", "mlp": "neural network"}
+    for _, r in df.iterrows():
+        rows.append(
+            rf"{names.get(r['family'], r['family'])} & {r['per_gene']:.4f} & "
+            rf"{r['pooled']:.4f} & ${fmt(r['pooled_minus_per_gene'], signed=True)}$ & "
+            rf"{r['p_value']:.1e} & ${fmt(r['pooled_minus_zero_shot'], signed=True)}$ "
+            rf"({r['p_vs_zero_shot']:.3f}) \\")
+    rows += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join([
+        r"\begin{table}[h]", r"\centering", r"\small", "\n".join(rows),
+        rf"\caption{{{caption}}}", rf"\label{{{label}}}", r"\end{table}",
+    ])
+
+
+def full_arm_table(tag: str = "arm_comparison_esm150m_full_delta") -> str | None:
+    """Every arm trained at ESM2-150M, as AUROC change against the baseline.
+
+    The body reports the arms that bear on a claim. This is the complete set, so that a
+    reader can see the arms that were run and not discussed as well as the ones that were.
+    """
+    path = TABLES / f"{tag}.csv"
+    if not path.exists():
+        return None
+    df = pd.read_csv(path)
+    if df.empty:
+        return None
+    first = df.columns[0]
+    cols = [c for c in ("ultra_sparse", "sparse", "all", "macro_per_protein")
+            if c in df.columns]
+    header = " & ".join(TIER_LABEL.get(c, c) for c in cols)
+    rows = [
+        r"\begin{tabular}{l" + "r" * len(cols) + "}",
+        r"\toprule",
+        rf"arm & {header} \\",
+        r"\midrule",
+    ]
+    for _, r in df.sort_values(first).iterrows():
+        cells = " & ".join(f"${fmt(r[c], signed=True)}$" for c in cols)
+        rows.append(rf"{arm_label(str(r[first]))} & {cells} \\")
+    rows += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join([
+        r"\begin{table}[h]", r"\centering", r"\small", "\n".join(rows),
+        r"\caption{Every arm trained at ESM2-150M, as AUROC change against the "
+        r"real-data-only baseline. Pooled within tier, so these are the quantities "
+        r"Section~\ref{sec:artefact} argues should not be read as per-gene effects; "
+        r"they are given here for completeness and because the discrepancy between this "
+        r"table and the paired tests is itself one of the paper's results.}",
+        r"\label{tab:annex-arms}", r"\end{table}",
+    ])
+
+
+def variance_draws_table(tag: str = "generation_variance_150m") -> str | None:
+    """Per-draw deltas behind the summary in the body."""
+    path = TABLES / f"{tag}.csv"
+    if not path.exists():
+        return None
+    df = pd.read_csv(path)
+    if df.empty or "min_delta" not in df.columns:
+        return None
+    rows = [
+        r"\begin{tabular}{lrrrr}",
+        r"\toprule",
+        r"tier & lowest draw & highest draw & range & SD \\",
+        r"\midrule",
+    ]
+    for _, r in df.iterrows():
+        tier = TIER_LABEL.get(r["tier"], r["tier"]).replace("_", r"\_")
+        rows.append(
+            rf"{tier} & ${fmt(r['min_delta'], signed=True)}$ & "
+            rf"${fmt(r['max_delta'], signed=True)}$ & {r['range_delta']:.4f} & "
+            rf"{r['sd_delta']:.4f} \\")
+    rows += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join([
+        r"\begin{table}[h]", r"\centering", r"\small", "\n".join(rows),
+        r"\caption{Extremes across the four generation draws, behind the summary in "
+        r"Table~\ref{tab:variance}. The range column is the quantity a single-draw "
+        r"result is exposed to.}",
+        r"\label{tab:annex-variance}", r"\end{table}",
+    ])
 
 
 def vus_table() -> str | None:
@@ -548,6 +739,84 @@ def main() -> None:
                 r"\label{tab:estimator}", r"\end{table}", "",
             ]) + "\n")
         print(f"wrote -> {OUT_ESTIMATOR}")
+
+    ratio = ratio_table()
+    if ratio:
+        OUT_RATIO.write_text(
+            "% GENERATED BY paper/make_results.py -- DO NOT EDIT BY HAND\n\n"
+            + "\n".join([
+                r"\begin{table}[h]", r"\centering", r"\small", ratio,
+                r"\caption{Five-fold augmentation, tested gene by gene. Both policies "
+                r"draw the same 54{,}152 molecules and both retain 42{,}090 of them "
+                r"under the plausibility filters; only the labels differ. The "
+                r"neighbour arms move nothing, while threshold-unfiltered improves "
+                r"per-gene discrimination across all tiers combined. Bold marks "
+                r"$p < 0.05$ uncorrected; no row in this table survives correction for "
+                r"the twelve tests it reports. Genes moved counts genes whose AUROC "
+                r"changed at all, "
+                r"which is why it differs between arms; the test itself is paired over "
+                r"the genes both the arm and the baseline can score.}",
+                r"\label{tab:ratio}", r"\end{table}", "",
+            ]) + "\n")
+        print(f"wrote -> {OUT_RATIO}")
+    else:
+        OUT_RATIO.write_text(
+            "% GENERATED BY paper/make_results.py -- no five-fold significance table.\n")
+        print("note: no 5x significance table present; ratio table omitted")
+
+    variance = variance_table()
+    if variance:
+        OUT_VARIANCE.write_text(
+            "% GENERATED BY paper/make_results.py -- DO NOT EDIT BY HAND\n\n"
+            + "\n".join([
+                r"\begin{table}[h]", r"\centering", r"\small", variance,
+                r"\caption{The same experiment, redrawn. Four independent samples from "
+                r"the generator under the neighbour policy at one-fold, each trained "
+                r"and evaluated identically. Tier-level gains reproduce to within "
+                r"0.004; the per-gene measure does not keep its sign across draws, so "
+                r"no directional claim about it can rest on a single sample.}",
+                r"\label{tab:variance}", r"\end{table}", "",
+            ]) + "\n")
+        print(f"wrote -> {OUT_VARIANCE}")
+    else:
+        OUT_VARIANCE.write_text(
+            "% GENERATED BY paper/make_results.py -- no generation-variance table.\n")
+        print("note: no generation-variance table present; omitted")
+
+    HEAD = "% GENERATED BY paper/make_results.py -- DO NOT EDIT BY HAND\n\n"
+    # One file per annexure subsection. A single combined file would float every table to
+    # wherever the first one is inputted, which puts A.2's and A.3's tables inside A.1.
+    for target, pieces, note in (
+        (OUT_ANNEX_ARMS, [full_arm_table()], "complete arm list"),
+        (OUT_ANNEX_FAMILIES, [
+            families_table(
+                "classifier_families_150m",
+                "Does the per-gene result depend on the classifier? Four families, "
+                "ESM2-150M, all genes with a defined per-gene AUROC. Every family puts "
+                "the pooled estimator ahead, so the result is a property of the regime "
+                "rather than of logistic regression.",
+                "tab:annex-families"),
+            families_table(
+                "classifier_families_150m_min4",
+                "The same comparison restricted to the 311 genes with at least four "
+                "held-out variants, which is the restriction "
+                "Section~\\ref{sec:results-floor} argues per-gene AUROC requires. The "
+                "pooled estimator still leads under every family. Its margin over the "
+                "untrained score is positive in all four but reaches conventional "
+                "significance in only one, which is why the body makes no claim about "
+                "it.",
+                "tab:annex-families-min4"),
+        ], "classifier families"),
+        (OUT_ANNEX_VARIANCE, [variance_draws_table()], "generation draws"),
+    ):
+        kept = [t for t in pieces if t]
+        if kept:
+            target.write_text(HEAD + "\n\n".join(kept) + "\n")
+            print(f"wrote -> {target}")
+        else:
+            target.write_text(
+                f"% GENERATED BY paper/make_results.py -- no {note} table available.\n")
+            print(f"note: no {note} table present; annexure entry omitted")
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(parts) + "\n")
