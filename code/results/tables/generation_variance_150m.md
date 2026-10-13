@@ -24,6 +24,6 @@
 
 ## Against what the manuscript claims
 
-The largest single-draw effect the manuscript reports is +0.0248. The largest draw-to-draw standard deviation here is 0.0053 (in `macro_per_protein`), so that effect is smaller than the noise introduced by resampling the synthetic data.
+The largest single-draw effect the manuscript reports is +0.0248. The largest draw-to-draw standard deviation here is 0.0053 (in `macro_per_protein`), so that effect is larger than the noise introduced by resampling the synthetic data.
 
 The claim survives, and this is the measurement that lets the manuscript say so rather than hope so.
