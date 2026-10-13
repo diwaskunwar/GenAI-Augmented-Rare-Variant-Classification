@@ -29,10 +29,12 @@ experiments ran.
     generator to within 0.002.
 
   \item[C3, filtering flips the sign.] \emph{Falsified.} We predicted plausibility
-    filtering would convert a harmful arm into a helpful one somewhere. It never did. It
-    consistently \emph{damped} the effect, reducing the benefit where augmentation helped
-    without rescuing it where augmentation hurt, at both encoder scales. The filters
-    remove useful synthetic variants along with noisy ones.
+    filtering would convert a harmful arm into a helpful one somewhere. It never did.
+    Across the eighteen filtered/unfiltered pairs in this study, spanning both encoder
+    scales and both ratios, filtering reduced the benefit in all eight pairs where
+    augmentation helped and rescued none of the ten where it hurt; in six of those ten it
+    made the deficit larger. The filters remove useful synthetic variants along with
+    noisy ones, and they remove nothing that would make a mislabelled one harmless.
 
   \item[C4, the ratio curve is non-monotone.] \emph{Partially tested; curvature pending
     on compute.} The $5\times$ arms were generated and tested for both policies
