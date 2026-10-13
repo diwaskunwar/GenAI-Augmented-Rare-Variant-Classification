@@ -94,3 +94,6 @@ kaggle.json
 train/kaggle_extras_data/
 train/kaggle_extras_output/
 train/.kaggle_extras_build/
+
+# Submission package is rebuilt by paper/build_submission.sh; nothing in it is authored.
+paper/submission/

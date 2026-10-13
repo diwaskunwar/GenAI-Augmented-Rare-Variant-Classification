@@ -62,18 +62,49 @@ reported the opposite direction.
 
 \subsection*{A.4 Reproducing the computation}
 
-\paragraph{What runs where.} Feature extraction, generation, filtering and all model
-fitting were executed on a single rented GPU (NVIDIA T4, 16\,GB) through a scripted kernel
-interface; no stage was run on local hardware. The kernel executes the repository's own
-scripts from an uploaded archive rather than reimplementations of them, so the code that
-produced every number in this manuscript is the code the test suite covers.
+\paragraph{What runs where.} Every stage ran on a free, publicly available NVIDIA T4; no
+stage was run on local hardware, which has no CUDA device. The initial ESM2-8M grid was
+produced on Google Colab through its CLI under a supervising relaunch loop, and everything
+subsequent on Kaggle Kernels against a weekly 30 GPU-hour quota
+(Section~\ref{sec:compute}). The kernel executes the repository's own scripts from an
+uploaded archive rather than reimplementations of them, so the code that produced every
+number in this manuscript is the code the test suite covers.
 
-\paragraph{Cost.} The four-arm grid at ESM2-8M is approximately 3 GPU-hours. The ESM2-150M
-replication is approximately 11 GPU-hours. The three generation replicates are
-approximately 3 GPU-hours. The fivefold sweep is approximately 4.5 GPU-hours, dominated by
-featurising 54{,}152 synthetic variants per policy at roughly 102 minutes each. Model
-fitting and all statistics together are under 2 GPU-hours. The complete set of results is
-therefore reproducible for well under a day of a single commodity accelerator.
+\paragraph{Cost, itemised.} Measured wall-clock on a T4:
+
+\begin{center}
+\small
+\begin{tabular}{lrl}
+\toprule
+stage & GPU-hours & platform \\
+\midrule
+ESM2-8M four-arm grid & 3.0 & Colab \\
+ESM2-150M replication & 11.0 & Kaggle \\
+Generation replicates (3 draws) & 2.8 & Kaggle \\
+Fivefold sweep (both policies) & 4.4 & Kaggle \\
+Classifier families (all genes, and $\geq 4$) & 0.3 & Kaggle \\
+Training 13 arms & 8.4 & Kaggle \\
+Significance and variance reports & 1.3 & Kaggle \\
+\midrule
+total & $\approx$31 & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The fivefold sweep is dominated by featurising 54{,}152 synthetic variants per policy at
+roughly 102 minutes each; training is dominated by the per-gene refits, which are one fit
+per gene per arm. The complete set of results is reproducible in about a day and a half of
+a single commodity accelerator, within the free weekly quota of one Kaggle account across
+two weeks.
+
+\paragraph{Why the platform changed.} Colab's free tier allocates accelerators on
+availability, and the supervising log for the initial grid records twelve launch attempts
+of which several returned no GPU. Every stage therefore checks for its own output before
+computing it, so an interrupted run resumes rather than restarts --- a property worth
+keeping regardless of platform. Kaggle's quota is fixed and known in advance, which is
+what makes a multi-hour stage plannable, and a kernel can be pushed and collected without
+an interactive session. The experiments deferred in Section~\ref{sec:limits} are deferred
+against that quota, and their costs there are drawn from this table.
 
 \paragraph{Determinism.} Splits are built with a fixed seed and are byte-identical across
 runs. Generation is seeded explicitly, and the four draws reported in

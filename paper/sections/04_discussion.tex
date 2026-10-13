@@ -33,8 +33,8 @@ experiments ran.
     without rescuing it where augmentation hurt, at both encoder scales. The filters
     remove useful synthetic variants along with noisy ones.
 
-  \item[C4, the ratio curve is non-monotone.] \emph{Partially tested; curvature remains
-    open.} The $5\times$ arms were generated and tested for both policies
+  \item[C4, the ratio curve is non-monotone.] \emph{Partially tested; curvature pending
+    on compute.} The $5\times$ arms were generated and tested for both policies
     (Section~\ref{sec:results-ratio}). Measured per gene at ESM2-150M on all tiers
     combined, the neighbour policy is inert at both ratios ($-0.011$ at $1\times$,
     $-0.001$ at $5\times$; $p = 0.43$ and $p = 0.93$), while the threshold policy rises
@@ -140,11 +140,45 @@ inconsistently by the submitting laboratories. A test set built on such labels h
 irreducible ceiling, and the ranking of arms in the sparsest tier does not survive their
 removal.
 
-\paragraph{Unbuilt components.} A conservation filter using per-protein alignments is
-specified in Section~\ref{sec:methods} but unimplemented, and we report it absent rather
-than approximate it; it is the filter most likely to behave differently, because
-conservation is evidence about the position that is independent of the model doing the
-generating. The ratio sweep covers $1\times$ and $5\times$ only, so the $20\times$ arm
-specified in Section~\ref{sec:methods} is unrun. ``Low homology'' is approximated by
-labelled-variant count, because the benchmark's reference files carry alignment filenames
-but no depth statistic; the two are correlated but not identical.
+\paragraph{Unbuilt components.} ``Low homology'' is approximated by labelled-variant
+count, because the benchmark's reference files carry alignment filenames but no depth
+statistic; the two are correlated but not identical.
+
+\paragraph{Deferred for resource reasons, not design.} This study was run entirely on
+free GPU quotas (Section~\ref{sec:compute}), and several experiments that would
+strengthen it are specified, implemented where possible, and left unrun because the
+compute was not available rather than because the question was uninteresting. We list
+them with their cost so that the boundary between what we concluded and what we could
+afford to ask is explicit, and so that a reader with more compute can finish them.
+
+\begin{description}
+  \item[Curvature of the ratio curve ($\approx$18 GPU-hours).] The sweep covers
+    $1\times$ and $5\times$. Two points fix a slope, not the shape C4 predicted; the
+    $20\times$ arm specified in Section~\ref{sec:methods} would settle it. C4 is
+    accordingly reported as partially tested and \emph{pending} rather than resolved.
+  \item[Replication breadth for the fivefold result ($\approx$9 GPU-hours per policy).]
+    We replicate the neighbour policy at $1\times$ across four draws. The threshold arm
+    at $5\times$, which is the only augmentation effect to reach nominal significance,
+    rests on a single draw; its margin over the measured spread is the reason we report
+    it, which is weaker than replication would be.
+  \item[A third encoder scale ($\approx$10 GPU-hours).] Magnitudes attenuate from
+    ESM2-8M to ESM2-150M. Whether they decay to nothing at ESM2-650M is a measurable
+    trend we could not afford a third point for, so we state the attenuation and decline
+    to extrapolate it.
+  \item[A non-ESM2 generator.] Whether a genome-scale model such as Evo
+    \citep{nguyen2024evo} manufactures labels with different failure characteristics is
+    untested. This one is deferred for engineering effort as much as compute: it is a
+    different modality and a separate pipeline, not a parameter change.
+  \item[A conservation filter.] Specified in Section~\ref{sec:methods} and unimplemented,
+    because it needs per-protein alignments that the benchmark distribution does not
+    include at a size we could retrieve and store. We report it absent rather than
+    approximate it, and it is the filter most likely to behave differently, because
+    conservation is evidence about a position that is independent of the model doing the
+    generating.
+\end{description}
+
+None of these affects the result the paper is named for. The label-channel finding is a
+statement about disagreement between two rules applied to identical molecules, and it is
+established at two encoder scales and two ratios. What the deferred experiments would
+change is the confidence attached to the secondary findings, and we have tried to report
+those at the strength the evidence supports rather than at the strength we would like.
