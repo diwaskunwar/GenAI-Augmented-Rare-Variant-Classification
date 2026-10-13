@@ -271,20 +271,12 @@ def stats() -> None:
     get one.
     """
     link_mounted()
-    arms = derive_filtered()
-    if not arms:
-        raise SystemExit("no synthetic arms on the mount; nothing to test")
-    print(f"testing {len(arms)} arms", flush=True)
-
-    sh(["scripts/significance.py",
-        "--train", str(INTERIM / "features_train.npz"),
-        "--test", str(INTERIM / "features_test.npz"),
-        "--arms", *arms, "--seeds", "5", "--tag", "significance_150m_full"],
-       "significance over every arm")
-
-    # The four neighbour draws, if their metric files travelled. Re-run here rather than
-    # trusting the earlier report: its verdict sentence was worded backwards.
     tables = CODE / "results" / "tables"
+
+    # Cheapest first, and published the moment it lands. significance.py refits every gene
+    # once per arm per seed; train_arms took 8.4 hours for thirteen arms, so thirteen arms
+    # at five seeds would be roughly forty hours against a twelve-hour cap. A kernel killed
+    # at the cap saves nothing, so the seconds-long job must not be queued behind it.
     draws = [t for t in ("esm150m_neighbour_1x_unfiltered",
                          "esm150m_neighbour_1x_seed1_unfiltered",
                          "esm150m_neighbour_1x_seed2_unfiltered",
@@ -299,6 +291,25 @@ def stats() -> None:
     else:
         print(f"only {len(draws)} draw metric file(s) mounted; skipping the spread",
               flush=True)
+    for name in ("generation_variance_150m.csv", "generation_variance_150m.md"):
+        publish(tables / name)
+
+    # Only the arms that have no test behind them. The 1x arms were tested in an earlier
+    # kernel and the seed replicates are answered by the spread above, so re-testing them
+    # would buy nothing and cost the budget this has to fit inside.
+    arms = [a for a in derive_filtered() if "_5x_" in a]
+    if not arms:
+        raise SystemExit("no 5x arms on the mount; nothing left to test")
+    print(f"testing {len(arms)} untested arms: {[a.split('=')[0] for a in arms]}",
+          flush=True)
+
+    # Three seeds rather than five. Three still gives a spread, and five would put the
+    # run over the cap on its own.
+    sh(["scripts/significance.py",
+        "--train", str(INTERIM / "features_train.npz"),
+        "--test", str(INTERIM / "features_test.npz"),
+        "--arms", *arms, "--seeds", "3", "--tag", "significance_150m_5x"],
+       "significance over the untested 5x arms")
 
     for path in sorted(tables.glob("*")):
         if path.is_file() and path.suffix in (".csv", ".md", ".json"):
