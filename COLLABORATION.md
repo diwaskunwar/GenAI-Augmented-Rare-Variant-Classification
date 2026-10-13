@@ -5,7 +5,8 @@ file as things move; it is the shared record for all three authors.
 
 Paper: *The Label, Not the Sequence: Locating the Failure Mode of Generative Data
 Augmentation for Rare-Variant Classification.*
-Build with `bash paper/build.sh` → `paper/build/` (PDF and DOCX).
+Build with `bash paper/build.sh` → `paper/raw/build/` (PDF and DOCX).
+Assemble the journal package with `bash paper/build_submission.sh` → `paper/submission/`.
 
 ---
 
@@ -36,10 +37,10 @@ authorship statements as a research-integrity matter, not a formality.
 | VUS deployment set and scoring | `code/scripts/build_vus_input.py`, `score_vus.py` | Diwas (implementation), Anil (interpretation) |
 | Figures | `code/scripts/make_figures.py` | Diwas |
 | GPU runs | `train/` | Diwas |
-| Manuscript: Background, clinical framing | `paper/sections/01_background.tex` | Anil, Diwas |
-| Manuscript: Methods | `paper/sections/02_methods.tex` | Diwas, Pushkar |
-| Manuscript: Results, case study | `paper/sections/03_results.tex` | Diwas, Anil |
-| Manuscript: Discussion, Conclusions | `paper/sections/04_discussion.tex`, `05_conclusions.tex` | All three |
+| Manuscript: Background, clinical framing | `paper/raw/sections/01_background.tex` | Anil, Diwas |
+| Manuscript: Methods | `paper/raw/sections/02_methods.tex` | Diwas, Pushkar |
+| Manuscript: Results, case study | `paper/raw/sections/03_results.tex` | Diwas, Anil |
+| Manuscript: Discussion, Conclusions | `paper/raw/sections/04_discussion.tex`, `05_conclusions.tex` | All three |
 
 ---
 
@@ -74,8 +75,8 @@ authorship statements as a research-integrity matter, not a formality.
 
 | # | Item | Owner | Notes |
 |---|---|---|---|
-| 1 | Confirm the *Authors' contributions* statement | All three | Each person confirms their own line. Source comment in `paper/sections/07_declarations.tex` |
-| 2 | ORCID identifiers | All three | Register at orcid.org if you do not have one; add to `paper/main.tex` |
+| 1 | Confirm the *Authors' contributions* statement | All three | Each person confirms their own line. Source comment in `paper/raw/sections/07_declarations.tex` |
+| 2 | ORCID identifiers | All three | Register at orcid.org if you do not have one; add to `paper/raw/main.tex` |
 | 3 | Decide repository visibility | Diwas | Currently private. The manuscript's Declarations state the code is released, so that only becomes true when it goes public |
 | 3b | Decide whether the title still fits | All three | *The Label, Not the Sequence* describes the original thesis, which still holds. But the paper now also carries a positive recommendation — fit across genes, not per gene — that is arguably the most actionable thing in it and is invisible from the title. Three options: leave it, widen the subtitle, or lead with the estimator result. This is an authorship judgement, not a technical one, so it is not being changed unilaterally |
 
