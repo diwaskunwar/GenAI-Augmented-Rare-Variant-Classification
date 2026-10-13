@@ -89,6 +89,14 @@ stage_inputs() {
     done
     shopt -u nullglob
     (( staged > 0 )) || { echo "    STAGE_SYN=1 but no synthetic arms on disk" >&2; exit 1; }
+
+    # The metric files each arm's training produced. Kilobytes, and without them the
+    # stats stage would have to refit every arm just to re-read numbers it already has.
+    shopt -s nullglob
+    for src in "$CODE"/results/tables/metrics_esm150m_*.csv; do
+      cp "$src" "$STAGE/"
+    done
+    shopt -u nullglob
   fi
 
   cat > "$STAGE/dataset-metadata.json" <<JSON
