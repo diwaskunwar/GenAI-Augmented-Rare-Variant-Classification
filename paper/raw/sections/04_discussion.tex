@@ -36,16 +36,23 @@ experiments ran.
     made the deficit larger. The filters remove useful synthetic variants along with
     noisy ones, and they remove nothing that would make a mislabelled one harmless.
 
-  \item[C4, the ratio curve is non-monotone.] \emph{Partially tested; curvature pending
-    on compute.} The $5\times$ arms were generated and tested for both policies
-    (Section~\ref{sec:results-ratio}). Measured per gene at ESM2-150M on all tiers
-    combined, the neighbour policy is inert at both ratios ($-0.011$ at $1\times$,
-    $-0.001$ at $5\times$; $p = 0.43$ and $p = 0.93$), while the threshold policy rises
-    from $+0.014$ ($p = 0.25$) to $+0.0398$ (uncorrected $p = 0.0078$), the latter
-    reproducing across four draws with a standard deviation of 0.0008. The direction is
-    therefore established and differs by policy. Curvature is not: two ratios fix a slope, not a
-    shape, and the prediction as posed asked for a shape. We report direction and leave
-    non-monotonicity open rather than draw a curve through two points.
+  \item[C4, the ratio curve is non-monotone.] \emph{Falsified.} We predicted that
+    AUROC would rise to an optimum and fall, because at high ratios the manufactured
+    labels would outnumber and outvote the real ones. The registered falsifier was a
+    curve monotone in either direction across the whole sweep, and that is what the
+    completed sweep shows (Table~\ref{tab:ratio-curve}). Measured per gene against one
+    baseline in a single test, the threshold policy rises at every tier and never turns:
+    on all tiers combined $+0.015$, $+0.040$, $+0.062$ at $1\times$, $5\times$ and
+    $20\times$. The neighbour policy rises too, from $-0.010$ through $-0.001$ to
+    $+0.008$. Of the six series the sweep completes, five rise throughout. The sixth,
+    the neighbour policy in the sparse tier, does turn --- $-0.007$, $+0.007$, $+0.002$
+    --- but no point in it is distinguishable from the baseline ($p = 0.64$, $0.65$ and
+    $0.95$), so the shape is a path through three values that are each consistent with
+    zero rather than an optimum. Where the data can tell a shape, it is monotone; where
+    it turns, there is nothing to turn. Twentyfold is the largest ratio the
+    pre-registration names, so what we can say is bounded by it: more synthetic data did
+    not stop helping anywhere in the swept range, and the predicted crossover, if it
+    exists, lies beyond $20\times$.
 
   \item[C5, gains exceed the benchmark's label noise.] \emph{Not testable as posed.} A
     contested-label fraction and an AUROC difference are different units. The valid form
@@ -158,11 +165,6 @@ them with their cost so that the boundary between what we concluded and what we 
 afford to ask is explicit, and so that a reader with more compute can finish them.
 
 \begin{description}
-  \item[Curvature of the ratio curve ($\approx$18 GPU-hours).] The sweep covers
-    $1\times$ and $5\times$. Two points fix a slope, not the shape C4 predicted; the
-    $20\times$ arm the pre-registration names as the third point of the sweep would
-    settle it. C4 is
-    accordingly reported as partially tested and \emph{pending} rather than resolved.
   \item[A third encoder scale ($\approx$10 GPU-hours).] Magnitudes attenuate from
     ESM2-8M to ESM2-150M. Whether they decay to nothing at ESM2-650M is a measurable
     trend we could not afford a third point for, so we state the attenuation and decline
