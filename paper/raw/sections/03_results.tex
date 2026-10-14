@@ -25,6 +25,20 @@ ending 0.14 behind. The bottleneck is the number of labels, not the quality of t
 features, which is why augmentation is attractive and why how it manufactures labels
 decides whether it works.
 
+\paragraph{Three scales, one direction.}
+Two scales fix a slope and leave a reader to supply the third point. We ran it. Measured
+on identical variants at each scale --- the 14{,}857 held in common, named explicitly so
+the comparison is a comparison --- the gap between reading the representation and
+training on it widens monotonically: $+0.078$ at ESM2-8M, $+0.138$ at ESM2-150M,
+$+0.190$ at ESM2-650M (Table~\ref{tab:scale-trend}). The mechanism is visible in the
+last step. From 150M to 650M the untrained score gains $+0.061$ while the per-gene
+classifier gains $+0.008$: the representation improves and the classifier cannot use it,
+because what limits it is a dozen labels rather than the features those labels describe.
+A practitioner moving to a larger encoder should therefore expect the per-gene
+supervised route to fall further behind, not catch up.
+
+\input{sections/generated/05_scale_trend_generated}
+
 \input{sections/generated/05_scale_generated}
 
 The third row is the one to hold on to. A single classifier fitted across all 1{,}512
