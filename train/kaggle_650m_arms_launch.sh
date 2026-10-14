@@ -54,10 +54,21 @@ JSON
 
 push_dataset() {
   echo "==> uploading inputs as $DATASET"
+  local out
   if kg datasets status "$DATASET" >/dev/null 2>&1; then
-    kg datasets version -p "$STAGE" -m "refresh inputs" --dir-mode zip
+    out=$(kg datasets version -p "$STAGE" -m "refresh inputs" --dir-mode zip 2>&1) || true
   else
-    kg datasets create -p "$STAGE" --dir-mode zip
+    out=$(kg datasets create -p "$STAGE" --dir-mode zip 2>&1) || true
+  fi
+  echo "$out" | grep -va '^[[:space:]]*[0-9]*%' | tail -3
+
+  # The CLI uploads the file, prints the failure, and exits 0. Without this the next step
+  # polls ten minutes for a dataset that was never created -- which is how "Invalid Owner
+  # Id" presented as a hang rather than as an error.
+  if echo "$out" | grep -qi 'error\|invalid\|denied\|forbidden'; then
+    echo "dataset creation failed for $DATASET; not waiting for it to appear" >&2
+    echo "  if this says Invalid Owner Id, KAGGLE_USERNAME is not this account's slug" >&2
+    exit 1
   fi
   echo "==> waiting for $DATASET to publish"
   for _ in $(seq 1 60); do
