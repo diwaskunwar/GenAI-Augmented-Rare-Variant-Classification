@@ -47,7 +47,7 @@ effect and we do not read it as one. What both share is the finding: a third to 
 the labels attached to the same molecules depend on nothing but which defensible rule was
 chosen.
 
-The disagreement is also one-sided, which magnitude alone conceals. At ESM2-150M, 81.6\%
+Magnitude alone conceals a second property: the disagreement runs one way. At ESM2-150M, 81.6\%
 of it is \texttt{neighbour} calling a variant pathogenic where \texttt{threshold} calls it
 benign; at ESM2-8M, 73.3\%. Two policies disagreeing at random would split near half.
 Across the full sets \texttt{neighbour} labels 31.4\% of the larger synthetic set
@@ -126,7 +126,7 @@ only two or three possible values.}
 
 Effects are reported with confidence intervals from bootstrap resampling \emph{of
 proteins} rather than variants, and with paired Wilcoxon tests over per-protein AUROC.
-Each arm was also refitted under several seeds; the spread is exactly zero, which is a
+Each arm was also refitted under several seeds. The spread is exactly zero. That is a
 property of the estimator rather than a reassuring result, since L-BFGS logistic
 regression on a fixed design matrix is deterministic. The stochasticity that would matter
 is in generation, which costs a full feature-extraction pass per replicate. We paid that
@@ -164,7 +164,7 @@ compared all four against the same baseline (Table~\ref{tab:variance}).
 \input{sections/generated/05_variance_generated}
 
 The tier-level quantities are stable. The \texttt{ultra\_sparse} gain reproduces at
-$+0.043 \pm 0.004$ across four draws, a range of 0.009, which is reassuring for the
+$+0.043 \pm 0.004$ across four draws, a range of 0.009. That is reassuring for the
 descriptive claim that pooled augmentation appears to help in that tier. The per-gene
 quantity is not stable: its mean is $-0.005$ with a standard deviation of 0.005, and its
 sign changes between draws. One of the four samples reports augmentation helping the
@@ -208,21 +208,23 @@ data simply supplies more of the same manufactured labels.
 
 The threshold policy behaves differently. Its unfiltered arm improves per-gene
 discrimination by $+0.0398$ across all tiers combined over 360 genes, at a nominal
-$p = 0.0078$ --- the only augmentation result anywhere in this study to reach even nominal
-significance under a paired per-gene test on the combined set. We report it, and we attach
-three qualifications that together determine how much weight it can bear.
+$p = 0.0078$. At this point in the study it was the only augmentation result to reach
+even nominal significance under a paired per-gene test on the combined set; extending the
+sweep to twentyfold later changed that, as Section~\ref{sec:results-ratio} reports. We
+report it here with three qualifications that together determine how much weight it can
+bear.
 
 First, neither individual tier reaches significance: \texttt{ultra\_sparse} gives
 $+0.047$ at $p = 0.063$ and \texttt{sparse} gives $+0.034$ at $p = 0.050$. The combined
-row is significant while its two components are not, which is what one expects when a
+row is significant while its two components are not. This is what one expects when a
 consistent effect is split across two underpowered strata, but it means the result rests
 on the aggregate.
 
 Second, and decisively, the effect does not survive correction for the twelve tests the
 table reports. Bonferroni would require $p < 0.0042$. Controlling the false discovery rate
-instead \citep{benjamini1995fdr}, which is the less conservative choice and the more
-appropriate one for a table of this shape, requires $p \le 0.0042$ at the first rank and
-rejects no hypothesis in the table at all. The quoted $p = 0.0078$ is therefore a nominal,
+instead \citep{benjamini1995fdr} is the less conservative choice and the better suited
+one for a table of this shape. It requires $p \le 0.0042$ at the first rank, and rejects
+no hypothesis in the table at all. The quoted $p = 0.0078$ is therefore a nominal,
 uncorrected value, and we report it as such. On the evidence here the fivefold threshold
 effect is suggestive and not established.
 
@@ -267,13 +269,13 @@ The per-tier pattern runs against the obvious expectation. The tier with the lar
 estimate, \texttt{ultra\_sparse}, is the one that reaches significance in no draw at all
 ($p = 0.063$, $0.172$, $0.162$, $0.085$), while \texttt{sparse} reaches it in three of
 four. Between 115 and 128 genes carry the ultra-sparse tier in a given draw, each with ten
-or fewer held-out variants, which makes it the least powered stratum in the study; this is
+or fewer held-out variants, making it the least powered stratum in the study; this is
 therefore a statement about power rather than about where augmentation acts. It does mean
 that the tier the method exists to serve is the tier where its benefit is least
 demonstrable, which is the uncomfortable shape this result has throughout.
 
 \paragraph{What this does and does not overturn.}
-It does not overturn the label-channel result, which is a statement about disagreement
+It does not overturn the label-channel result. That finding is a statement about disagreement
 between rules and is unaffected by whether either rule eventually helps. If anything the
 five-fold experiment sharpens it: on molecules that are identical variant for variant and
 survive filtering identically, one labelling rule produces no measurable effect
@@ -321,7 +323,7 @@ computed from the same predictions.
 
 12.1\% of matched benchmark variants are classified inconsistently by the submitting
 laboratories. The right use of that number is not to compare it against an AUROC
-difference, which is a unit error, but to ask whether the \emph{ordering of arms} survives
+difference, a unit error, but to ask whether the \emph{ordering of arms} survives
 when the disputed variants are removed from the test set.
 
 Removing them preserves the ranking of arms overall
@@ -345,7 +347,7 @@ it from the start: use the labelled variants that already exist in \emph{other} 
 
 We compare three estimators under one evaluation, AUROC computed within each gene and
 averaged over genes, so what varies is how the classifier is fitted and nothing else. This
-is a different question from Section~\ref{sec:artefact}, which concerned how scores are
+is a different question from Section~\ref{sec:artefact}, where the concern was how scores are
 \emph{summarised}; here the summary is fixed and the fitting changes.
 
 \input{sections/generated/05_estimator_generated}
@@ -364,7 +366,7 @@ at all. Bars are $\pm 2$ standard errors over genes.}
 \end{figure}
 
 Over all genes the ordering is the same at both scales, on two independent feature
-extractions: pooling across genes beats not training, which beats fitting per gene. At
+extractions: pooling across genes beats not training, and not training beats fitting per gene. At
 ESM2-150M the pooled estimator gains $+0.1729$ macro per-gene AUROC over the per-gene one
 (95\% CI $+0.143$ to $+0.202$; 332 genes better, 105 worse, 566 unchanged;
 $p = 1 \times 10^{-25}$), and $+0.0359$ over the untrained score
@@ -415,7 +417,7 @@ both scales, without a generative model or a manufactured label.
 Two qualifications. The per-gene estimator is not a straw man: it is what a laboratory
 with its own variant history fits, and our finding is that the configuration, not the
 quantity of data inside it, limits accuracy. And pooling assumes the genes share enough
-structure for one boundary to serve them all, which holds here but is an empirical
+structure for one boundary to serve them all. That holds here, but it is an empirical
 question for any other panel.
 
 \subsection{Deploying on variants nobody has classified}
@@ -430,7 +432,7 @@ No accuracy claim is possible here and we make none. Three things can still be m
 how much of each model's ranking is inherited from the untrained zero-shot score rather
 than learned; whether augmentation reorders a gene's uncertain variants, computed
 \emph{within} each gene and then summarised across genes; and how many variants cross the
-decision threshold, which is the number a laboratory would notice.
+decision threshold. That is the number a laboratory would notice.
 
 \input{sections/generated/05_vus_generated}
 

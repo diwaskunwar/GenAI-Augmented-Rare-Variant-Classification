@@ -56,7 +56,7 @@ experiments ran.
 
   \item[C5, gains exceed the benchmark's label noise.] \emph{Not testable as posed.} A
     contested-label fraction and an AUROC difference are different units. The valid form
-    is the sensitivity analysis of Section~\ref{sec:results-sensitivity}, which removes
+    is the sensitivity analysis of Section~\ref{sec:results-sensitivity}, where we remove
     contested variants and asks whether the ranking of arms survives. In the sparsest
     tier it does not.
 \end{description}
@@ -111,7 +111,7 @@ do not capture.
 Two defects in our own pipeline were found by running it rather than reading it, and both
 were silent. The zero-shot score's sign was inverted in the first complete run: the
 wild-type-marginal score is negative for disruptive substitutions while every metric
-assumes higher-means-pathogenic, so the baseline reported an AUROC of $0.366$, which reads
+assumes higher-means-pathogenic, so the baseline reported an AUROC of $0.366$. That reads
 as a model with no signal rather than one exactly backwards. It was caught by noticing
 that $0.366$ and $0.634$ are complements. Separately, generation reconstructed held-out
 variants: proposals are sampled at positions that already carry known variants, so the
@@ -140,7 +140,7 @@ is deterministic. Generation variance was measured rather than assumed: four ind
 draws under the neighbour policy at $1\times$ (Section~\ref{sec:results-variance}) give
 tier-level gains reproducible to within 0.004, and a per-gene quantity whose sign is not
 stable across draws. We subsequently drew the threshold policy at $5\times$ three further
-times (Section~\ref{sec:results-ratio}), which closes the coverage gap for the one arm
+times (Section~\ref{sec:results-ratio}), closing the coverage gap for the one arm
 where it mattered: the per-gene gain reproduces to within 0.002, with a standard deviation
 of 0.0008 and no tier changing sign. Replicates still do not exist for the filtered arms
 or for the $1\times$ threshold sets, so the spread reported for those remains assumed
