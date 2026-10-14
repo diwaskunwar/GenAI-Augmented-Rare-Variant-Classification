@@ -39,8 +39,8 @@ data a protein has. We bin proteins by labelled-variant count into \texttt{ultra
 ($\leq 10$ variants; 881 proteins, 6{,}030 variants, 37.6\% pathogenic), \texttt{sparse}
 (11--30; 916, 16{,}218, 40.1\%), \texttt{moderate} (31--100; 404, 21{,}305, 50.6\%) and
 \texttt{rich} ($> 100$; 99, 18{,}587, 65.6\%). Over three quarters of proteins, 1{,}797 of
-2{,}300, fall in the two sparsest tiers, which hold only 36\% of the labelled variants.
-Class balance is not constant across tiers, so AUROC, which is base-rate independent, is
+2{,}300, fall in the two sparsest tiers. Those tiers hold only 36\% of the labelled variants.
+Class balance is not constant across tiers, so AUROC, being base-rate independent, is
 the primary metric, and comparisons are made within a tier and never across them.
 
 Splits are constructed \emph{within} each protein, not across proteins. The clinical task
@@ -73,7 +73,7 @@ a confident binary label. We take this as the benchmark's reliability floor.
 Where that disagreement lives matters as much as its size. Among contested variants the
 benchmark records 4{,}450 benign against 2{,}167 pathogenic, so 67.3\% are called benign
 against a 48.2\% base rate across all matched variants. A classifier scored on these
-variants is therefore rewarded for calling uncertain cases benign, which is the error a
+variants is therefore rewarded for calling uncertain cases benign. That is the error a
 diagnostic laboratory least wants to make. Disagreement also clusters: among genes with at
 least 20 matched variants, the most contested decile accounts for 30\% of all contested
 variants. It is roughly flat across sparsity tiers (10.4\% to 13.2\%), so label
@@ -120,7 +120,7 @@ One sign convention needs stating, because getting it wrong fails quietly. The
 wild-type-marginal score goes \emph{negative} for substitutions the model finds unlikely,
 and those are the disruptive ones, while every metric here assumes higher means
 pathogenic. The score must therefore be negated before use as a classifier output. Get it
-backwards and nothing breaks: you obtain an AUROC below $0.5$, which reads as a model with
+backwards and nothing breaks: you obtain an AUROC below $0.5$, read as a model with
 no signal rather than one running in reverse. The convention lives in one function with a
 test that fails if it is flipped back.
 
@@ -220,7 +220,7 @@ supervising loop that relaunches on session loss and resumes from whichever arte
 already exist. The loop was necessary: free-tier accelerators are allocated on
 availability, and the run log records twelve launch attempts of which several returned no
 GPU at all. Stages are therefore written to check for their own output before computing
-it, which makes an interrupted run resumable rather than restartable.
+it, so an interrupted run resumes rather than restarts.
 
 \paragraph{Kaggle Kernels, everything subsequent.} The ESM2-150M replication, the
 generation replicates, the fivefold sweep, the classifier-family comparison and all
@@ -228,7 +228,7 @@ statistics were run as scripted Kaggle kernels against a weekly 30 GPU-hour quot
 T4. Kaggle became the primary platform for a practical reason rather than a technical
 one: a quota that is known in advance can be planned against, whereas an allocation that
 may not arrive cannot. It also allows a run to be pushed and collected without an
-interactive session, which matters for stages measured in hours.
+interactive session. That matters for stages measured in hours.
 
 The kernel executes the repository's own scripts from an uploaded archive rather than
 reimplementations of them. This is a deliberate constraint: an earlier feature-extraction

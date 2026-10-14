@@ -20,7 +20,7 @@ reading carefully.
 
 \textbf{The benefit, where there is one, is made by the labelling rule and not by the
 sequences.} Our initial reading, from the pooled tier-level table, was that augmentation
-helps at the extreme of scarcity. Measured per gene, which is the task a laboratory
+helps at the extreme of scarcity. Measured per gene, the task a laboratory
 performs, the same arm on the same data moves the other way: $-0.0241$ instead of
 $+0.0637$, with 138 of 187 genes unchanged and $p = 0.55$. Of the twelve comparisons in
 the complete one-fold grid only two survive paired testing, both in the adjacent tier
@@ -34,14 +34,15 @@ replication cannot repair the selection that picked it out of twelve comparisons
 Completing the sweep does repair it. Tested together against one baseline, the
 twentyfold threshold arm gains $+0.0622$ over 406 genes at $p = 0.0001$ and its filtered
 counterpart $+0.0540$ over 390 at $p = 0.0004$; both clear Bonferroni across all thirty
-tests of the sweep, which is the family the pre-registration defined before any of it
+tests of the sweep, the family the pre-registration defined before any of it
 was measured. Augmentation under this labelling rule therefore produces a real per-gene
 gain, and the asymmetry between the two policies on identical molecules remains the
 finding. What the same arm does to the pooled estimator is the reason this paper exists:
 its pooled AUROC falls from 0.786 to 0.764 while its per-gene AUROC rises. A reader
 holding only the pooled table would conclude that twentyfold augmentation is harmful. We
-therefore do not conclude that augmentation cannot work. We conclude that whether it works is decided in the labelling step, which is the
-step no filter can inspect and the step this literature documents least.
+therefore do not conclude that augmentation cannot work. We conclude that whether it
+works is decided in the labelling step: the step no filter can inspect, and the step this
+literature documents least.
 
 \textbf{The sparsest genes cannot be evaluated per gene.} Each contributes one to three
 held-out variants, a median of two, so per-gene discrimination takes two or three possible
@@ -80,7 +81,7 @@ use, and the fivefold result does not change that. A laboratory that adopted it 
 strength of a pooled tier-level improvement would be deploying a method which, gene by
 gene, did nothing for 138 of 187 genes and made 27 of them worse. The one arm that does
 work was identifiable only after running its counterpart on identical molecules and
-finding nothing, which is an experiment a laboratory will not run and a comparison the
+finding nothing. That is an experiment a laboratory will not run and a comparison the
 published record does not supply. An effect that depends on a labelling choice, and whose
 sign cannot be predicted from the choice in advance, is not yet a method. The unglamorous alternative is already available: before generating anything,
 check whether the labelled variants in the rest of the panel can be borrowed. On this
