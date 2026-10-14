@@ -40,7 +40,7 @@ data a protein has. We bin proteins by labelled-variant count into \texttt{ultra
 (11--30; 916, 16{,}218, 40.1\%), \texttt{moderate} (31--100; 404, 21{,}305, 50.6\%) and
 \texttt{rich} ($> 100$; 99, 18{,}587, 65.6\%). Over three quarters of proteins, 1{,}797 of
 2{,}300, fall in the two sparsest tiers. Those tiers hold only 36\% of the labelled variants.
-Class balance is not constant across tiers, so AUROC, being base-rate independent, is
+Class balance is not constant across tiers, so AUROC \citep{hanley1982auroc}, being base-rate independent, is
 the primary metric, and comparisons are made within a tier and never across them.
 
 Splits are constructed \emph{within} each protein, not across proteins. The clinical task
@@ -126,8 +126,9 @@ test that fails if it is flipped back.
 
 Four baselines are reported in increasing order of what they assume: \texttt{zero\_shot}
 (no training), \texttt{logreg\_mut} and \texttt{logreg\_delta} (regularised logistic
-regression on the respective embedding), and \texttt{logreg\_combo} (both plus the
-zero-shot score). Regularisation is deliberately strong ($C = 0.01$): with of order ten
+regression on the respective embedding, as implemented in scikit-learn
+\citep{pedregosa2011sklearn}), and \texttt{logreg\_combo} (both plus the zero-shot
+score). Regularisation is deliberately strong ($C = 0.01$): with of order ten
 training examples against a high-dimensional embedding, anything weaker overfits outright.
 Where a protein has too few training variants, or only one class, no classifier can be fit
 and the method falls back to the zero-shot score.
@@ -177,8 +178,8 @@ channel we can see, while the error we go on to measure enters through the one w
 Arms are compared as AUROC differences against the real-data-only baseline on an identical
 test set, stratified by sparsity tier. We additionally report the macro-average of
 per-protein AUROC, because a few variant-rich proteins otherwise dominate the pooled
-figure and the question is about typical rare genes. Effects carry a paired Wilcoxon
-signed-rank test over per-protein AUROC and a percentile bootstrap that resamples
+figure and the question is about typical rare genes. Effects carry a paired Wilcoxon signed-rank test \citep{wilcoxon1945} over per-protein
+AUROC and a percentile bootstrap \citep{efron1993bootstrap} that resamples
 \emph{proteins}; resampling variants would give intervals far too narrow, because variants
 within a protein share a sequence, a wild type and a label distribution. Treating each
 gene as one paired observation and testing the differences with a signed-rank test is the
