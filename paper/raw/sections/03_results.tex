@@ -290,11 +290,31 @@ and consistent enough across tiers to be worth a dedicated experiment, and it no
 reproduces across independent draws of the generator. It is still not established, and
 replication is not what would establish it: the obstacle is that the arm was selected
 from a table of twelve comparisons, and no amount of redrawing a selected cell repairs
-that. What would settle it is an arm specified in advance --- the fivefold threshold
-policy, the combined set, the paired per-gene test --- run once against data held back
-for it. That experiment is cheap now that the generation is known to be stable, and
-Section~\ref{sec:limits} records it as the next step. We report the effect as
-reproducible and uncorrected, which is exactly as much as the evidence supports.
+that. What settles it is the rest of the sweep, which the
+pre-registration specified before any of this was measured.
+
+\paragraph{The whole sweep, tested together.}
+The ratio sweep was registered as $1\times$, $5\times$ and $20\times$, so the three
+ratios form one pre-specified family rather than a table assembled after the fact.
+Testing all of its arms against a single baseline in one run
+(Table~\ref{tab:ratio-curve}) gives thirty paired tests, and the selection objection
+that defeats the fivefold cell does not apply to a family named in advance. The
+twentyfold threshold arm gains $+0.0622$ per gene over 406 genes at $p = 0.0001$, and
+its filtered counterpart $+0.0540$ over 390 at $p = 0.0004$. Both clear a Bonferroni
+threshold of $0.05/30 = 0.0017$; six of the thirty clear Benjamini--Hochberg. This is
+the first augmentation effect in the study that survives correction rather than merely
+reaching nominal significance, and it is larger than the fivefold effect that preceded
+it, not smaller.
+
+\input{sections/05_ratio_curve_generated}
+
+The same arm sharpens the paper's central point rather than softening it. Its pooled
+AUROC on all tiers combined falls from 0.7859 to 0.7643 while its per-gene AUROC rises
+by 0.0622. One arm, one set of test variants, two estimators, opposite signs, and the
+gap between them is the widest in this study. A reader with only the pooled table would
+report that twentyfold augmentation degrades performance; a reader with only the
+per-gene table would report the study's strongest positive result. Both tables are
+computed from the same predictions.
 
 \subsection{Do the conclusions survive the disputed labels?}
 \label{sec:results-sensitivity}

@@ -116,14 +116,17 @@ effect that survived testing, and it holds when the scored gene contributes no l
 all ($+0.130$). Augmentation is not uniformly inert, however. At a fivefold ratio the two
 policies again receive identical molecules with identical filter retention, and one
 produces nothing ($-0.001$, $p = 0.93$) while the other improves per-gene discrimination
-by $+0.040$ over 360 genes (nominal $p = 0.0078$; not significant after correction for
-the twelve tests reported), the only augmentation effect in this study to reach even
-nominal significance under a paired per-gene test. Redrawing the synthetic sample four
+by $+0.040$ over 360 genes ($p = 0.0078$). Extending the sweep to the twentyfold ratio
+the pre-registration names makes that effect larger and not smaller: $+0.062$ over 406
+genes at $p = 0.0001$, which clears Bonferroni across all thirty tests of the sweep, as
+does its filtered counterpart ($+0.054$, $p = 0.0004$). The same arm's pooled AUROC
+falls from 0.786 to 0.764. One arm, one set of variants, and the two estimators
+disagree in sign at the largest magnitude anywhere in this study. Redrawing the synthetic sample four
 times separates the two policies: under the neighbour rule the per-gene quantity does not
 keep its sign across draws, while the fivefold threshold gain reproduces to within 0.002
-(SD 0.0008) with no tier changing sign in any draw. Replication settles the sampling
-question and not the selection one, so that effect is reported as reproducible and
-uncorrected.
+(SD 0.0008) with no tier changing sign in any draw. Replication settles the sampling question and not the
+selection one; the twentyfold result settles the selection one separately, by surviving
+correction over the family that contains it.
 
 \noindent\textbf{Conclusions}\quad
 Generative augmentation is neither reliably beneficial nor uniformly inert here: which

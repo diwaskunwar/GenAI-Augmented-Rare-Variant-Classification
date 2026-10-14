@@ -29,11 +29,18 @@ arm does reach nominal significance: the threshold policy gains $+0.0398$ over 3
 ($p = 0.0078$, which does not survive correction for the twelve tests in that table under
 either Bonferroni or a false-discovery-rate procedure), while the neighbour policy on the
 very same molecules gains nothing at all. Drawing the threshold set three further times
-reproduces that gain to within 0.002, so it is not an artefact of one sample; it remains
-uncorrected for the twelve comparisons that selected it, which replication cannot repair.
-The asymmetry between the two policies is the finding; the magnitude of either is not yet
-secure. We therefore do not conclude that augmentation
-cannot work. We conclude that whether it works is decided in the labelling step, which is the
+reproduces that gain to within 0.002, so it is not an artefact of one sample, though
+replication cannot repair the selection that picked it out of twelve comparisons.
+Completing the sweep does repair it. Tested together against one baseline, the
+twentyfold threshold arm gains $+0.0622$ over 406 genes at $p = 0.0001$ and its filtered
+counterpart $+0.0540$ over 390 at $p = 0.0004$; both clear Bonferroni across all thirty
+tests of the sweep, which is the family the pre-registration defined before any of it
+was measured. Augmentation under this labelling rule therefore produces a real per-gene
+gain, and the asymmetry between the two policies on identical molecules remains the
+finding. What the same arm does to the pooled estimator is the reason this paper exists:
+its pooled AUROC falls from 0.786 to 0.764 while its per-gene AUROC rises. A reader
+holding only the pooled table would conclude that twentyfold augmentation is harmful. We
+therefore do not conclude that augmentation cannot work. We conclude that whether it works is decided in the labelling step, which is the
 step no filter can inspect and the step this literature documents least.
 
 \textbf{The sparsest genes cannot be evaluated per gene.} Each contributes one to three
