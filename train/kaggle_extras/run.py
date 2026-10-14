@@ -561,6 +561,29 @@ def ratio_curve() -> None:
         publish(CODE / "results" / "tables" / name)
 
 
+def arms_significance() -> None:
+    """Paired tests over every arm on the mount, whatever ratios those happen to be.
+
+    stats() tests the fivefold arms under a tag naming the 150M encoder, which is right
+    for the run it was written for and wrong for any other. This one derives both the
+    arm list and the tag from what is actually mounted, so a second encoder scale can be
+    tested without editing a filter or overwriting another scale's table.
+    """
+    link_mounted()
+    arms = derive_filtered()
+    if not arms:
+        raise SystemExit("no synthetic arms on the mount; relaunch with STAGE_SYN=1")
+    print(f"testing {len(arms)} arms at {SCALE}", flush=True)
+    tag = f"significance_{SCALE}_arms"
+    sh(["scripts/significance.py",
+        "--train", str(INTERIM / "features_train.npz"),
+        "--test", str(INTERIM / "features_test.npz"),
+        "--arms", *arms, "--seeds", "3", "--tag", tag],
+       f"paired tests over every mounted arm at {SCALE}")
+    for name in (f"{tag}.csv", f"{tag}.md"):
+        publish(CODE / "results" / "tables" / name)
+
+
 # --------------------- train whatever arms are mounted (runs last; see the call at the end)
 def train_arms() -> None:
     """Fit and score every synthetic arm whose features are on the mount.
@@ -737,6 +760,7 @@ run_stage("stats", stats)
 
 # Reads the whole sweep, so it runs after anything that could add an arm to it.
 run_stage("ratio_curve", ratio_curve)
+run_stage("arms_significance", arms_significance)
 
 if _FAILED:
     print(f"\n{len(_FAILED)} stage(s) failed:", flush=True)
