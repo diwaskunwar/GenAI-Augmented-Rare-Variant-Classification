@@ -5,91 +5,28 @@
 Rare-variant classification has a circular problem at its centre: the genes that most need
 a predictor are the genes with fewest labels to build one. Generative augmentation offers
 a way out, and the objection usually raised against it is that these models hallucinate
-sequences.
+sequences. Our results put the risk elsewhere. A synthetic variant arrives without a
+label, a rule supplies one, and a supplied label leaves nothing to inspect. Holding
+sequences, embeddings and zero-shot scores bit-for-bit identical and varying only the
+rule, two defensible rules disagreed on 49.9\% of the same molecules at ESM2-8M and
+30.6\% at ESM2-150M, overwhelmingly in one direction, and their downstream effects
+differed by an order of magnitude. The sequences were never the variable.
 
-Our results put the risk somewhere else. A synthetic variant arrives without a label, so a
-rule has to supply one, and a supplied label leaves nothing to inspect. We isolated that
-step by holding sequences, embeddings and zero-shot scores bit-for-bit identical and
-varying only the rule. The two rules then disagreed on 49.9\% of the same molecules at
-ESM2-8M and 30.6\% at ESM2-150M, in each case overwhelmingly in one direction, and their
-downstream effects differed by an order of magnitude. The sequences were never the
-variable.
-
-Five things follow. The first is one we got wrong in advance, and it is the one worth
-reading carefully.
-
-\textbf{The benefit, where there is one, is made by the labelling rule and not by the
-sequences.} Our initial reading, from the pooled tier-level table, was that augmentation
-helps at the extreme of scarcity. Measured per gene, the task a laboratory
-performs, the same arm on the same data moves the other way: $-0.0241$ instead of
-$+0.0637$, with 138 of 187 genes unchanged and $p = 0.55$. Of the twelve comparisons in
-the complete one-fold grid only two survive paired testing, both in the adjacent tier
-under the other rule, and the pattern reproduces at ESM2-150M. At a fivefold ratio one
-arm does reach nominal significance: the threshold policy gains $+0.0398$ over 360 genes
-($p = 0.0078$, which does not survive correction for the twelve tests in that table under
-either Bonferroni or a false-discovery-rate procedure), while the neighbour policy on the
-very same molecules gains nothing at all. Drawing the threshold set three further times
-reproduces that gain to within 0.002, so it is not an artefact of one sample, though
-replication cannot repair the selection that picked it out of twelve comparisons.
-Completing the sweep does repair it. Tested together against one baseline, the
-twentyfold threshold arm gains $+0.0622$ over 406 genes at $p = 0.0001$ and its filtered
-counterpart $+0.0540$ over 390 at $p = 0.0004$; both clear Bonferroni across all thirty
-tests of the sweep, the family the pre-registration defined before any of it
-was measured. That gain does not survive a larger encoder: at ESM2-650M
-the same arm gives $+0.0227$ at $p = 0.17$, and none of the twelve tests at that scale
-clears correction. Augmentation under this rule can produce a real per-gene gain, then,
-but not one a practitioner should expect to keep on moving to a better representation. Augmentation under this labelling rule therefore produces a real per-gene
-gain, and the asymmetry between the two policies on identical molecules remains the
-finding. What the same arm does to the pooled estimator is the reason this paper exists:
-its pooled AUROC falls from 0.786 to 0.764 while its per-gene AUROC rises. A reader
-holding only the pooled table would conclude that twentyfold augmentation is harmful. We
-therefore do not conclude that augmentation cannot work. We conclude that whether it
-works is decided in the labelling step: the step no filter can inspect, and the step this
-literature documents least.
-
-\textbf{The sparsest genes cannot be evaluated per gene.} Each contributes one to three
-held-out variants, a median of two, so per-gene discrimination takes two or three possible
-values whatever the model does. The scarcity that motivates augmentation is the scarcity
-that prevents assessing it.
-
-\textbf{The proposed safeguard does not address the failure.} Plausibility filters changed
-effect magnitudes without rescuing a harmful arm, at both encoder scales. A filter that
-inspects sequences cannot see a wrong label.
-
-\textbf{Scaling the representation does not dissolve the problem.} From ESM2-8M to
-ESM2-150M the untrained zero-shot score gained roughly 0.19 AUROC while the per-gene
-supervised classifier did not follow, ending 0.14 behind it. Training on a dozen examples
-is worse than not training, and a better encoder does not change that.
-
-\textbf{The scarcity is better addressed by sharing data than by manufacturing it.} One
-classifier fitted across all genes, applied to each gene's held-out variants, improves
-per-gene discrimination by $+0.173$ at ESM2-150M and $+0.125$ at ESM2-8M over a per-gene
-classifier: more than twice the largest augmentation effect that survived correction
-anywhere, in the tier augmentation was supposed to rescue, with no generated sequences and
-no manufactured labels. Delete the target gene's own variants from the fit and the pooled
-model still leads, so a gene contributing nothing is scored better than one contributing
-its full dozen. That case is also the one augmentation cannot touch in principle, and the
-one a newly implicated rare-disease gene is always in. One boundary: pooling clearly beats
-fitting per gene, but whether it beats not training at all is marginal once the genes too
-sparse to evaluate are removed, and we do not claim it.
-
-We also report a constraint on what any result here can mean. In 12.1\% of matched
-benchmark variants the submitting laboratories record conflicting classifications while
-the benchmark assigns a confident binary label, and when those variants are removed the
-ranking of arms in the sparsest tier does not survive. Effect sizes in this literature
-should be read against that floor, and the check is cheap enough to be routine.
+Whether augmentation helps is therefore decided in the labelling step, which no sequence
+filter can inspect and which this literature documents least. Two measurement problems
+compound it. Pooling variants across genes reports gains the per-gene task does not have,
+and the sparsest genes supply too few held-out variants to evaluate individually at all.
+The one arm that reached significance did so at a fivefold ratio, grew at twentyfold, and
+then failed to reproduce at ESM2-650M --- so the effect is real where it was measured and
+not something a laboratory should expect to keep.
 
 What should a laboratory take from this? Generative augmentation is not ready for this
-use, and the fivefold result does not change that. A laboratory that adopted it on the
-strength of a pooled tier-level improvement would be deploying a method which, gene by
-gene, did nothing for 138 of 187 genes and made 27 of them worse. The one arm that does
-work was identifiable only after running its counterpart on identical molecules and
-finding nothing. That is an experiment a laboratory will not run and a comparison the
-published record does not supply. An effect that depends on a labelling choice, and whose
-sign cannot be predicted from the choice in advance, is not yet a method. The unglamorous alternative is already available: before generating anything,
-check whether the labelled variants in the rest of the panel can be borrowed. On this
-benchmark they can, by a wider margin than augmentation achieved anywhere. For methods
-work, the direction we would pursue is to stop manufacturing labels altogether, letting
-synthetic variants shape representations instead of supervising them, or carrying the
-uncertainty of an invented label into the objective rather than discarding it the moment
-the label is written down.
+use. A laboratory adopting it on the strength of a pooled tier-level improvement would be
+deploying a method which, gene by gene, did nothing for 138 of 187 genes and made 27 of
+them worse. The arm that did work was identifiable only by running its counterpart on
+identical molecules and finding nothing, which is an experiment a laboratory will not run
+and a comparison the published record does not supply. The unglamorous alternative is
+already available: before generating anything, check whether the labelled variants in the
+rest of the panel can be borrowed. On this benchmark they can, by a wider margin than
+augmentation achieved anywhere, and the margin grows with encoder scale rather than
+shrinking.
