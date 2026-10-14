@@ -324,6 +324,28 @@ it, not smaller.
 
 \input{sections/generated/05_ratio_curve_generated}
 
+\paragraph{It does not reproduce at a larger encoder.}
+The twentyfold effect is the only result in this study to survive correction, so the
+first question it invites is whether it transfers. We ran the same two arms at
+ESM2-650M, on the same held-out variants, and it does not
+(Table~\ref{tab:scale-replication}). The unfiltered twentyfold arm falls from $+0.0622$
+($p = 0.0001$) to $+0.0227$ ($p = 0.169$) over a comparable 412 genes; its filtered
+counterpart falls from $+0.0540$ to $+0.0111$. The fivefold arms attenuate by about half
+on the same comparison, and the filtered fivefold arm crosses to a small negative. None
+of the twelve tests at ESM2-650M clears Bonferroni, and on the combined set none reaches
+even nominal significance; only the sparse tier of the unfiltered twentyfold arm stays
+nominally significant there, at $+0.038$ ($p = 0.021$).
+
+We report this as a replication failure across encoder scale rather than as a
+qualification on the original result. The effect was real at ESM2-150M under a test
+specified in advance, and it is substantially smaller at the scale a laboratory adopting
+this method would more plausibly use. Both facts belong in the same paragraph. The
+direction is also the one the rest of this section predicts: the untrained score improves
+with scale while the supervised per-gene route does not, so the deficit augmentation was
+introduced to close is itself shrinking, and with it the room for augmentation to help.
+
+\input{sections/generated/05_scale_replication_generated}
+
 The same arm sharpens the paper's central point rather than softening it. Its pooled
 AUROC on all tiers combined falls from 0.7859 to 0.7643 while its per-gene AUROC rises
 by 0.0622. One arm, one set of test variants, two estimators, opposite signs, and the

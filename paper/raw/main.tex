@@ -92,37 +92,35 @@ appear under \emph{Statements and Declarations}.
 \begin{abstract}
 \noindent\textbf{Background}\quad
 Variants of uncertain significance are the usual outcome of clinical sequencing in rare
-disease genes, and the obstacle is labelled data: in a standard clinical benchmark the
-median protein carries only fourteen classified variants. Generative protein language
-models promise a remedy by synthesising additional training variants, and the risk
-usually attached to that promise is that such models produce implausible sequences. We
-argue the risk lies elsewhere. A synthetic variant carries no observed label, so its
-label is manufactured by a rule, and unlike a sequence a manufactured label cannot be
+disease genes, and the obstacle is labelled data: in a standard benchmark the median
+protein carries fourteen classified variants. Generative protein language models promise a remedy by synthesising additional
+training variants, and the risk usually attached is that such models produce implausible
+sequences. We argue the risk lies elsewhere: a synthetic variant carries no observed
+label, so a rule manufactures one, and unlike a sequence a manufactured label cannot be
 inspected or filtered.
 
 \noindent\textbf{Results}\quad
-We isolate the labelling step by holding the generated sequences, their embeddings and
-their model scores identical across conditions while varying only the labelling rule.
-Two defensible rules disagree on 49.9\% of the labels they assign to the same
-molecules at ESM2-8M and 30.6\% at ESM2-150M, one-sidedly: four fifths of the
-disagreement is one rule calling pathogenic what the other calls benign. Measurement method then decides the verdict. Pooling variants across genes
-reports a gain of $+0.064$ in the sparsest tier where the per-gene task it is meant to
-serve reports $-0.024$, and that tier's median protein offers two test variants. The
+We isolate the labelling step: generated sequences, embeddings and model scores are held
+identical across conditions and only the labelling rule varies.
+Two defensible rules disagree on 49.9\% of the labels they assign the same molecules at
+ESM2-8M and 30.6\% at ESM2-150M, four fifths of that disagreement being one rule calling
+pathogenic what the other calls benign. Measurement method then decides the verdict:
+pooling variants across genes reports a gain of $+0.064$ in the sparsest tier where the
+per-gene task it serves reports $-0.024$, on a tier whose median protein offers two test
+variants. The
 disagreement widens with augmentation: at a twentyfold ratio one arm's pooled AUROC
 falls while its per-gene AUROC rises by $+0.062$ over 406 genes, an effect that survives
-Bonferroni correction over the pre-registered sweep. A cheaper intervention is larger
-still. Fitting one classifier across all genes rather than one per gene improves
-per-gene discrimination by $+0.173$ at ESM2-150M, more than twice the largest
-augmentation effect that survives correction, and it holds when the scored gene
-contributes no labels at all.
+Bonferroni correction over the pre-registered sweep. It does not transfer: at ESM2-650M, on the same variants, it falls to $+0.023$
+($p = 0.17$) and no test at that scale survives correction. A cheaper intervention is larger still: one classifier fitted across all genes rather
+than one per gene improves per-gene discrimination by $+0.173$ at ESM2-150M, more than
+twice the largest augmentation effect that survives correction, and holds when the scored gene contributes no labels.
 
 \noindent\textbf{Conclusions}\quad
-Whether generative augmentation helps is decided by the labelling rule, not by sequence
-realism, and no sequence filter can inspect a manufactured label. Two measurement
-problems compound this: pooling across genes flatters augmentation, and the genes that
-most need help supply too few held-out variants to evaluate. Where a gene's data is
-scarce, the evidence favours sharing the variants that already exist in other genes over
-manufacturing new ones.
+Whether generative augmentation helps is decided by the labelling rule rather than by
+sequence realism, and no sequence filter can inspect a manufactured label. Two
+measurement problems compound this: pooling across genes flatters augmentation, and the
+genes that most need help supply too few held-out variants to evaluate. Where data is scarce, the evidence favours sharing variants that already exist in
+other genes over manufacturing new ones.
 \end{abstract}
 
 \vspace{0.4em}
