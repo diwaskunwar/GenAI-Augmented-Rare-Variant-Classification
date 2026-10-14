@@ -17,8 +17,19 @@ PANDOC="${PANDOC:-$HOME/.local/bin/pandoc}"
 MS="../submission/manuscript"
 AX="../submission/annexure"
 
+# The package is rebuilt from scratch so a renamed or deleted file cannot linger, but
+# README.md is written by hand and explains the directory to anyone reading it on GitHub.
+# A plain rm -rf deleted it once already.
+README_KEEP=""
+if [[ -f ../submission/README.md ]]; then
+  README_KEEP="$(mktemp)"
+  cp ../submission/README.md "$README_KEEP"
+fi
 rm -rf ../submission
 mkdir -p "$MS" "$AX" build
+if [[ -n "$README_KEEP" ]]; then
+  mv "$README_KEEP" ../submission/README.md
+fi
 
 pdf() {  # pdf <texfile> <destination>
   "$TECTONIC" -X compile "$1.tex" --outdir build >/dev/null
