@@ -35,7 +35,10 @@ Completing the sweep does repair it. Tested together against one baseline, the
 twentyfold threshold arm gains $+0.0622$ over 406 genes at $p = 0.0001$ and its filtered
 counterpart $+0.0540$ over 390 at $p = 0.0004$; both clear Bonferroni across all thirty
 tests of the sweep, the family the pre-registration defined before any of it
-was measured. Augmentation under this labelling rule therefore produces a real per-gene
+was measured. That gain does not survive a larger encoder: at ESM2-650M
+the same arm gives $+0.0227$ at $p = 0.17$, and none of the twelve tests at that scale
+clears correction. Augmentation under this rule can produce a real per-gene gain, then,
+but not one a practitioner should expect to keep on moving to a better representation. Augmentation under this labelling rule therefore produces a real per-gene
 gain, and the asymmetry between the two policies on identical molecules remains the
 finding. What the same arm does to the pooled estimator is the reason this paper exists:
 its pooled AUROC falls from 0.786 to 0.764 while its per-gene AUROC rises. A reader
