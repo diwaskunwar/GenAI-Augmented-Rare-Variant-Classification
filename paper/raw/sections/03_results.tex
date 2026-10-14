@@ -26,11 +26,9 @@ features, which is why augmentation is attractive and why how it manufactures la
 decides whether it works.
 
 \paragraph{Three scales, one direction.}
-Two scales fix a slope and leave a reader to supply the third point. We ran it. Measured
-on identical variants at each scale --- the 14{,}857 held in common, named explicitly so
-the comparison is a comparison --- the gap between reading the representation and
-training on it widens monotonically: $+0.078$ at ESM2-8M, $+0.138$ at ESM2-150M,
-$+0.190$ at ESM2-650M (Table~\ref{tab:scale-trend}). The mechanism is visible in the
+Two scales fix a slope and leave a reader to supply the third point. We ran it. Every scale was measured on the same 14{,}857 variants, named explicitly so the
+comparison is one. The gap between reading the representation and training on it widens
+monotonically: $+0.078$ at ESM2-8M, $+0.138$ at ESM2-150M, $+0.190$ at ESM2-650M (Table~\ref{tab:scale-trend}). The mechanism is visible in the
 last step. From 150M to 650M the untrained score gains $+0.061$ while the per-gene
 classifier gains $+0.008$: the representation improves and the classifier cannot use it,
 because what limits it is a dozen labels rather than the features those labels describe.
@@ -214,10 +212,9 @@ measure flipping sign across draws of the \emph{neighbour} arm; the same test ap
 this arm does not.
 
 
-Two things replication does not do are worth stating plainly. It does not address the
-multiplicity problem, because the four draws re-test the same cell of the same table ---
-the cell selected for having the smallest $p$-value among twelve --- and redrawing a
-hypothesis that was selected cannot correct for having selected it. Nor are the four
+Two things replication does not do are worth stating plainly. It does not address multiplicity. The four draws re-test the same cell of the same
+table, the cell selected for having the smallest $p$-value among twelve, and redrawing a
+selected hypothesis cannot correct for the selection. Nor are the four
 $p$-values independent evidence that could be pooled: every draw is scored against the
 same held-out variants and the same baseline, so their errors are shared by construction.
 Applying Benjamini--Hochberg across the replicate draws would reject seven of twelve
@@ -270,10 +267,9 @@ nominally significant there, at $+0.038$ ($p = 0.021$).
 We report this as a replication failure across encoder scale rather than as a
 qualification on the original result. The effect was real at ESM2-150M under a test
 specified in advance, and it is substantially smaller at the scale a laboratory adopting
-this method would more plausibly use. Both facts belong in the same paragraph. The
-direction is also the one the rest of this section predicts: the untrained score improves
-with scale while the supervised per-gene route does not, so the deficit augmentation was
-introduced to close is itself shrinking, and with it the room for augmentation to help.
+this method would more plausibly use. Both facts belong in the same paragraph. The direction is the one the rest of this section predicts. The untrained score improves
+with scale while the supervised per-gene route does not, so the deficit augmentation
+exists to close is itself shrinking --- and with it the room for augmentation to help.
 
 \input{sections/generated/05_scale_replication_generated}
 
@@ -329,10 +325,10 @@ comparison on genes with at least four held-out variants. That removes
 to $+0.190$; $p = 5 \times 10^{-9}$), undiminished on genes that can be measured
 individually. The comparison against the \emph{untrained} score is not: it falls to
 $+0.0234$ with a bootstrap interval spanning zero. We claim that fitting across genes
-beats fitting per gene; we do not claim it beats not training at all. The
-\texttt{ultra\_sparse} comparison cannot be checked this way because the genes that would
-check it do not exist, but it remains valid: a coarse two-variant AUROC is noise both
-estimators carry equally, so a paired test over 424 such genes costs power, not validity.
+beats fitting per gene; we do not claim it beats not training at all. The \texttt{ultra\_sparse} comparison cannot be checked this way, because the genes that
+would check it do not exist. It remains valid nonetheless: a coarse two-variant AUROC is
+noise both estimators carry equally, so a paired test over 424 such genes costs power
+rather than validity.
 
 \paragraph{The gene with no labels at all.}
 The pooled model above saw each gene's own training variants, so it does not yet answer

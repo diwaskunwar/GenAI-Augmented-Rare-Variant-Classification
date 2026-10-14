@@ -89,11 +89,10 @@ deployed classifier would be asked to triage, so we score them
 (Section~\ref{sec:results-vus}) while measuring nothing about accuracy, which without
 labels cannot be measured.
 
-Preparing them exposed two obstacles the literature does not usually quantify. ClinVar
-records a protein change against the submitting laboratory's transcript while the
-benchmark pins one RefSeq protein per gene; where the two disagree on isoform, the
-substitution can land on a different residue or past the end of the sequence, producing a
-well-formed mutated sequence for a variant that does not exist in the molecule being
+Preparing them exposed two obstacles the literature does not usually quantify. ClinVar records a protein change against the submitting laboratory's transcript, while
+the benchmark pins one RefSeq protein per gene. Where the two disagree on isoform, the
+substitution can land on a different residue, or past the end of the sequence. The result
+is a well-formed mutated sequence for a variant that does not exist in the molecule being
 scored. We verify every row against the reference sequence and discard what fails:
 20{,}673 wild-type mismatches and 5{,}347 out-of-range positions, 4.3\% of the pool. ESM2
 then accepts only 1{,}022 residues, and of the 608{,}699 uncertain variants in proteins
@@ -207,9 +206,9 @@ the summary is fixed and the fitting changes.
 \subsection{Compute environment}
 \label{sec:compute}
 
-The entire study was run on free, publicly available GPU allocations, with no local
-model execution at any point: the development machine has no CUDA device, and the
-pipeline is written so that every stage touching a model is dispatched to a remote
+The entire study ran on free, publicly available GPU allocations, with no local model
+execution at any point. The development machine has no CUDA device. Every stage touching
+a model is dispatched to a remote
 accelerator and every stage that does not is still run there, so that nothing in the
 reported results depends on a second, undocumented environment.
 
@@ -246,9 +245,9 @@ deferred on those grounds are listed in Section~\ref{sec:limits}.
 \subsection{Reproducibility}
 
 Dependencies are pinned with a lockfile and the pipeline is driven by a single script on
-free commodity GPU time. Because most ways this pipeline can be wrong are silent,
-producing plausible numbers rather than errors, correctness is established by a test suite
-rather than by inspection: it pins the ESM token-indexing convention, the absence of split
+free commodity GPU time. Most ways this pipeline can be wrong are silent: they produce plausible numbers rather
+than errors. Correctness is therefore established by a test suite rather than by
+inspection. It pins it pins the ESM token-indexing convention, the absence of split
 leakage, the correspondence between each \texttt{mutated\_sequence} and its stated
 substitution, metric behaviour on inputs whose answer is known by construction, the
 parsing of real ClinVar and ProteinGym records, the generation guard against
