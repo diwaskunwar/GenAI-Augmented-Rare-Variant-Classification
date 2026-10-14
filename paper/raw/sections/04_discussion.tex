@@ -21,12 +21,10 @@ experiments ran.
   \item[C2, the labelling policy dominates.] \emph{Supported, and the strongest result.}
     With sequences, embeddings and zero-shot scores held bit-for-bit identical, the two
     policies disagree on a third to a half of the labels they assign, one-sidedly, and
-    produce downstream effects differing by an order of magnitude. The $5\times$
-    experiment is the cleanest instance: identical molecules, identical retention under
-    filtering, and one policy yields nothing ($-0.001$, $p = 0.93$) while the other
-    yields this study's only nominally significant per-gene gain ($+0.0398$,
-    uncorrected $p = 0.0078$), which reproduces across four independent draws of the
-    generator to within 0.002.
+    produce downstream effects differing by an order of magnitude. The $5\times$ experiment is the cleanest instance. The molecules are identical and
+retention under filtering is identical. One policy yields nothing ($-0.001$,
+$p = 0.93$); the other yields a per-gene gain of $+0.0398$ (uncorrected $p = 0.0078$)
+that reproduces across four independent draws to within 0.002.
 
   \item[C3, filtering flips the sign.] \emph{Falsified.} We predicted plausibility
     filtering would convert a harmful arm into a helpful one somewhere. It never did.
@@ -44,11 +42,10 @@ experiments ran.
     baseline in a single test, the threshold policy rises at every tier and never turns:
     on all tiers combined $+0.015$, $+0.040$, $+0.062$ at $1\times$, $5\times$ and
     $20\times$. The neighbour policy rises too, from $-0.010$ through $-0.001$ to
-    $+0.008$. Of the six series the sweep completes, five rise throughout. The sixth,
-    the neighbour policy in the sparse tier, does turn --- $-0.007$, $+0.007$, $+0.002$
-    --- but no point in it is distinguishable from the baseline ($p = 0.64$, $0.65$ and
-    $0.95$), so the shape is a path through three values that are each consistent with
-    zero rather than an optimum. Where the data can tell a shape, it is monotone; where
+    $+0.008$. Of the six series the sweep completes, five rise throughout. The sixth, the neighbour policy in the sparse tier, does turn: $-0.007$, $+0.007$,
+    $+0.002$. But no point in it is distinguishable from the baseline ($p = 0.64$,
+    $0.65$ and $0.95$). The shape is a path through three values each consistent with
+    zero, not an optimum. Where the data can tell a shape, it is monotone; where
     it turns, there is nothing to turn. Twentyfold is the largest ratio the
     pre-registration names, so what we can say is bounded by it: more synthetic data did
     not stop helping anywhere in the swept range, and the predicted crossover, if it
@@ -58,11 +55,10 @@ experiments ran.
     contested-label fraction and an AUROC difference are different units. The valid form
     is the sensitivity analysis of Section~\ref{sec:results-sensitivity}, where we remove
     contested variants and ask whether the ranking of arms survives. In the sparsest tier
-    it does not. That a benchmark built from clinical submissions carries this much
-    residual disagreement is not peculiar to ProteinGym: when laboratories compare their
-    own ClinVar submissions directly, a minority of variants are classified differently,
-    and a substantial share of those differences persist even after reassessment against
-    shared criteria \citep{harrison2017clinvar,rehm2015clingen}.
+    it does not. This is not peculiar to ProteinGym. When laboratories compare their own ClinVar
+    submissions directly, a minority of variants are classified differently, and some of
+    those differences persist after reassessment against shared criteria
+    \citep{harrison2017clinvar,rehm2015clingen}.
 \end{description}
 
 \subsection{What the fivefold result does and does not overturn}
@@ -99,17 +95,17 @@ variants, run it past a substitution matrix. A synthetic \emph{label} is a claim
 biological fact nobody has observed, so inspecting the artefact, however carefully, cannot
 validate it. A filter that inspects sequences cannot see a wrong label.
 
-The safeguards worth building are therefore not better sequence filters but methods that
-avoid manufacturing labels at all, treating synthetic variants as unlabelled data for
-representation learning; propagate label uncertainty, so a classifier discounts synthetic
-examples in proportion to how confidently their label was assigned; or ground the label in
-a signal independent of the model that generated the sequence. None of these is novel in
-machine learning. Semi-supervised learning has developed each of them against exactly the
-failure we observe \citep{vanengelen2020ssl}, confidence thresholding and
-uncertainty-weighted losses being the standard defences against a rule's errors being
-reinforced \citep{arazo2020pseudolabel}, and the literature on learning under label noise
-has characterised how a classifier's behaviour degrades as the noise rate and its
-asymmetry grow \citep{song2023labelnoise,frenay2014labelnoise}. The gap is not that these
+The safeguards worth building are therefore not better sequence filters. Three
+alternatives suggest themselves. Avoid manufacturing labels at all, treating synthetic
+variants as unlabelled data for representation learning. Propagate label uncertainty, so
+a classifier discounts a synthetic example in proportion to how confidently its label was
+assigned. Or ground the label in a signal independent of the model that generated the
+sequence. None of these is novel in machine learning. Semi-supervised learning developed each of
+them against exactly the failure we observe \citep{vanengelen2020ssl}; confidence
+thresholding and uncertainty-weighted losses are its standard defences against a rule's
+errors being reinforced \citep{arazo2020pseudolabel}. The literature on learning under
+label noise has separately characterised how a classifier degrades as the noise rate and
+its asymmetry grow \citep{song2023labelnoise,frenay2014labelnoise}. The gap is not that these
 tools are missing; it is that variant augmentation has not imported them, because the
 labelling step is rarely treated as a modelling decision at all.
 
@@ -164,11 +160,10 @@ variants: proposals are sampled at positions that already carry known variants, 
 candidate space overlaps the test split by construction, and 8 of 2{,}763 synthetic
 variants in an early run were test variants. That is 0.3\% contamination at $1\times$ and
 grows with the ratio. Both are easy to reproduce accidentally, neither raises an error, and both inflate
-results in the direction an author would prefer. The second belongs to a recognised
-family: overlap between the data a variant-effect method is fitted on and the data it is
-scored against is the standard way performance in this field is overstated, whether the
-overlap is of variants or of the genes containing them
-\citep{grimm2015circularity,livesey2023benchmarking,tabet2024benchmarking}. Augmentation
+results in the direction an author would prefer. The second belongs to a recognised family. Overlap between the data a variant-effect
+method is fitted on and the data it is scored against is the standard way performance in
+this field is overstated, whether the overlap is of variants or of the genes containing
+them \citep{grimm2015circularity,livesey2023benchmarking,tabet2024benchmarking}. Augmentation
 introduces a new route to it, because the generator proposes substitutions at positions
 chosen precisely because they already carry known variants.
 
