@@ -128,10 +128,15 @@ and both inflate results in the direction an author would prefer.
 disagreement, the damping effect of filtering and the absence of any per-gene effect in
 \texttt{ultra\_sparse} distinguishable from noise all reproduce
 (Table~\ref{tab:replication}), and the one positive effect that survived testing
-reproduces at about a quarter of its magnitude. Magnitudes are smaller at the larger
-encoder and should not be assumed to transfer further. Nothing was run at ESM2-650M
-or above, and no non-ESM2 generator was run at all; whether a genome-scale model such as
-Evo \citep{nguyen2024evo} manufactures labels with different failure characteristics is
+reproduces at about a quarter of its magnitude. The baseline was measured at a third
+scale, ESM2-650M, on the same 14{,}857 variants: the gap between the untrained score and
+the per-gene classifier widens again rather than closing
+(Table~\ref{tab:scale-trend}), and the fivefold threshold effect halves once more, from
+$+0.040$ to $+0.020$. Across three scales the direction is consistent and the
+augmentation magnitudes shrink, so we report attenuation as measured rather than assumed,
+and still decline to extrapolate past the scales run. Nothing was run above ESM2-650M,
+and no non-ESM2 generator was run at all; whether a genome-scale model such as Evo
+\citep{nguyen2024evo} manufactures labels with different failure characteristics is
 untested.
 
 \paragraph{Generation variance.} Every effect carries a paired test and a bootstrap
@@ -165,10 +170,6 @@ them with their cost so that the boundary between what we concluded and what we 
 afford to ask is explicit, and so that a reader with more compute can finish them.
 
 \begin{description}
-  \item[A third encoder scale ($\approx$10 GPU-hours).] Magnitudes attenuate from
-    ESM2-8M to ESM2-150M. Whether they decay to nothing at ESM2-650M is a measurable
-    trend we could not afford a third point for, so we state the attenuation and decline
-    to extrapolate it.
   \item[A non-ESM2 generator.] Whether a genome-scale model such as Evo
     \citep{nguyen2024evo} manufactures labels with different failure characteristics is
     untested. This one is deferred for engineering effort as much as compute: it is a
