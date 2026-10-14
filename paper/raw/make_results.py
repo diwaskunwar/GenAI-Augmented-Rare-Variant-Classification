@@ -21,22 +21,22 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 # HERE is paper/raw/; the result tables live in code/results/tables at the repo root.
 TABLES = HERE.parent.parent / "code" / "results" / "tables"
-OUT = HERE / "sections" / "05_results_generated.tex"
+OUT = HERE / "sections" / "generated" / "05_results_generated.tex"
 # Separate files so each table can be placed in the subsection that discusses it. One
 # combined file would force every generated table to appear where the first one is
 # inputted, which is three subsections too early for the significance table.
-OUT_SIGNIFICANCE = HERE / "sections" / "05_significance_generated.tex"
-OUT_VUS = HERE / "sections" / "05_vus_generated.tex"
-OUT_SCALE = HERE / "sections" / "05_scale_generated.tex"
-OUT_ESTIMATOR = HERE / "sections" / "05_estimator_generated.tex"
-OUT_REPLICATION = HERE / "sections" / "05_replication_generated.tex"
-OUT_RATIO = HERE / "sections" / "05_ratio_generated.tex"
-OUT_VARIANCE = HERE / "sections" / "05_variance_generated.tex"
-OUT_RATIO_REPLICATION = HERE / "sections" / "05_ratio_replication_generated.tex"
-OUT_RATIO_CURVE = HERE / "sections" / "05_ratio_curve_generated.tex"
-OUT_ANNEX_ARMS = HERE / "sections" / "08_annex_arms_generated.tex"
-OUT_ANNEX_FAMILIES = HERE / "sections" / "08_annex_families_generated.tex"
-OUT_ANNEX_VARIANCE = HERE / "sections" / "08_annex_variance_generated.tex"
+OUT_SIGNIFICANCE = HERE / "sections" / "generated" / "05_significance_generated.tex"
+OUT_VUS = HERE / "sections" / "generated" / "05_vus_generated.tex"
+OUT_SCALE = HERE / "sections" / "generated" / "05_scale_generated.tex"
+OUT_ESTIMATOR = HERE / "sections" / "generated" / "05_estimator_generated.tex"
+OUT_REPLICATION = HERE / "sections" / "generated" / "05_replication_generated.tex"
+OUT_RATIO = HERE / "sections" / "generated" / "05_ratio_generated.tex"
+OUT_VARIANCE = HERE / "sections" / "generated" / "05_variance_generated.tex"
+OUT_RATIO_REPLICATION = HERE / "sections" / "generated" / "05_ratio_replication_generated.tex"
+OUT_RATIO_CURVE = HERE / "sections" / "generated" / "05_ratio_curve_generated.tex"
+OUT_ANNEX_ARMS = HERE / "sections" / "generated" / "08_annex_arms_generated.tex"
+OUT_ANNEX_FAMILIES = HERE / "sections" / "generated" / "08_annex_families_generated.tex"
+OUT_ANNEX_VARIANCE = HERE / "sections" / "generated" / "08_annex_variance_generated.tex"
 
 TIERS = ["ultra_sparse", "sparse"]
 # Small counts read badly as digits in running prose, and a caption is prose.

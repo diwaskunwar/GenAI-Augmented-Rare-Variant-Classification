@@ -9,7 +9,7 @@ The complete four-arm grid was run with ESM2-8M over the 539 benchmark proteins 
 400 residues, and again with ESM2-150M over 1{,}512 proteins. Every qualitative finding
 below holds at both scales.
 
-\input{sections/05_results_generated}
+\input{sections/generated/05_results_generated}
 
 \subsection{Training on a dozen examples is worse than not training}
 \label{sec:results-scale}
@@ -25,7 +25,7 @@ ending 0.14 behind. The bottleneck is the number of labels, not the quality of t
 features, which is why augmentation is attractive and why how it manufactures labels
 decides whether it works.
 
-\input{sections/05_scale_generated}
+\input{sections/generated/05_scale_generated}
 
 The third row is the one to hold on to. A single classifier fitted across all 1{,}512
 genes and applied to each gene's held-out variants beats both the per-gene classifier and
@@ -96,7 +96,7 @@ $-0.0012$ per gene ($p = 0.99$ over 107 genes). No per-gene change in
 encoder over three times as many proteins gives the same answer, so the artefact belongs
 to the measure rather than to the model.
 
-\input{sections/05_replication_generated}
+\input{sections/generated/05_replication_generated}
 
 \subsection{The sparsest tier cannot support per-gene evaluation}
 \label{sec:results-floor}
@@ -135,7 +135,7 @@ cost; Section~\ref{sec:results-variance} reports what it bought.
 Of the twelve arm-by-tier comparisons in the complete grid, two reach $p < 0.05$, and both
 are in \texttt{sparse} rather than \texttt{ultra\_sparse} (Table~\ref{tab:significance}).
 
-\input{sections/05_significance_generated}
+\input{sections/generated/05_significance_generated}
 
 This inverts the reading the pooled table invited. The arm with the largest pooled gain,
 neighbour in \texttt{ultra\_sparse}, is indistinguishable from noise and negative per gene.
@@ -161,7 +161,7 @@ unmeasured. We drew three further samples under the neighbour policy at one-fold
 generated, filtered, featurised, trained and evaluated exactly as the original, and
 compared all four against the same baseline (Table~\ref{tab:variance}).
 
-\input{sections/05_variance_generated}
+\input{sections/generated/05_variance_generated}
 
 The tier-level quantities are stable. The \texttt{ultra\_sparse} gain reproduces at
 $+0.043 \pm 0.004$ across four draws, a range of 0.009, which is reassuring for the
@@ -200,7 +200,7 @@ What differs is the labelling, and it differs substantially: the neighbour rule 
 
 The outcomes differ accordingly (Table~\ref{tab:ratio}).
 
-\input{sections/05_ratio_generated}
+\input{sections/generated/05_ratio_generated}
 
 Five times as much synthetic data does not rescue the neighbour policy. Both neighbour
 arms are flat and non-significant at every tier, as they were at one-fold; the additional
@@ -248,7 +248,7 @@ it would elsewhere, because Section~\ref{sec:results-variance} showed the per-ge
 measure flipping sign across draws of the \emph{neighbour} arm; the same test applied to
 this arm does not.
 
-\input{sections/05_ratio_replication_generated}
+\input{sections/generated/05_ratio_replication_generated}
 
 Two things replication does not do are worth stating plainly. It does not address the
 multiplicity problem, because the four draws re-test the same cell of the same table ---
@@ -306,7 +306,7 @@ the first augmentation effect in the study that survives correction rather than 
 reaching nominal significance, and it is larger than the fivefold effect that preceded
 it, not smaller.
 
-\input{sections/05_ratio_curve_generated}
+\input{sections/generated/05_ratio_curve_generated}
 
 The same arm sharpens the paper's central point rather than softening it. Its pooled
 AUROC on all tiers combined falls from 0.7859 to 0.7643 while its per-gene AUROC rises
@@ -348,7 +348,7 @@ averaged over genes, so what varies is how the classifier is fitted and nothing 
 is a different question from Section~\ref{sec:artefact}, which concerned how scores are
 \emph{summarised}; here the summary is fixed and the fitting changes.
 
-\input{sections/05_estimator_generated}
+\input{sections/generated/05_estimator_generated}
 
 \begin{figure}[h]
 \centering
@@ -432,7 +432,7 @@ than learned; whether augmentation reorders a gene's uncertain variants, compute
 \emph{within} each gene and then summarised across genes; and how many variants cross the
 decision threshold, which is the number a laboratory would notice.
 
-\input{sections/05_vus_generated}
+\input{sections/generated/05_vus_generated}
 
 The movement is substantial. The unfiltered \texttt{threshold} arm changes the call on
 22.1\% of the 27{,}794 variants, 4{,}731 from pathogenic to benign against 1{,}404 the
