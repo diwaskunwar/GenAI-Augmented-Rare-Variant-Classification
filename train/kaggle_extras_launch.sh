@@ -26,7 +26,15 @@ if [[ ! -f .env ]]; then
   echo "train/.env is missing. It must define KAGGLE_API_TOKEN." >&2
   exit 1
 fi
-set -a; . ./.env; set +a
+# train/.env holds several accounts as repeated KAGGLE_API_TOKEN/KAGGLE_USERNAME pairs.
+# Sourcing it does not select one: the shell applies every assignment and the last
+# uncommented pair wins, silently, so a run can land on an account nobody chose. Name it
+# with ACCOUNT instead; sourcing stays as the fallback for a single-account .env.
+if [[ -n "${ACCOUNT:-}" ]]; then
+  eval "$(bash "$HERE/kaggle_account.sh" "$ACCOUNT")"
+else
+  set -a; . ./.env; set +a
+fi
 export KAGGLE_KEY="${KAGGLE_API_TOKEN:?KAGGLE_API_TOKEN is not set in train/.env}"
 
 kg() { uv run kaggle "$@"; }
