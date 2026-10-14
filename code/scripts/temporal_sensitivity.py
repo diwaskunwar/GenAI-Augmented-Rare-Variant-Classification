@@ -70,7 +70,24 @@ def evaluation_dates() -> dict[tuple[str, str], pd.Timestamp]:
                                             format="mixed")
     dates = dates.dropna(subset=["LastEvaluated"]).drop_duplicates("VariationID")
 
+    # clinvar_overlap stores VariationID as a string and variant_summary parses it as
+    # int64, so the merge raises rather than returning an empty frame. Coerce both to a
+    # nullable integer: a silent empty join here would read as "no variant has a date".
+    for frame in (keys, dates):
+        frame["VariationID"] = pd.to_numeric(
+            frame["VariationID"], errors="coerce").astype("Int64")
+    before = len(keys)
+    keys = keys.dropna(subset=["VariationID"])
+    if len(keys) < before:
+        print(f"dropped {before - len(keys)} rows with an unparseable VariationID",
+              flush=True)
+
     merged = keys.merge(dates, on="VariationID", how="inner")
+    if merged.empty:
+        raise SystemExit(
+            "no variant in clinvar_overlap matched a dated record in variant_summary; "
+            "the two files disagree about VariationID and the temporal split would be "
+            "silently empty")
     return dict(zip(zip(merged["protein_id"], merged["mutant"]),
                     merged["LastEvaluated"]))
 

@@ -28,6 +28,7 @@ import subprocess
 import sys
 import tarfile
 import time
+import traceback
 from pathlib import Path
 
 IN = Path("/kaggle/input")
@@ -690,26 +691,51 @@ if stage("ratio"):
 # Training runs last whatever else is selected: an arm must exist before it can be fitted,
 # and in a kernel that both generates and trains, ordering it any other way would score the
 # previous kernel's arms and call them this one's.
-if stage("ratio_replicates"):
-    ratio_replicates()
+_FAILED: list[tuple[str, str]] = []
 
-if stage("temporal"):
-    temporal()
 
-# After temporal, which takes minutes: this one takes most of a day and publishes as it
-# goes, so a cheap stage queued behind it would be lost to a session that runs out.
-if stage("ratio20"):
-    ratio20()
+def run_stage(name: str, fn) -> None:
+    """Run one stage; record a failure instead of taking the rest of the kernel with it.
 
-if stage("train_arms"):
-    train_arms()
+    Twice now a stage that takes minutes has killed one that takes hours, because a bare
+    exception at the top level ends the process: v11 lost the twentyfold generation to a
+    missing input file, and v13 lost the ratio curve to a dtype mismatch in an unrelated
+    temporal join. The stages in this file are independent -- each reads from the mount
+    and publishes its own tables -- so one failing is not a reason to discard the others.
 
-if stage("stats"):
-    stats()
+    A failure is still a failure: ALL DONE is withheld and the exit code is non-zero, so
+    a partial run cannot be mistaken for a complete one.
+    """
+    if not stage(name):
+        return
+    try:
+        fn()
+    except BaseException as exc:          # SystemExit included: a guard is not a success
+        _FAILED.append((name, f"{type(exc).__name__}: {exc}"))
+        traceback.print_exc()
+        print(f"\n!! stage {name} failed; continuing with the rest", flush=True)
+
+
+run_stage("ratio_replicates", ratio_replicates)
+run_stage("temporal", temporal)
+
+# Generation before training: an arm must exist before it can be fitted, and in a kernel
+# that does both, any other order would score the previous kernel's arms as this one's.
+run_stage("ratio20", ratio20)
+run_stage("train_arms", train_arms)
+run_stage("stats", stats)
 
 # Reads the whole sweep, so it runs after anything that could add an arm to it.
-if stage("ratio_curve"):
-    ratio_curve()
+run_stage("ratio_curve", ratio_curve)
+
+if _FAILED:
+    print(f"\n{len(_FAILED)} stage(s) failed:", flush=True)
+    for name, why in _FAILED:
+        print(f"  {name}: {why}", flush=True)
+    for path in sorted(OUT.glob("*")):
+        if path.is_file():
+            print(f"  {path.name} ({path.stat().st_size / 1e6:.1f} MB)", flush=True)
+    raise SystemExit(1)
 
 print("\nALL DONE", flush=True)
 for path in sorted(OUT.glob("*")):
