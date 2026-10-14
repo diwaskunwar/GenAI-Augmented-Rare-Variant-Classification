@@ -61,7 +61,7 @@ is worse than not training, and a better encoder does not change that.
 \textbf{The scarcity is better addressed by sharing data than by manufacturing it.} One
 classifier fitted across all genes, applied to each gene's held-out variants, improves
 per-gene discrimination by $+0.173$ at ESM2-150M and $+0.125$ at ESM2-8M over a per-gene
-classifier: roughly four times the largest augmentation effect that survived testing
+classifier: more than twice the largest augmentation effect that survived correction
 anywhere, in the tier augmentation was supposed to rescue, with no generated sequences and
 no manufactured labels. Delete the target gene's own variants from the fit and the pooled
 model still leads, so a gene contributing nothing is scored better than one contributing
