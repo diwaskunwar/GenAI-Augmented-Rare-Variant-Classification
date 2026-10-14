@@ -84,12 +84,16 @@ rule believed, and errors in the rule are reinforced rather than detected
 \citep{arazo2020pseudolabel}. The semi-supervised literature treats that risk as the
 central design problem and builds machinery against it. The variant-augmentation
 literature inherits the same risk without inheriting the machinery, because the labelling
-step is usually described in a sentence, if at all. This is the gap the present study
-addresses. The question is not whether pseudo-labelling is risky in general, since that is
-known, but how large
-the induced disagreement is in this specific clinical setting, and whether the safeguards
+step is usually described in a sentence, if at all.
+
+\paragraph{The gap.}
+Two things follow, and neither has been measured in this setting. The question is not
+whether pseudo-labelling is risky in general, since that is known, but how large the
+induced disagreement is in this specific clinical setting, and whether the safeguards
 actually deployed here --- sequence plausibility filters --- can see it. They cannot,
-because they inspect the wrong object.
+because they inspect the wrong object. No study we are aware of holds the generated
+sequences fixed and varies only the labelling rule, which is the one design that can
+separate the two channels. That is what this paper does.
 
 A second, quieter problem sits underneath: benchmarks derived from clinical sources
 inherit the disagreement between submitting laboratories, a disagreement expert curation
