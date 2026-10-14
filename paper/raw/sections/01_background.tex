@@ -2,10 +2,12 @@
 \section{Background}
 \label{sec:background}
 
-Clinical genetics laboratories routinely return results that answer nothing. A variant of
-uncertain significance (VUS) is a mutation found in a patient that cannot be confidently
-called pathogenic or benign, and in rare disease genes it is the usual outcome rather than
-an edge case. The reason is rarely algorithmic: a supervised classifier trained on a gene
+Clinical genetics laboratories routinely return results that answer nothing. A variant of uncertain significance (VUS) is a mutation found in a patient that cannot be
+confidently called pathogenic or benign, and in rare disease genes it is the usual outcome
+rather than an edge case. Exome and genome sequencing resolve well under half of suspected
+Mendelian cases \citep{clark2018yield}, and an uncertain call is not a stable one: a
+substantial fraction are later reclassified as laboratories accumulate evidence
+\citep{mersch2018reclassification}, which is a cost borne by patients in the interval. The reason is rarely algorithmic: a supervised classifier trained on a gene
 with a dozen classified variants has almost nothing to learn from.
 
 How little data that means is easy to underestimate. ProteinGym's clinical substitution
@@ -28,13 +30,15 @@ $\log p(x_{\text{mut}} \mid x_{\text{wt}}) - \log p(x_{\text{wt}} \mid x_{\text{
 a masked position, is the standard zero-shot estimator of variant effect
 \citep{meier2021zeroshot}, and applied across the proteome it separates known pathogenic
 from benign missense variants without clinical supervision \citep{brandes2023genome}.
-ESM2 \citep{lin2023esm2} is the most widely used such model and Evo
-\citep{nguyen2024evo} extends the approach to genome scale. Our baselines reproduce this
+ESM2 \citep{lin2023esm2} is the most widely used such model, with ProtTrans
+\citep{elnaggar2022prottrans} a comparable family, and Evo \citep{nguyen2024evo} extends
+the approach to genome scale. Our baselines reproduce this
 setting, using ESM2 both as a zero-shot scorer and as a feature extractor.
 
-This sits in a crowded field. Supervised predictors such as CADD
-\citep{rentzsch2019cadd} and REVEL \citep{ioannidis2016revel} combine many annotations
-under labels drawn from clinical databases; unsupervised ones such as EVE
+This sits in a crowded field. The earliest widely used predictors scored substitutions from sequence conservation alone
+\citep{kumar2009sift,adzhubei2010polyphen}. Supervised successors such as CADD
+\citep{rentzsch2019cadd}, REVEL \citep{ioannidis2016revel} and MVP \citep{qi2021mvp}
+combine many annotations under labels drawn from clinical databases; unsupervised ones such as EVE
 \citep{frazer2021eve} and AlphaMissense \citep{cheng2023alphamissense} avoid those labels
 by modelling evolutionary or structural constraint, and benchmarking against deep
 mutational scans \citep{fowler2014dms} now places language-model scores at or near the top
@@ -121,7 +125,9 @@ byte-identical across conditions and only the label-assignment rule varies.
     scales, and never convert a harmful arm into a helpful one.
   \item A measured label-noise floor. In 12.1\% of matched variants ClinVar's submitting
     laboratories record conflicting classifications while the benchmark assigns a
-    confident binary label.
+    confident binary label --- a floor any reported effect should be read against, given
+    that reducing the uncertain fraction is the stated purpose of these methods
+    \citep{johnson2023vusburden}.
   \item Two measurement results bearing on how this literature reports effects. Pooling
     variants across genes inverts the verdict on the same scores; and in the sparsest tier
     the median gene supplies two held-out variants, too few to measure per-gene
