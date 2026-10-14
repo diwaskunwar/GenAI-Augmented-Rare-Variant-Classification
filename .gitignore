@@ -93,3 +93,5 @@ train/kaggle_extras_output/
 train/kaggle_650m_data/
 train/kaggle_650m_output/
 train/.kaggle_extras_build/
+train/kaggle_650m_arms_data/
+train/kaggle_650m_arms_output/

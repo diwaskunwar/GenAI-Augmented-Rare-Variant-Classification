@@ -1,5 +1,5 @@
 {
-  "id": "diwaskunwarr/rare-variant-650m-features",
+  "id": "sejaldahal/rare-variant-650m-features",
   "title": "rare variant 650m features",
   "code_file": "run.py",
   "language": "python",
@@ -7,7 +7,7 @@
   "is_private": true,
   "enable_gpu": true,
   "enable_internet": true,
-  "dataset_sources": ["diwaskunwarr/rare-variant-650m-inputs"],
+  "dataset_sources": ["sejaldahal/rare-variant-650m-inputs"],
   "competition_sources": [],
   "kernel_sources": []
 }
