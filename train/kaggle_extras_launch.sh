@@ -38,6 +38,9 @@ STAGE="$HERE/kaggle_extras_data"
 KERNELDIR="$HERE/kaggle_extras"
 OUTDIR="$HERE/kaggle_extras_output"
 STAGES="${STAGES:-families,seeds,ratio}"
+# Which encoder's features this run trains on. It selects the staging directory below
+# and every path and arm tag inside the kernel, so the two scales cannot mix in a table.
+SCALE="${SCALE:-esm150m}"
 
 MODE="${1:-all}"
 
@@ -59,8 +62,8 @@ stage_inputs() {
   for src in "$CODE/data/processed/variants_train.parquet" \
              "$CODE/data/processed/variants_val.parquet" \
              "$CODE/data/processed/variants_test.parquet" \
-             "$CODE/data/interim/esm150m/features_train.npz" \
-             "$CODE/data/interim/esm150m/features_test.npz"; do
+             "$CODE/data/interim/$SCALE/features_train.npz" \
+             "$CODE/data/interim/$SCALE/features_test.npz"; do
     if [[ -f "$src" ]]; then
       cp "$src" "$STAGE/"
       echo "    staged $(basename "$src") ($(du -h "$src" | cut -f1))"
@@ -85,8 +88,8 @@ stage_inputs() {
   if [[ "${STAGE_SYN:-0}" == "1" ]]; then
     local staged=0
     shopt -s nullglob
-    for src in "$CODE"/data/interim/esm150m/features_syn_*.npz \
-               "$CODE"/data/interim/esm150m/synthetic_*_filtered.parquet; do
+    for src in "$CODE"/data/interim/$SCALE/features_syn_*.npz \
+               "$CODE"/data/interim/$SCALE/synthetic_*_filtered.parquet; do
       # The filtered feature files are derived on the kernel by row selection, so sending
       # them would upload hundreds of megabytes the kernel is about to recompute anyway.
       [[ "$(basename "$src")" == features_syn_*_filtered.npz ]] && continue
@@ -100,7 +103,7 @@ stage_inputs() {
     # The metric files each arm's training produced. Kilobytes, and without them the
     # stats stage would have to refit every arm just to re-read numbers it already has.
     shopt -s nullglob
-    for src in "$CODE"/results/tables/metrics_esm150m_*.csv; do
+    for src in "$CODE"/results/tables/metrics_${SCALE}_*.csv; do
       cp "$src" "$STAGE/"
     done
     # The protein/mutant to VariationID crosswalk, for the temporal stage. Under a
@@ -158,10 +161,14 @@ push_kernel() {
   # the committed run.py keeps its own default.
   local build="$HERE/.kaggle_extras_build"
   rm -rf "$build"; mkdir -p "$build"
-  sed "s|^STAGES = os.environ.get(\"STAGES\", \"[^\"]*\")|STAGES = os.environ.get(\"STAGES\", \"$STAGES\")|" \
+  sed -e "s|^STAGES = os.environ.get(\"STAGES\", \"[^\"]*\")|STAGES = os.environ.get(\"STAGES\", \"$STAGES\")|" \
+      -e "s|^SCALE = os.environ.get(\"SCALE\", \"[^\"]*\")|SCALE = os.environ.get(\"SCALE\", \"$SCALE\")|" \
     "$KERNELDIR/run.py" > "$build/run.py"
   grep -q "\"$STAGES\"" "$build/run.py" || {
     echo "failed to set STAGES in the kernel script" >&2; exit 1; }
+  grep -q "^SCALE = os.environ.get(\"SCALE\", \"$SCALE\")" "$build/run.py" || {
+    echo "failed to set SCALE in the kernel script" >&2; exit 1; }
+  echo "    baked STAGES=$STAGES SCALE=$SCALE"
   KERNELDIR="$build"
 
   # The title must match the id's slug, or Kaggle resolves the push to a different kernel
@@ -213,12 +220,12 @@ fetch() {
   kg kernels output "$KERNEL" -p "$OUTDIR" --page-size 200
 
   # A kernel's output arrives under the paths it wrote, so an artefact can land at
-  # "$OUTDIR/x.npz" or "$OUTDIR/code/data/interim/esm150m/x.npz" depending on where the
+  # "$OUTDIR/x.npz" or "$OUTDIR/code/data/interim/<scale>/x.npz" depending on where the
   # stage put it. A flat glob silently skips the nested copy.
   while IFS= read -r f; do
-    cp "$f" "$CODE/data/interim/esm150m/"
+    cp "$f" "$CODE/data/interim/$SCALE/"
     cp "$f" "$HERE/artifacts/"
-    echo "    $(basename "$f") -> data/interim/esm150m ($(du -h "$f" | cut -f1))"
+    echo "    $(basename "$f") -> data/interim/$SCALE ($(du -h "$f" | cut -f1))"
   done < <(find "$OUTDIR" -type f \( -name '*.npz' -o -name '*.parquet' \) -size +0 |
            awk -F/ '!seen[$NF]++')
 

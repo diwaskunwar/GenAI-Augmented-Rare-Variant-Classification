@@ -34,7 +34,17 @@ from pathlib import Path
 IN = Path("/kaggle/input")
 OUT = Path("/kaggle/working")
 CODE = OUT / "code"
-MODEL = "esm2_t30_150M_UR50D"
+# Baked at push time by the launch script, like STAGES: Kaggle does not carry the
+# caller's environment into a kernel. SCALE picks which encoder's features this run
+# trains on, and every path and arm tag below is derived from it so the two scales
+# cannot be mixed in one table.
+SCALE = os.environ.get("SCALE", "esm150m")
+MODELS = {"esm150m": "esm2_t30_150M_UR50D", "esm650m": "esm2_t33_650M_UR50D"}
+if SCALE not in MODELS:
+    raise SystemExit(f"SCALE={SCALE!r} is not one of {sorted(MODELS)}")
+MODEL = MODELS[SCALE]
+# Human-readable label for table captions; the tag must match the features actually used.
+MODEL_LABEL = {"esm150m": "ESM2-150M", "esm650m": "ESM2-650M"}[SCALE]
 MAX_LEN = "1022"
 TIERS = ["ultra_sparse", "sparse"]
 
@@ -139,7 +149,7 @@ install_code()
 print(f"code root holds: {sorted(p.name for p in CODE.iterdir())}", flush=True)
 
 DATA = CODE / "data" / "processed"
-INTERIM = CODE / "data" / "interim" / "esm150m"
+INTERIM = CODE / "data" / "interim" / SCALE
 DATA.mkdir(parents=True, exist_ok=True)
 INTERIM.mkdir(parents=True, exist_ok=True)
 
@@ -162,7 +172,7 @@ if stage("families"):
     sh(["scripts/classifier_families.py",
         "--train", str(INTERIM / "features_train.npz"),
         "--test", str(INTERIM / "features_test.npz"),
-        "--model", "ESM2-150M", "--jobs", "4", "--tag", "classifier_families_150m"],
+        "--model", MODEL_LABEL, "--jobs", "4", "--tag", "classifier_families_150m"],
        "classifier families (ESM2-150M)")
     tables = CODE / "results" / "tables"
     for name in ("classifier_families_150m.csv", "classifier_families_150m.md"):
@@ -181,7 +191,7 @@ if stage("families_evaluable"):
         "--train", str(INTERIM / "features_train.npz"),
         "--test", str(INTERIM / "features_test.npz"),
         "--min-test-variants", "4",
-        "--model", "ESM2-150M", "--jobs", "4",
+        "--model", MODEL_LABEL, "--jobs", "4",
         "--tag", "classifier_families_150m_min4"],
        "classifier families, genes with >=4 held-out variants (ESM2-150M)")
     tables = CODE / "results" / "tables"
@@ -310,14 +320,14 @@ def derive_filtered() -> list[str]:
         if feats.stem.endswith("_filtered"):
             continue
         base = feats.stem.replace("features_syn_", "")
-        arms.append(f"esm150m_{base}_unfiltered={feats}")
+        arms.append(f"{SCALE}_{base}_unfiltered={feats}")
         keep = INTERIM / f"synthetic_{base}_filtered.parquet"
         if keep.exists():
             sub = INTERIM / f"features_syn_{base}_filtered.npz"
             if not sub.exists():
                 sh(["scripts/subset_features.py", "--features", str(feats),
                     "--keep", str(keep), "--out", str(sub)], f"subset [{base}]")
-            arms.append(f"esm150m_{base}_filtered={sub}")
+            arms.append(f"{SCALE}_{base}_filtered={sub}")
     return arms
 
 
@@ -336,15 +346,15 @@ def stats() -> None:
     # once per arm per seed; train_arms took 8.4 hours for thirteen arms, so thirteen arms
     # at five seeds would be roughly forty hours against a twelve-hour cap. A kernel killed
     # at the cap saves nothing, so the seconds-long job must not be queued behind it.
-    draws = [t for t in ("esm150m_neighbour_1x_unfiltered",
-                         "esm150m_neighbour_1x_seed1_unfiltered",
-                         "esm150m_neighbour_1x_seed2_unfiltered",
-                         "esm150m_neighbour_1x_seed3_unfiltered")
+    draws = [t for t in (f"{SCALE}_neighbour_1x_unfiltered",
+                         f"{SCALE}_neighbour_1x_seed1_unfiltered",
+                         f"{SCALE}_neighbour_1x_seed2_unfiltered",
+                         f"{SCALE}_neighbour_1x_seed3_unfiltered")
              if (tables / f"metrics_{t}.csv").exists()]
-    if len(draws) >= 2 and (tables / "metrics_esm150m_baseline.csv").exists():
+    if len(draws) >= 2 and (tables / f"metrics_{SCALE}_baseline.csv").exists():
         sh(["scripts/generation_variance.py",
-            "--baseline", "esm150m_baseline", "--arms", *draws,
-            "--model", "ESM2-150M", "--claimed", "0.0248",
+            "--baseline", f"{SCALE}_baseline", "--arms", *draws,
+            "--model", MODEL_LABEL, "--claimed", "0.0248",
             "--tag", "generation_variance_150m"],
            "spread across generation draws")
     else:
@@ -412,7 +422,7 @@ def temporal() -> None:
     sh(["scripts/temporal_sensitivity.py",
         "--train", str(INTERIM / "features_train.npz"),
         "--test", str(INTERIM / "features_test.npz"),
-        "--arms", *arms, "--model", "ESM2-150M", "--tag", "temporal_sensitivity"],
+        "--arms", *arms, "--model", MODEL_LABEL, "--tag", "temporal_sensitivity"],
        "recent versus older classifications")
     tables = CODE / "results" / "tables"
     for name in ("temporal_sensitivity.csv", "temporal_sensitivity.md"):
@@ -445,13 +455,13 @@ def ratio_replicates() -> None:
     # is the draw the other three are being compared against.
     draws = ["threshold_5x"] + [f"threshold_5x_seed{s}" for s in (1, 2, 3)]
 
-    if not (tables / "metrics_esm150m_baseline.csv").exists():
+    if not (tables / f"metrics_{SCALE}_baseline.csv").exists():
         sh(["models/train_eval.py",
             "--train", str(INTERIM / "features_train.npz"),
             "--test", str(INTERIM / "features_test.npz"),
-            "--tag", "esm150m_baseline"],
+            "--tag", f"{SCALE}_baseline"],
            "baseline (real data only)")
-    publish(tables / "metrics_esm150m_baseline.csv")
+    publish(tables / f"metrics_{SCALE}_baseline.csv")
 
     trained: list[tuple[str, Path]] = []
     for tag in draws:
@@ -459,7 +469,7 @@ def ratio_replicates() -> None:
         if not feats.exists():
             print(f"  {feats.name} missing; skipping {tag}", flush=True)
             continue
-        name = f"esm150m_{tag}_unfiltered"
+        name = f"{SCALE}_{tag}_unfiltered"
         # A metric file carried in from a previous session means this arm is already
         # fitted. Fitting is cheaper than featurising but not free -- roughly 39 minutes
         # per arm -- so it is worth not repeating either.
@@ -476,8 +486,8 @@ def ratio_replicates() -> None:
 
     if len(trained) >= 2:
         sh(["scripts/generation_variance.py",
-            "--baseline", "esm150m_baseline", "--arms", *[n for n, _ in trained],
-            "--model", "ESM2-150M", "--claimed", "0.0398",
+            "--baseline", f"{SCALE}_baseline", "--arms", *[n for n, _ in trained],
+            "--model", MODEL_LABEL, "--claimed", "0.0398",
             "--tag", "generation_variance_threshold_5x"],
            "spread across threshold fivefold draws")
         for name in ("generation_variance_threshold_5x.csv",
@@ -576,7 +586,7 @@ def train_arms() -> None:
     sh(["models/train_eval.py",
         "--train", str(INTERIM / "features_train.npz"),
         "--test", str(INTERIM / "features_test.npz"),
-        "--tag", "esm150m_baseline"],
+        "--tag", f"{SCALE}_baseline"],
        "baseline (real data only)")
 
     arms: list[str] = []
@@ -586,12 +596,12 @@ def train_arms() -> None:
         # than refeaturised. Its parquet may not have travelled; if it has not, the arm is
         # skipped rather than silently trained on the wrong rows.
         keep = INTERIM / f"synthetic_{base}_filtered.parquet"
-        pairs = [(f"esm150m_{base}_unfiltered", feats)]
+        pairs = [(f"{SCALE}_{base}_unfiltered", feats)]
         if keep.exists():
             sub = INTERIM / f"features_syn_{base}_filtered.npz"
             sh(["scripts/subset_features.py", "--features", str(feats),
                 "--keep", str(keep), "--out", str(sub)], f"subset [{base}]")
-            pairs.append((f"esm150m_{base}_filtered", sub))
+            pairs.append((f"{SCALE}_{base}_filtered", sub))
         else:
             print(f"  no filtered parquet for {base}; unfiltered arm only", flush=True)
 
@@ -606,20 +616,20 @@ def train_arms() -> None:
                    f"train [{tag}]")
             arms.append(tag)
 
-    sh(["scripts/compare_arms.py", "--baseline", "esm150m_baseline",
-        "--arms", *arms, "--out", "arm_comparison_esm150m_full"],
+    sh(["scripts/compare_arms.py", "--baseline", f"{SCALE}_baseline",
+        "--arms", *arms, "--out", f"arm_comparison_{SCALE}_full"],
        "compare every arm against the baseline")
 
     # The generation-seed replicates, if they travelled, answer the question none of the
     # tables above can: how much of any of this is the draw rather than the method.
     seeds = [a for a in arms
              if "_seed" in a and a.endswith("_unfiltered")]
-    if "esm150m_neighbour_1x_unfiltered" in arms:
-        seeds.insert(0, "esm150m_neighbour_1x_unfiltered")
+    if f"{SCALE}_neighbour_1x_unfiltered" in arms:
+        seeds.insert(0, f"{SCALE}_neighbour_1x_unfiltered")
     if len(seeds) >= 2:
         sh(["scripts/generation_variance.py",
-            "--baseline", "esm150m_baseline", "--arms", *seeds,
-            "--model", "ESM2-150M", "--claimed", "0.0248",
+            "--baseline", f"{SCALE}_baseline", "--arms", *seeds,
+            "--model", MODEL_LABEL, "--claimed", "0.0248",
             "--tag", "generation_variance_150m"],
            "spread across generation draws")
     else:
