@@ -30,7 +30,10 @@ kg() { uv run kaggle "$@"; }
 DATASET="${KAGGLE_USERNAME}/rare-variant-650m-arm-${ARM//_/-}"
 KERNEL="${KAGGLE_USERNAME}/rare-variant-650m-arm-${ARM//_/-}-s${SHARD}"
 STAGE="$HERE/kaggle_650m_arms_data"
-KERNELDIR="$HERE/kaggle_650m_arms"
+KERNELSRC="$HERE/kaggle_650m_arms"
+# Each shard bakes its index into a copy of run.py. Sharing one directory would let
+# two concurrent pushes overwrite each other's index and send the same shard twice.
+KERNELDIR="$HERE/.kaggle_650m_arms_build/${ARM}_s${SHARD}"
 OUTDIR="$HERE/kaggle_650m_arms_output/${ARM}_s${SHARD}"
 MODE="${1:---push}"
 
@@ -65,6 +68,9 @@ push_dataset() {
 }
 
 push_kernel() {
+  rm -rf "$KERNELDIR"; mkdir -p "$KERNELDIR"
+  cp "$KERNELSRC/run.py" "$KERNELDIR/run.py"
+
   # Kaggle drops the caller's environment, so the shard is baked into the script and
   # verified before the push rather than discovered wrong an hour into the run.
   python3 - "$KERNELDIR/run.py" "$ARM" "$SHARD" "$SHARDS" <<'PY'
