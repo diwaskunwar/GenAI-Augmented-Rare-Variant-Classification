@@ -60,7 +60,45 @@ For the per-gene measure that range spans zero, which is the basis for
 the statement in Section~\ref{sec:results-variance} that a reseeded run would have
 reported the opposite direction.
 
-\subsection*{A.4 Reproducing the computation}
+\subsection*{A.4 Baselines and the smaller encoder}
+
+The baseline table at ESM2-150M, and the four-arm grid repeated from ESM2-8M. The main
+text reports the trend across all three encoder scales
+(Table~\ref{tab:scale-trend}); these are the per-scale tables behind it.
+
+\input{sections/generated/05_scale_generated}
+
+\input{sections/generated/05_replication_generated}
+
+\subsection*{A.5 Paired tests at the one-fold ratio}
+
+The twelve comparisons of the complete one-fold grid, each with its paired per-gene test
+and bootstrap interval. Two reach nominal significance, both in the sparse tier under the
+threshold rule, and neither survives correction for the twelve tests reported here.
+
+\input{sections/generated/05_significance_generated}
+
+\subsection*{A.6 Generation variance and the fivefold draws}
+
+How much of any effect is the draw rather than the method. The first table is the spread
+across independent draws of the generator at one-fold; the second is the fivefold
+threshold arm redrawn three further times, with the paired test repeated for each draw.
+
+\input{sections/generated/05_variance_generated}
+
+\input{sections/generated/05_ratio_generated}
+
+\input{sections/generated/05_ratio_replication_generated}
+
+\subsection*{A.7 Scoring variants of uncertain significance}
+
+The deployment set: variants ClinVar records as uncertain, scored by each method. There
+is no ground truth here, so the table reports how far the methods disagree rather than
+which is right.
+
+\input{sections/generated/05_vus_generated}
+
+\subsection*{A.8 Reproducing the computation}
 
 \paragraph{What runs where.} Every stage ran on a free, publicly available NVIDIA T4; no
 stage was run on local hardware, which has no CUDA device. The initial ESM2-8M grid was
@@ -140,7 +178,131 @@ policies' variant sets and their feature matrices and fails the run on any diffe
 the fivefold ratio the check is visible in the outputs themselves: both policies propose
 54{,}152 variants and both retain 42{,}090 under the plausibility filters, to the variant.
 
-\subsection*{A.5 What a reader would need to challenge this}
+\subsection*{A.10 Redrawing the same experiment}
+\label{sec:results-variance}
+
+Every augmentation number reported so far rests on a single sample. The generator proposes
+substitutions stochastically, so a second draw yields different molecules, a different
+trained model and a different AUROC, and until now the size of that difference was
+unmeasured. We drew three further samples under the neighbour policy at one-fold, each
+generated, filtered, featurised, trained and evaluated exactly as the original, and
+compared all four against the same baseline (Table~\ref{tab:variance}).
+
+
+The tier-level quantities are stable. The \texttt{ultra\_sparse} gain reproduces at
+$+0.043 \pm 0.004$ across four draws, a range of 0.009. That is reassuring for the
+descriptive claim that pooled augmentation appears to help in that tier. The per-gene
+quantity is not stable: its mean is $-0.005$ with a standard deviation of 0.005, and its
+sign changes between draws. One of the four samples reports augmentation helping the
+typical gene; the other three report it hurting.
+
+Benchmark comparisons that vary only the training seed are known to understate the
+variance that matters, because the larger sources sit in data sampling rather than in
+optimisation \citep{bouthillier2021variance}. That is exactly the situation here, in an
+acute form: the estimator contributes no variance at all, and the data sampling is the
+generator itself.
+
+This is worth stating precisely, because it is a stronger statement than a large $p$-value.
+A non-significant result says the data cannot distinguish the effect from zero. A sign that
+flips under resampling of the generator says that the experiment, rerun with nothing
+changed but a random seed, would have reported the opposite direction. Any single-draw
+per-gene claim in this literature --- including the one this study would have made had we
+stopped at one sample --- carries that exposure whether or not it is acknowledged.
+
+The measurement also puts the surviving effect in proportion. The $+0.0248$ that the
+unfiltered \texttt{threshold} arm retains at ESM2-150M is roughly five times the largest
+draw-to-draw standard deviation observed here, so it stands clear of generator resampling
+noise. That is the comparison that licenses reporting it at all.
+
+\subsection*{A.11 Sensitivity to contested labels}
+\label{sec:results-sensitivity}
+
+12.1\% of matched benchmark variants are classified inconsistently by the submitting
+laboratories. The right use of that number is not to compare it against an AUROC
+difference, a unit error, but to ask whether the \emph{ordering of arms} survives
+when the disputed variants are removed from the test set.
+
+Removing them preserves the ranking of arms overall
+(neighbour $>$ threshold $>$ baseline) and in \texttt{sparse} (baseline $>$ neighbour $>$
+threshold), but changes it in \texttt{ultra\_sparse}, where threshold falls below
+baseline. The ranking changes in exactly the tier where the headline effect lives.
+
+The neighbour policy keeps its lead everywhere, so the central comparison of
+Section~\ref{sec:results-label} is robust, but the marginal advantage of
+\texttt{threshold} in \texttt{ultra\_sparse} exists only because of variants whose correct
+label clinical laboratories dispute. This check should be routine for any augmentation
+result on a clinically derived benchmark: it is cheap, and it separates an effect from an
+artefact of who happened to submit which classification.
+
+\subsection*{A.12 Scoring variants of uncertain significance}
+\label{sec:results-vus}
+
+Everything above is measured on variants that already carry a label. The situation the
+method exists for is the other one. We prepared 27{,}794 ClinVar variants of uncertain
+significance, sampled as described in Section~\ref{sec:deployment-set}, and score them
+under the baseline and under each $1\times$ arm.
+
+No accuracy claim is possible here and we make none. Three things can still be measured:
+how much of each model's ranking is inherited from the untrained zero-shot score rather
+than learned; whether augmentation reorders a gene's uncertain variants, computed
+\emph{within} each gene and then summarised across genes; and how many variants cross the
+decision threshold. That is the number a laboratory would notice.
+
+
+The movement is substantial. The unfiltered \texttt{threshold} arm changes the call on
+22.1\% of the 27{,}794 variants, 4{,}731 from pathogenic to benign against 1{,}404 the
+other way, at a median within-gene rank agreement of 0.75; filtering halves the movement
+without changing its direction. The arm that moves the most also tracks the untrained
+score most closely (0.33 against 0.20), so part of the reordering is a regression toward
+the signal the model already had. Against held-out results in which no arm improves the
+typical gene, this is the uncomfortable combination: augmentation reorders one variant in
+five on a real worklist with no evidence the new order is better.
+
+\subsection*{A.13 Case study: \textit{SDHC}}
+\label{sec:case}
+
+Aggregate differences are hard to interpret, so we follow one protein through the
+pipeline. The numbers are from the complete ESM2-8M grid.
+
+\textit{SDHC} (RefSeq NP\_002992.1, 169 residues) is a hereditary
+paraganglioma--pheochromocytoma gene and a fair representative of the target regime. In
+our splits it has seven labelled training variants, six pathogenic and one benign, and two
+held-out test variants. Generation at a $1\times$ ratio produced seven synthetic variants
+from three seed positions. The seven sequences are identical across both arms; the labels
+are not (Table~\ref{tab:case-synth}).
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llrcc}
+\toprule
+synthetic & seed & ESM2 score & neighbour & threshold \\
+\midrule
+S68W  & S68P  & $-0.791$ & pathogenic & pathogenic \\
+G75T  & G75R  & $-0.553$ & pathogenic & pathogenic \\
+S68E  & S68P  & $-0.266$ & pathogenic & \textbf{benign} \\
+G75A  & G75D  & $+0.282$ & pathogenic & \textbf{benign} \\
+G75L  & G75D  & $+0.384$ & pathogenic & \textbf{benign} \\
+H127I & H127R & $+0.954$ & pathogenic & \textbf{benign} \\
+H127L & H127Y & $+2.073$ & pathogenic & \textbf{benign} \\
+\bottomrule
+\end{tabular}
+\caption{The same seven synthetic \textit{SDHC} variants under both policies, which
+disagree on five of seven. \texttt{neighbour} inherits the seed's label and every seed
+here was pathogenic, so it labels everything pathogenic. \texttt{threshold} reads the ESM2
+score and flips to benign as the substitution becomes less disruptive.}
+\label{tab:case-synth}
+\end{table}
+
+Both policies are defensible in the abstract and both are wrong in an instructive way.
+\texttt{neighbour} assumes the position is what matters, so here it labels essentially
+every synthetic variant pathogenic, including \texttt{H127L}, which ESM2 scores at
+$+2.073$, more favourable than the wild-type residue. \texttt{threshold} avoids that
+absurdity but replaces the label with the feature: a classifier trained on
+threshold-assigned labels is taught to reproduce the zero-shot score it already has as an
+input. Neither rule is checkable, because neither produces anything a filter can inspect.
+
+\subsection*{A.9 What a reader would need to challenge this}
 
 The claims in this paper are falsifiable with the released material, and we state how.
 

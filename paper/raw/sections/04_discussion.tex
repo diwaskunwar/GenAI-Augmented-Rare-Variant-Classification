@@ -65,6 +65,26 @@ experiments ran.
     shared criteria \citep{harrison2017clinvar,rehm2015clingen}.
 \end{description}
 
+\subsection{What the fivefold result does and does not overturn}
+
+The fivefold threshold effect does not overturn the label-channel finding. That result is
+a statement about disagreement between rules, and is unaffected by whether either rule
+eventually helps. If anything the fivefold experiment sharpens it: on molecules identical
+variant for variant, surviving filtering identically, one labelling rule produces no
+measurable effect ($-0.001$, $p = 0.93$) and the other produces a significant per-gene
+gain. The same sequences, filters, encoder and classifier; only the manufactured labels
+differ, and the entire difference in outcome follows from them. Nor does it overturn the
+finding that the one-fold headline was a pooling artefact, which remains what the
+one-fold data show.
+
+What it suggests, without establishing, is that generative augmentation is not uniformly
+inert. Under the policy manufacturing fewer pathogenic labels, and at a ratio five times
+larger than the one commonly reported, the effect is large enough and consistent enough
+across tiers to be worth a dedicated experiment, and it reproduces across independent
+draws of the generator. Whether it is established is a separate question from whether it
+is reproducible, and the twentyfold sweep and the larger encoder answer it in opposite
+directions: the effect grows with ratio and disappears with encoder scale.
+
 C3 deserves more than a line, and it follows from C2 rather than sitting beside it.
 Filtering is the safeguard this literature reaches for first, and it acts on sequences.
 That choice is inherited rather than argued: augmentation in genomics has largely been

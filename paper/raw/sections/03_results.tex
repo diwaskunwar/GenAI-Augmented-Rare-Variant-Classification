@@ -39,7 +39,6 @@ supervised route to fall further behind, not catch up.
 
 \input{sections/generated/05_scale_trend_generated}
 
-\input{sections/generated/05_scale_generated}
 
 The third row is the one to hold on to. A single classifier fitted across all 1{,}512
 genes and applied to each gene's held-out variants beats both the per-gene classifier and
@@ -110,7 +109,6 @@ $-0.0012$ per gene ($p = 0.99$ over 107 genes). No per-gene change in
 encoder over three times as many proteins gives the same answer, so the artefact belongs
 to the measure rather than to the model.
 
-\input{sections/generated/05_replication_generated}
 
 \subsection{The sparsest tier cannot support per-gene evaluation}
 \label{sec:results-floor}
@@ -149,7 +147,6 @@ cost; Section~\ref{sec:results-variance} reports what it bought.
 Of the twelve arm-by-tier comparisons in the complete grid, two reach $p < 0.05$, and both
 are in \texttt{sparse} rather than \texttt{ultra\_sparse} (Table~\ref{tab:significance}).
 
-\input{sections/generated/05_significance_generated}
 
 This inverts the reading the pooled table invited. The arm with the largest pooled gain,
 neighbour in \texttt{ultra\_sparse}, is indistinguishable from noise and negative per gene.
@@ -165,43 +162,6 @@ $+0.0893$ it gained at ESM2-8M. Its filtered counterpart falls from $+0.0661$ to
 therefore reproducible, and small enough that a fourfold attenuation is sufficient to
 remove it from one of the two arms that showed it.
 
-\subsection{Redrawing the same experiment}
-\label{sec:results-variance}
-
-Every augmentation number reported so far rests on a single sample. The generator proposes
-substitutions stochastically, so a second draw yields different molecules, a different
-trained model and a different AUROC, and until now the size of that difference was
-unmeasured. We drew three further samples under the neighbour policy at one-fold, each
-generated, filtered, featurised, trained and evaluated exactly as the original, and
-compared all four against the same baseline (Table~\ref{tab:variance}).
-
-\input{sections/generated/05_variance_generated}
-
-The tier-level quantities are stable. The \texttt{ultra\_sparse} gain reproduces at
-$+0.043 \pm 0.004$ across four draws, a range of 0.009. That is reassuring for the
-descriptive claim that pooled augmentation appears to help in that tier. The per-gene
-quantity is not stable: its mean is $-0.005$ with a standard deviation of 0.005, and its
-sign changes between draws. One of the four samples reports augmentation helping the
-typical gene; the other three report it hurting.
-
-Benchmark comparisons that vary only the training seed are known to understate the
-variance that matters, because the larger sources sit in data sampling rather than in
-optimisation \citep{bouthillier2021variance}. That is exactly the situation here, in an
-acute form: the estimator contributes no variance at all, and the data sampling is the
-generator itself.
-
-This is worth stating precisely, because it is a stronger statement than a large $p$-value.
-A non-significant result says the data cannot distinguish the effect from zero. A sign that
-flips under resampling of the generator says that the experiment, rerun with nothing
-changed but a random seed, would have reported the opposite direction. Any single-draw
-per-gene claim in this literature --- including the one this study would have made had we
-stopped at one sample --- carries that exposure whether or not it is acknowledged.
-
-The measurement also puts the surviving effect in proportion. The $+0.0248$ that the
-unfiltered \texttt{threshold} arm retains at ESM2-150M is roughly five times the largest
-draw-to-draw standard deviation observed here, so it stands clear of generator resampling
-noise. That is the comparison that licenses reporting it at all.
-
 \subsection{Five-fold augmentation, and the one arm that works}
 \label{sec:results-ratio}
 
@@ -214,7 +174,6 @@ What differs is the labelling, and it differs substantially: the neighbour rule 
 
 The outcomes differ accordingly (Table~\ref{tab:ratio}).
 
-\input{sections/generated/05_ratio_generated}
 
 Five times as much synthetic data does not rescue the neighbour policy. Both neighbour
 arms are flat and non-significant at every tier, as they were at one-fold; the additional
@@ -228,28 +187,18 @@ sweep to twentyfold later changed that, as Section~\ref{sec:results-ratio} repor
 report it here with three qualifications that together determine how much weight it can
 bear.
 
-First, neither individual tier reaches significance: \texttt{ultra\_sparse} gives
-$+0.047$ at $p = 0.063$ and \texttt{sparse} gives $+0.034$ at $p = 0.050$. The combined
-row is significant while its two components are not. This is what one expects when a
-consistent effect is split across two underpowered strata, but it means the result rests
-on the aggregate.
-
-Second, and decisively, the effect does not survive correction for the twelve tests the
-table reports. Bonferroni would require $p < 0.0042$. Controlling the false discovery rate
-instead \citep{benjamini1995fdr} is the less conservative choice and the better suited
-one for a table of this shape. It requires $p \le 0.0042$ at the first rank, and rejects
-no hypothesis in the table at all. The quoted $p = 0.0078$ is therefore a nominal,
-uncorrected value, and we report it as such. On the evidence here the fivefold threshold
-effect is suggestive and not established.
-
-Third, and most consequential for the argument of this paper, the pooled and per-gene
-measures disagree about this arm in the direction opposite to everything else reported
-here. Pooled AUROC for threshold at five-fold is 0.7713 against a baseline of 0.7859 ---
-pooling says the arm is \emph{worse} --- while the paired per-gene test says it is better.
-Elsewhere in this study pooling flattered augmentation and the per-gene view withdrew the
-gain; here the per-gene view supplies a gain that pooling conceals. The lesson is not that
-one measure is optimistic and the other pessimistic. It is that they answer different
-questions, and that the clinical question is the per-gene one in both cases.
+First, neither individual tier reaches significance on its own
+(\texttt{ultra\_sparse} $+0.047$, $p = 0.063$; \texttt{sparse} $+0.034$, $p = 0.050$),
+so the result rests on the aggregate --- what one expects when a consistent effect is
+split across two underpowered strata. Second, it does not survive correction for the
+twelve tests of that table: Bonferroni requires $p < 0.0042$, and controlling the false
+discovery rate instead \citep{benjamini1995fdr} rejects no hypothesis in the table at
+all. The quoted $p = 0.0078$ is a nominal, uncorrected value. Third, the two estimators
+disagree about this arm in the direction opposite to everything else reported here:
+pooled AUROC falls to 0.7713 from a baseline of 0.7859, so pooling calls the arm worse
+while the paired per-gene test calls it better. Elsewhere pooling flattered augmentation
+and the per-gene view withdrew the gain; here the per-gene view supplies a gain pooling
+conceals.
 
 \paragraph{Redrawn three more times.}
 The first of those qualifications --- that the result rested on a single sample from the
@@ -264,7 +213,6 @@ it would elsewhere, because Section~\ref{sec:results-variance} showed the per-ge
 measure flipping sign across draws of the \emph{neighbour} arm; the same test applied to
 this arm does not.
 
-\input{sections/generated/05_ratio_replication_generated}
 
 Two things replication does not do are worth stating plainly. It does not address the
 multiplicity problem, because the four draws re-test the same cell of the same table ---
@@ -288,26 +236,9 @@ therefore a statement about power rather than about where augmentation acts. It 
 that the tier the method exists to serve is the tier where its benefit is least
 demonstrable, which is the uncomfortable shape this result has throughout.
 
-\paragraph{What this does and does not overturn.}
-It does not overturn the label-channel result. That finding is a statement about disagreement
-between rules and is unaffected by whether either rule eventually helps. If anything the
-five-fold experiment sharpens it: on molecules that are identical variant for variant and
-survive filtering identically, one labelling rule produces no measurable effect
-($-0.001$, $p = 0.93$) and the other produces this study's only significant per-gene gain.
-The same sequences, the same filters, the same encoder and the same classifier; only the
-manufactured labels differ, and the entire difference in outcome follows from them. Nor
-does it overturn the finding that the one-fold headline was a pooling artefact, which
-remains what the one-fold data show.
-
-What it does suggest, without establishing, is that generative augmentation may not be
-uniformly inert. Under the policy that manufactures fewer pathogenic labels, and at a
-ratio five times larger than the one commonly reported, there is an effect large enough
-and consistent enough across tiers to be worth a dedicated experiment, and it now
-reproduces across independent draws of the generator. It is still not established, and
-replication is not what would establish it: the obstacle is that the arm was selected
-from a table of twelve comparisons, and no amount of redrawing a selected cell repairs
-that. What settles it is the rest of the sweep, which the
-pre-registration specified before any of this was measured.
+The fivefold arm was selected from a table of twelve comparisons, and redrawing a
+selected cell does not repair that. What settles it is the rest of the sweep, which
+the pre-registration specified before any of this was measured.
 
 \paragraph{The whole sweep, tested together.}
 The ratio sweep was registered as $1\times$, $5\times$ and $20\times$, so the three
@@ -353,26 +284,6 @@ gap between them is the widest in this study. A reader with only the pooled tabl
 report that twentyfold augmentation degrades performance; a reader with only the
 per-gene table would report the study's strongest positive result. Both tables are
 computed from the same predictions.
-
-\subsection{Do the conclusions survive the disputed labels?}
-\label{sec:results-sensitivity}
-
-12.1\% of matched benchmark variants are classified inconsistently by the submitting
-laboratories. The right use of that number is not to compare it against an AUROC
-difference, a unit error, but to ask whether the \emph{ordering of arms} survives
-when the disputed variants are removed from the test set.
-
-Removing them preserves the ranking of arms overall
-(neighbour $>$ threshold $>$ baseline) and in \texttt{sparse} (baseline $>$ neighbour $>$
-threshold), but changes it in \texttt{ultra\_sparse}, where threshold falls below
-baseline. The ranking changes in exactly the tier where the headline effect lives.
-
-The neighbour policy keeps its lead everywhere, so the central comparison of
-Section~\ref{sec:results-label} is robust, but the marginal advantage of
-\texttt{threshold} in \texttt{ultra\_sparse} exists only because of variants whose correct
-label clinical laboratories dispute. This check should be routine for any augmentation
-result on a clinically derived benchmark: it is cheap, and it separates an effect from an
-artefact of who happened to submit which classification.
 
 \subsection{What does work: borrowing across genes}
 \label{sec:results-estimator}
@@ -456,71 +367,3 @@ quantity of data inside it, limits accuracy. And pooling assumes the genes share
 structure for one boundary to serve them all. That holds here, but it is an empirical
 question for any other panel.
 
-\subsection{Deploying on variants nobody has classified}
-\label{sec:results-vus}
-
-Everything above is measured on variants that already carry a label. The situation the
-method exists for is the other one. We prepared 27{,}794 ClinVar variants of uncertain
-significance, sampled as described in Section~\ref{sec:deployment-set}, and score them
-under the baseline and under each $1\times$ arm.
-
-No accuracy claim is possible here and we make none. Three things can still be measured:
-how much of each model's ranking is inherited from the untrained zero-shot score rather
-than learned; whether augmentation reorders a gene's uncertain variants, computed
-\emph{within} each gene and then summarised across genes; and how many variants cross the
-decision threshold. That is the number a laboratory would notice.
-
-\input{sections/generated/05_vus_generated}
-
-The movement is substantial. The unfiltered \texttt{threshold} arm changes the call on
-22.1\% of the 27{,}794 variants, 4{,}731 from pathogenic to benign against 1{,}404 the
-other way, at a median within-gene rank agreement of 0.75; filtering halves the movement
-without changing its direction. The arm that moves the most also tracks the untrained
-score most closely (0.33 against 0.20), so part of the reordering is a regression toward
-the signal the model already had. Against held-out results in which no arm improves the
-typical gene, this is the uncomfortable combination: augmentation reorders one variant in
-five on a real worklist with no evidence the new order is better.
-
-\subsection{Case study: \textit{SDHC}}
-\label{sec:case}
-
-Aggregate differences are hard to interpret, so we follow one protein through the
-pipeline. The numbers are from the complete ESM2-8M grid.
-
-\textit{SDHC} (RefSeq NP\_002992.1, 169 residues) is a hereditary
-paraganglioma--pheochromocytoma gene and a fair representative of the target regime. In
-our splits it has seven labelled training variants, six pathogenic and one benign, and two
-held-out test variants. Generation at a $1\times$ ratio produced seven synthetic variants
-from three seed positions. The seven sequences are identical across both arms; the labels
-are not (Table~\ref{tab:case-synth}).
-
-\begin{table}[h]
-\centering
-\small
-\begin{tabular}{llrcc}
-\toprule
-synthetic & seed & ESM2 score & neighbour & threshold \\
-\midrule
-S68W  & S68P  & $-0.791$ & pathogenic & pathogenic \\
-G75T  & G75R  & $-0.553$ & pathogenic & pathogenic \\
-S68E  & S68P  & $-0.266$ & pathogenic & \textbf{benign} \\
-G75A  & G75D  & $+0.282$ & pathogenic & \textbf{benign} \\
-G75L  & G75D  & $+0.384$ & pathogenic & \textbf{benign} \\
-H127I & H127R & $+0.954$ & pathogenic & \textbf{benign} \\
-H127L & H127Y & $+2.073$ & pathogenic & \textbf{benign} \\
-\bottomrule
-\end{tabular}
-\caption{The same seven synthetic \textit{SDHC} variants under both policies, which
-disagree on five of seven. \texttt{neighbour} inherits the seed's label and every seed
-here was pathogenic, so it labels everything pathogenic. \texttt{threshold} reads the ESM2
-score and flips to benign as the substitution becomes less disruptive.}
-\label{tab:case-synth}
-\end{table}
-
-Both policies are defensible in the abstract and both are wrong in an instructive way.
-\texttt{neighbour} assumes the position is what matters, so here it labels essentially
-every synthetic variant pathogenic, including \texttt{H127L}, which ESM2 scores at
-$+2.073$, more favourable than the wild-type residue. \texttt{threshold} avoids that
-absurdity but replaces the label with the feature: a classifier trained on
-threshold-assigned labels is taught to reproduce the zero-shot score it already has as an
-input. Neither rule is checkable, because neither produces anything a filter can inspect.
