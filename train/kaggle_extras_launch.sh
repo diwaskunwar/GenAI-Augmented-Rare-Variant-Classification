@@ -206,18 +206,46 @@ poll() {
 fetch() {
   mkdir -p "$OUTDIR"
   echo "==> retrieving output"
-  kg kernels output "$KERNEL" -p "$OUTDIR"
-  shopt -s nullglob
-  for f in "$OUTDIR"/*.npz "$OUTDIR"/*.parquet; do
+  # --page-size is 20 by default and the CLI exits 0 having silently fetched only the
+  # first page. The twentyfold run published more than fifty files, so a plain call
+  # returned three of them and reported success; the missing ones were discovered only
+  # because a 0-byte .npz stood out. 200 is the documented maximum.
+  kg kernels output "$KERNEL" -p "$OUTDIR" --page-size 200
+
+  # A kernel's output arrives under the paths it wrote, so an artefact can land at
+  # "$OUTDIR/x.npz" or "$OUTDIR/code/data/interim/esm150m/x.npz" depending on where the
+  # stage put it. A flat glob silently skips the nested copy.
+  while IFS= read -r f; do
     cp "$f" "$CODE/data/interim/esm150m/"
     cp "$f" "$HERE/artifacts/"
     echo "    $(basename "$f") -> data/interim/esm150m ($(du -h "$f" | cut -f1))"
-  done
-  for f in "$OUTDIR"/*.csv "$OUTDIR"/*.md "$OUTDIR"/*.json; do
+  done < <(find "$OUTDIR" -type f \( -name '*.npz' -o -name '*.parquet' \) -size +0 |
+           awk -F/ '!seen[$NF]++')
+
+  while IFS= read -r f; do
     cp "$f" "$CODE/results/tables/"
     echo "    $(basename "$f") -> results/tables"
-  done
-  shopt -u nullglob
+  done < <(find "$OUTDIR" -type f \( -name '*.csv' -o -name '*.md' -o -name '*.json' \) -size +0 |
+           awk -F/ '!seen[$NF]++')
+
+  # An empty file is what a truncated page leaves behind, and it would otherwise be
+  # copied over a good local artefact.
+  local empty
+  empty=$(find "$OUTDIR" -type f -empty | wc -l | tr -d ' ')
+  if [[ "$empty" != "0" ]]; then
+    echo "    WARNING: $empty empty file(s) in the output; the fetch was truncated" >&2
+    find "$OUTDIR" -type f -empty -exec echo "      {}" \; >&2
+  fi
+
+  # The status is not evidence; the log is. A run that raised SystemExit has reported
+  # COMPLETE on this project before.
+  if [[ -f "$OUTDIR/$(basename "$KERNEL").log" ]]; then
+    if grep -q "ALL DONE" "$OUTDIR/$(basename "$KERNEL").log"; then
+      echo "    log says ALL DONE"
+    else
+      echo "    WARNING: the log does not contain ALL DONE; the run did not finish" >&2
+    fi
+  fi
 }
 
 case "$MODE" in
