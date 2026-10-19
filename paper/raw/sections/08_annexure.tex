@@ -18,10 +18,10 @@ work. Every table here is generated from the result files by
 \subsection*{A.1 Every arm, at the larger encoder}
 
 Section~\ref{sec:results} reports the arms that bear on a claim. Table~\ref{tab:annex-arms}
-gives all of them. The quantities are pooled within tier, which is the measurement
-Section~\ref{sec:artefact} argues should not be read as a per-gene effect; they appear here
-because the gap between this table and the paired tests is itself one of the paper's
-results, and a reader should be able to see both.
+gives all of them. The quantities are pooled within tier, the measurement
+Section~\ref{sec:artefact} argues should not be read as a per-gene effect. They appear
+anyway, because the gap between this table and the paired tests is itself one of the
+paper's results and a reader should be able to see both.
 
 \input{sections/generated/08_annex_arms_generated}
 
@@ -139,22 +139,22 @@ total & $\approx$68 & \\
 \end{tabular}
 \end{center}
 
-The fivefold sweep is dominated by featurising 54{,}152 synthetic variants per policy at
-roughly 102 minutes each; training is dominated by the per-gene refits, which are one fit
+Featurisation dominates the fivefold sweep: 54{,}152 synthetic variants per policy at
+roughly 102 minutes each. Training is dominated instead by the per-gene refits, one fit
 per gene per arm. Replicating the fivefold threshold arm costs 6.0 hours for the same
-reason: three draws at 99 minutes of featurisation each account for 4.9 of them. The
-twentyfold arms are the largest single item in the table: 138{,}184 synthetic variants
-per policy, which is why that ratio was reached once rather than replicated. The complete
-set of results is reproducible in roughly three days of a single commodity accelerator,
-which is the free weekly quota of one Kaggle account spread across three weeks.
+reason, three draws at 99 minutes of featurisation each accounting for 4.9 of them. The
+twentyfold arms are the largest single item in the table, 138{,}184 synthetic variants
+per policy, which is why that ratio was reached once rather than replicated. All of it
+reproduces in roughly three days of a single commodity accelerator, the free weekly quota
+of one Kaggle account spread across three weeks.
 
-The third encoder scale accounts for 21 of those hours and was run across three accounts
-in parallel, two concurrent sessions each, because a single account's weekly quota would
-not cover it inside one week. The twentyfold arm at that scale is 138{,}184 synthetic
-variants and does not fit one twelve-hour session, so it was split into eight shards by
-protein rather than by row: a variant's features cost a masked pass over its protein's
-whole sequence, and splitting a protein across shards would pay that twice. The eight
-reassemble to the arm exactly, with no variant duplicated or missing.
+Of those hours, 21 belong to the third encoder scale. It ran across three accounts in
+parallel, two concurrent sessions each, because one account's weekly quota would not cover
+it inside a week. Its twentyfold arm is 138{,}184 synthetic variants and does not fit a
+twelve-hour session, so we split it into eight shards by protein rather than by row: a
+variant's features cost a masked pass over its protein's whole sequence, and splitting a
+protein across shards would pay that twice. The eight reassemble to the arm exactly, with
+no variant duplicated or missing.
 
 \paragraph{Why the platform changed.} Colab's free tier allocates accelerators on
 availability, and the supervising log for the initial grid records twelve launch attempts
@@ -188,13 +188,13 @@ The claims in this paper are falsifiable with the released material, and we stat
 
 \begin{itemize}
   \item \textbf{The label-channel result} fails if the two policies can be shown to
-        receive different molecules. The verification script above is the place to look,
-        and the synthetic variant tables are released so the comparison can be redone
+        receive different molecules. Look at the verification script above, and at the
+        synthetic variant tables, which are released so the comparison can be redone
         independently.
   \item \textbf{The pooling artefact} fails if the per-gene and pooled quantities can be
-        reconciled --- that is, if the pooled gain survives a paired test over genes. The
-        per-gene AUROC for every gene under every estimator is released, so the test can
-        be rerun without refitting anything.
+        reconciled --- that is, if the pooled gain survives a paired test over genes. We release the
+        per-gene AUROC for every gene under every estimator, so the test can be rerun
+        without refitting anything.
   \item \textbf{The estimator result} fails if a per-gene classifier can be configured to
         beat a pooled one on this benchmark. We tested four families and one
         regularisation setting per family; a stronger per-gene configuration would
@@ -281,10 +281,10 @@ than learned; whether augmentation reorders a gene's uncertain variants, compute
 decision threshold. That is the number a laboratory would notice.
 
 
-The movement is substantial. The unfiltered \texttt{threshold} arm changes the call on
-22.1\% of the 27{,}794 variants, 4{,}731 from pathogenic to benign against 1{,}404 the
-other way, at a median within-gene rank agreement of 0.75; filtering cuts the movement by about a third
-without changing its direction. The arm that moves the most also tracks the untrained
+The movement is substantial. Under the unfiltered \texttt{threshold} arm the call changes
+on 22.1\% of the 27{,}794 variants, 4{,}731 from pathogenic to benign against 1{,}404 the
+other way, at a median within-gene rank agreement of 0.75. Filtering cuts that by about a
+third without changing its direction. That same arm tracks the untrained
 score most closely (0.33 against 0.20), so part of the reordering is a regression toward
 the signal the model already had. Against held-out results in which no arm improves the
 typical gene, this is the uncomfortable combination: augmentation reorders one variant in
