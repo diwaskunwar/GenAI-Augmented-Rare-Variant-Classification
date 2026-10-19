@@ -106,7 +106,7 @@ class TestBuildVusInputScript:
              "--manifest", str(ws / "manifest.csv"),
              "--sequences", str(ws / "sequences.parquet"),
              "--out", str(out), *extra],
-            capture_output=True, text=True, cwd=ROOT,
+            capture_output=True, text=True, check=False, cwd=ROOT,
         )
         assert result.returncode == 0, result.stderr
         return pd.read_parquet(out), out

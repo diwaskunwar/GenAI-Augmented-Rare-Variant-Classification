@@ -13,6 +13,7 @@ Usage
 from __future__ import annotations
 
 import argparse
+import itertools
 import re
 from pathlib import Path
 
@@ -421,7 +422,7 @@ def ratio_curve_table(tag: str = "significance_150m_ratio_curve") -> str | None:
     ]
     facets = sorted({(f[0], f[1]) for f in map(facet, df["arm"]) if f})
     for policy, filt in facets:
-        tiers = sorted({t for t in df["tier"]}, key=lambda t: tier_order.get(t, 9))
+        tiers = sorted(set(df["tier"]), key=lambda t: tier_order.get(t, 9))
         for n, tier in enumerate(tiers):
             cells, series = [], []
             for ratio in ratios:
@@ -455,7 +456,7 @@ def _shape(series: list[float | None]) -> str:
     values = [v for v in series if v is not None]
     if len(values) < 3:
         return "incomplete"
-    deltas = [b - a for a, b in zip(values, values[1:])]
+    deltas = [b - a for a, b in itertools.pairwise(values)]
     if all(d > 0 for d in deltas):
         return "rising"
     if all(d < 0 for d in deltas):
@@ -777,10 +778,8 @@ def estimator_table() -> tuple[str, str] | None:
             cells.append(cell)
         lines.append(rf"{name} & " + " & ".join(cells) + r" \\")
     lines += [r"\midrule"]
-    for _, df in frames:
-        pass
     diffs = []
-    for label, df in frames:
+    for _, df in frames:
         d = (df["pooled across genes"] - df["per-gene"]).dropna()
         diffs.append(fmt(d.mean(), signed=True))
     lines.append(r"\emph{across genes $-$ per gene} & " + " & ".join(diffs) + r" \\")
@@ -839,7 +838,7 @@ def main() -> None:
     subset = everything[everything["method"] == args.method]
     auroc = subset.pivot_table(index="arm", columns="tier", values="auroc")
 
-    columns = TIERS + ["all", "macro_per_protein"]
+    columns = [*TIERS, "all", "macro_per_protein"]
     present_arms = [a for a in args.arms if a in auroc.index]
 
     parts = [

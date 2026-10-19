@@ -14,7 +14,10 @@ the AI-disclosure rule is OUP's. A failure here is a desk-reject risk, not a sty
     python3 paper/validate.py
 """
 from __future__ import annotations
-import re, sys, glob
+
+import glob
+import re
+import sys
 from pathlib import Path
 
 RAW = Path(__file__).resolve().parent / "raw"
@@ -61,7 +64,7 @@ for need in ("Ethics approval", "Consent for publication", "Availability of data
 # --- citations resolve ----------------------------------------------------------
 keys = set(re.findall(r"(?m)^@\w+\{([^,]+),", (RAW / "references.bib").read_text()))
 cited: set[str] = set()
-for f in glob.glob(str(RAW / "sections/*.tex")) + [str(RAW / "main.tex")]:
+for f in [*glob.glob(str(RAW / "sections/*.tex")), str(RAW / "main.tex")]:
     for grp in re.findall(r"cite[a-z]*\{([^}]*)\}", Path(f).read_text()):
         cited.update(x.strip() for x in grp.split(","))
 (ok if not (cited - keys) else bad).append(f"citations missing from bib: {sorted(cited - keys) or 'none'}")
@@ -70,7 +73,7 @@ for f in glob.glob(str(RAW / "sections/*.tex")) + [str(RAW / "main.tex")]:
 
 # --- cross-references resolve ---------------------------------------------------
 labels, refs = set(), set()
-for f in glob.glob(str(RAW / "sections/**/*.tex"), recursive=True) + [str(RAW / "main.tex")]:
+for f in [*glob.glob(str(RAW / "sections/**/*.tex"), recursive=True), str(RAW / "main.tex")]:
     t = Path(f).read_text()
     labels |= set(re.findall(r"\\label\{([^}]*)\}", t))
     refs |= set(re.findall(r"\\ref\{([^}]*)\}", t))
@@ -92,7 +95,8 @@ limits = {"01_background": (800, 1400), "02_methods": (1200, 2600),
           "05_conclusions": (200, 450)}
 total = 0
 for name, (lo, hi) in limits.items():
-    n = words((RAW / f"sections/{name}.tex").read_text()); total += n
+    n = words((RAW / f"sections/{name}.tex").read_text())
+    total += n
     (ok if lo <= n <= hi else warn).append(f"{name} {n} words (target {lo}-{hi})")
 # Springer Nature state that most of their journals "do not have restraints on the size
 # of manuscripts unless otherwise required and specified in the Submission Guidelines",
@@ -132,8 +136,11 @@ else:
     msg = f"title page word count {stated:,} vs counted {counted:,}"
     (ok if off <= 0.02 else bad).append(msg + (" (within 2%)" if off <= 0.02 else " -- restate it"))
 
-for line in ok:   print(f"  pass  {line}")
-for line in warn: print(f"  warn  {line}")
-for line in bad:  print(f"  FAIL  {line}")
+for line in ok:
+    print(f"  pass  {line}")
+for line in warn:
+    print(f"  warn  {line}")
+for line in bad:
+    print(f"  FAIL  {line}")
 print(f"\n{len(ok)} passed, {len(warn)} warnings, {len(bad)} failures")
 sys.exit(1 if bad else 0)

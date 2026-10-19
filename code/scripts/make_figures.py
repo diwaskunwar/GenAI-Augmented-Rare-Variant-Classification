@@ -14,11 +14,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
-import matplotlib.patches as mpatches  # noqa: E402
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib.patches as mpatches
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
@@ -60,7 +61,9 @@ def save(fig, name: str) -> None:
 def fig_pipeline() -> None:
     """Schematic of the method. A diagram, not a plot of data."""
     fig, ax = plt.subplots(figsize=(7.2, 2.9))
-    ax.set_xlim(0, 10); ax.set_ylim(0, 4.2); ax.axis("off")
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 4.2)
+    ax.axis("off")
 
     def box(x, y, w, h, text, fc, ec=C_GREY, fs=8.5, bold=False):
         ax.add_patch(mpatches.FancyBboxPatch(
@@ -70,7 +73,7 @@ def fig_pipeline() -> None:
 
     def arrow(x1, y1, x2, y2):
         ax.annotate("", xy=(x2, y2), xytext=(x1, y1),
-                    arrowprops=dict(arrowstyle="-|>", color=C_GREY, lw=1.0))
+                    arrowprops={"arrowstyle": "-|>", "color": C_GREY, "lw": 1.0})
 
     box(0.1, 2.6, 1.9, 0.9, "ProteinGym\nclinical\n2,300 proteins", C_LIGHT)
     box(0.1, 1.3, 1.9, 0.9, "ClinVar\ncross-check\n+ VUS pool", C_LIGHT)
@@ -84,13 +87,17 @@ def fig_pipeline() -> None:
     box(7.1, 1.15, 1.35, 0.8, "label:\nthreshold", "#D8E6DF", ec=C_THRESH, fs=8.5)
     box(8.75, 1.65, 1.15, 0.8, "train &\ncompare\nper tier", "white")
 
-    arrow(2.0, 3.05, 2.4, 2.7); arrow(2.0, 1.75, 2.4, 2.1)
-    arrow(4.1, 2.6, 4.5, 3.2); arrow(4.1, 2.25, 4.5, 2.1)
+    arrow(2.0, 3.05, 2.4, 2.7)
+    arrow(2.0, 1.75, 2.4, 2.1)
+    arrow(4.1, 2.6, 4.5, 3.2)
+    arrow(4.1, 2.25, 4.5, 2.1)
     arrow(5.6, 1.5, 5.6, 1.05)
-    arrow(6.7, 2.1, 7.1, 2.4); arrow(6.7, 1.9, 7.1, 1.6)
-    arrow(8.45, 2.3, 8.75, 2.15); arrow(8.45, 1.45, 8.75, 1.8)
-    arrow(6.7, 3.4, 9.3, 3.4); ax.text(8.0, 3.5, "features", ha="center", fontsize=7.5,
-                                       color=C_GREY)
+    arrow(6.7, 2.1, 7.1, 2.4)
+    arrow(6.7, 1.9, 7.1, 1.6)
+    arrow(8.45, 2.3, 8.75, 2.15)
+    arrow(8.45, 1.45, 8.75, 1.8)
+    arrow(6.7, 3.4, 9.3, 3.4)
+    ax.text(8.0, 3.5, "features", ha="center", fontsize=7.5, color=C_GREY)
     arrow(9.3, 3.4, 9.3, 2.45)
 
     # No editorial label inside the diagram: the caption says which stage is the sole
@@ -120,13 +127,15 @@ def fig_scarcity() -> None:
     labels = ["ultra-sparse\n(≤10)", "sparse\n(11–30)",
               "moderate\n(31–100)", "rich\n(>100)"]
     stats = pd.read_csv(TABLES / "dataset_stats.csv").set_index("tier").reindex(tiers)
-    x = np.arange(len(tiers)); w = 0.38
+    x = np.arange(len(tiers))
+    w = 0.38
     prot_share = stats["proteins"] / stats["proteins"].sum() * 100
     var_share = stats["variants"] / stats["variants"].sum() * 100
     ax.bar(x - w / 2, prot_share, w, label="% of proteins", color=C_REAL)
     ax.bar(x + w / 2, var_share, w, label="% of variants", color=C_LIGHT,
            edgecolor=C_GREY, lw=0.6)
-    ax.set_xticks(x); ax.set_xticklabels(labels, fontsize=7.5)
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels, fontsize=7.5)
     ax.set_ylabel("share (%)")
     ax.set_title("(b) Where the proteins are vs.\nwhere the labels are")
     ax.legend(frameon=False, fontsize=8)
@@ -147,7 +156,9 @@ def fig_controlled() -> None:
     disagree = (m["label_n"] != m["label_t"]).mean()
 
     fig, ax = plt.subplots(figsize=(7.2, 2.5))
-    ax.set_xlim(0, 10); ax.set_ylim(0, 3.4); ax.axis("off")
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 3.4)
+    ax.axis("off")
 
     def box(x, y, w, h, text, fc, ec, fs=8.5):
         ax.add_patch(mpatches.FancyBboxPatch((x, y), w, h,
@@ -163,11 +174,11 @@ def fig_controlled() -> None:
 
     for x1, x2 in ((2.2, 2.7), (4.9, 5.4)):
         ax.annotate("", xy=(x2, 1.7), xytext=(x1, 1.7),
-                    arrowprops=dict(arrowstyle="-|>", color=C_GREY, lw=1.1))
+                    arrowprops={"arrowstyle": "-|>", "color": C_GREY, "lw": 1.1})
     ax.annotate("", xy=(8.0, 2.35), xytext=(7.5, 1.85),
-                arrowprops=dict(arrowstyle="-|>", color=C_NEIGH, lw=1.3))
+                arrowprops={"arrowstyle": "-|>", "color": C_NEIGH, "lw": 1.3})
     ax.annotate("", xy=(8.0, 0.9), xytext=(7.5, 1.55),
-                arrowprops=dict(arrowstyle="-|>", color=C_THRESH, lw=1.3))
+                arrowprops={"arrowstyle": "-|>", "color": C_THRESH, "lw": 1.3})
 
     ax.add_patch(mpatches.FancyBboxPatch((5.35, 1.15), 2.2, 1.1,
                  boxstyle="round,pad=0.08", fc="none", ec="black", lw=1.6, ls="-"))
@@ -191,7 +202,8 @@ def fig_arm_effects() -> None:
 
     tiers = [c for c in ("ultra_sparse", "sparse") if c in delta.columns]
     fig, ax = plt.subplots(figsize=(6.4, 3.0))
-    x = np.arange(len(tiers)); w = 0.2
+    x = np.arange(len(tiers))
+    w = 0.2
 
     for i, (arm, nm, col, ht) in enumerate(zip(order, names, colours, hatches)):
         vals = [delta.loc[arm, t] for t in tiers]
@@ -249,7 +261,8 @@ def fig_scale() -> None:
 
     fig, (ax, ax2) = plt.subplots(1, 2, figsize=(9.6, 3.2),
                                   gridspec_kw={"width_ratios": [1.5, 1]})
-    x = np.arange(len(frames)); w = 0.26
+    x = np.arange(len(frames))
+    w = 0.26
     for i, (key, label, col) in enumerate(methods):
         vals = [get(df, key) for _, df, _ in frames]
         bars = ax.bar(x + (i - 1) * w, vals, w, label=label, color=col)
@@ -284,7 +297,7 @@ def fig_scale() -> None:
     ax2.set_xticklabels([lab.replace("ESM2-", "") for lab, _, _ in frames], fontsize=8)
     ax2.set_xlabel("encoder scale")
     ax2.set_ylabel("AUROC difference")
-    ax2.set_ylim(0, max(max(gap), max(adv)) * 1.35)
+    ax2.set_ylim(0, max(*gap, *adv) * 1.35)
     ax2.set_title("(b) Both gaps widen with scale", fontsize=9)
     ax2.legend(frameon=False, fontsize=7.5, loc="lower right")
     fig.tight_layout()
@@ -309,9 +322,12 @@ def fig_case_study() -> None:
     ax = axes[0]
     y = np.arange(len(real))
     ax.barh(y, [1] * len(real),
-            color=[C_NEIGH if l == 1 else C_REAL for l in real["label"]])
-    ax.set_yticks(y); ax.set_yticklabels(real["mutant"], fontsize=8)
-    ax.set_xticks([]); ax.set_xlim(0, 1.35); ax.invert_yaxis()
+            color=[C_NEIGH if lab == 1 else C_REAL for lab in real["label"]])
+    ax.set_yticks(y)
+    ax.set_yticklabels(real["mutant"], fontsize=8)
+    ax.set_xticks([])
+    ax.set_xlim(0, 1.35)
+    ax.invert_yaxis()
     ax.set_title(f"(a) Every real label for {CASE_GENE}\n"
                  f"{int(real['label'].sum())} pathogenic, "
                  f"{int((1 - real['label']).sum())} benign", fontsize=9)
@@ -367,8 +383,7 @@ def fig_pooled_vs_protein() -> None:
     per-gene task it is meant to serve shows no benefit."""
     import sys
     sys.path.insert(0, str(ROOT))
-    from models.train_eval import (concat_features, load, per_protein_scores,
-                                   safe_auroc)
+    from models.train_eval import concat_features, load, per_protein_scores, safe_auroc
 
     tr = load(INTERIM / "features_train.npz")
     te = load(INTERIM / "features_test.npz")
@@ -385,7 +400,8 @@ def fig_pooled_vs_protein() -> None:
         a = safe_auroc(te["label"][k], base[k])
         b = safe_auroc(te["label"][k], aug[k])
         if not (np.isnan(a) or np.isnan(b)):
-            pb.append(a); pa.append(b)
+            pb.append(a)
+            pa.append(b)
     pb, pa = np.array(pb), np.array(pa)
 
     fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.2),
@@ -398,7 +414,7 @@ def fig_pooled_vs_protein() -> None:
     ax.set_xticklabels(["pooled\nwithin tier", "per protein\n(clinical task)"])
     ax.set_ylabel("AUROC")
     ax.set_ylim(0, 0.85)
-    for x, v in zip([0, 1, 2.2, 3.2], list(pooled) + [pb.mean(), pa.mean()]):
+    for x, v in zip([0, 1, 2.2, 3.2], [*list(pooled), pb.mean(), pa.mean()]):
         ax.text(x, v + 0.015, f"{v:.3f}", ha="center", fontsize=7.5)
     # The change between each pair is drawn as a plain bracket with a small label rather
     # than a large coloured number floating over the bars. The reading of it belongs in
@@ -486,8 +502,8 @@ def fig_estimator() -> None:
     ax.axhline(0.5, color=C_GREY, lw=0.8, ls=":")
     ax.set_title("(a) Macro per-gene AUROC by estimator", fontsize=9)
     # The legend distinguishes scale by opacity, since colour already encodes estimator.
-    handles = [mpatches.Patch(facecolor=C_GREY, alpha=a, label=l)
-               for a, l in zip([0.55, 1.0], frames)]
+    handles = [mpatches.Patch(facecolor=C_GREY, alpha=alpha, label=name)
+               for alpha, name in zip([0.55, 1.0], frames)]
     ax.legend(handles=handles, fontsize=7.5, frameon=False, loc="upper left")
 
     ax = axes[1]

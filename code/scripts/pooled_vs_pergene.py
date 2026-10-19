@@ -43,8 +43,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from models.train_eval import (  # noqa: E402
-    feature_matrix, fit_logreg, load, pathogenicity_score, per_protein_scores,
-    pooled_scores, safe_auroc,
+    feature_matrix,
+    fit_logreg,
+    load,
+    pathogenicity_score,
+    per_protein_scores,
+    pooled_scores,
+    safe_auroc,
 )
 
 TABLES = ROOT / "results" / "tables"
@@ -237,13 +242,13 @@ def main() -> None:
               "| comparison | mean difference | 95% CI | better | tied | worse | p |",
               "|---|---|---|---|---|---|---|"]
     for better, worse in comparisons:
-        delta, p, w, t, l = paired(per_gene[better], per_gene[worse])
+        delta, p, wins, ties, losses = paired(per_gene[better], per_gene[worse])
         keys = sorted(set(per_gene[better]) & set(per_gene[worse]))
         diffs = np.array([per_gene[better][k] - per_gene[worse][k] for k in keys])
         lo, hi = bootstrap_mean_ci(diffs, args.bootstrap, rng)
         pstr = "--" if np.isnan(p) else f"{p:.3g}"
         lines.append(f"| {better} vs {worse} | {delta:+.4f} | "
-                     f"{lo:+.4f} to {hi:+.4f} | {w} | {t} | {l} | {pstr} |")
+                     f"{lo:+.4f} to {hi:+.4f} | {wins} | {ties} | {losses} | {pstr} |")
     lines.append("")
 
     # Per tier, because the whole study is about the sparse end.

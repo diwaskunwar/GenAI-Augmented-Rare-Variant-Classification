@@ -79,7 +79,7 @@ def test_cli_rejects_cpu_without_the_explicit_flag(tmp_path):
     out = subprocess.run(
         [sys.executable, str(SCRIPT), "--variants", str(make_variants(tmp_path)),
          "--out", str(tmp_path / "f.npz"), "--model", "esm2_t6_8M_UR50D"],
-        capture_output=True, text=True, cwd=ROOT,
+        capture_output=True, text=True, check=False, cwd=ROOT,
     )
     assert out.returncode != 0
     assert "No CUDA device found" in (out.stdout + out.stderr)
@@ -93,8 +93,6 @@ def test_cli_rejects_cpu_without_the_explicit_flag(tmp_path):
 # synthetic set that nothing downstream could tell apart.
 
 import json  # noqa: E402
-
-import pandas as pd  # noqa: E402
 
 
 def write_generation_checkpoint(out: Path, rows: list[dict], stamp: dict) -> None:

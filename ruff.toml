@@ -1,0 +1,46 @@
+# One lint config for every Python root in this repository: code/, train/, paper/
+# and the manuscript skill. Vendored upstream code is excluded -- it is not ours to
+# restyle, and reformatting it would make the diff against upstream useless.
+
+exclude = ["code/external", "**/.venv", "**/__pycache__", "**/.kaggle_*"]
+
+# Nine lines in the repository exceed 100 characters and none exceed 111. Allowing
+# 100 keeps those honest rather than letting the limit drift up to meet them.
+line-length = 100
+
+[lint]
+select = [
+    "E",      # pycodestyle: includes E402, which the module-level sys.path inserts
+              # in scripts/ and generation/ already annotate with an explicit noqa.
+              # Enabling it is what makes those annotations mean something.
+    "F",      # pyflakes: unused imports and names, undefined names
+    "I",      # import ordering
+    "UP",     # pyupgrade: syntax superseded by the 3.11 floor in pyproject.toml
+    "B",      # bugbear: mutable defaults, loop-variable binding
+    "SIM",    # obvious simplifications
+    "RUF",    # ruff's own, including the unused-noqa check
+    "ISC",    # implicit string concatenation, which inside a list literal is
+              # indistinguishable from a forgotten comma
+    "PLW",    # pylint warnings worth having, e.g. subprocess.run without check=
+    "C4",     # comprehension and collection-call tidiness
+]
+ignore = [
+    "E501",   # line length is reported by the formatter, not as a lint error
+    "B008",   # argparse and pathlib calls in defaults are deliberate here
+    "B905",   # every zip() here pairs columns of one DataFrame, or a frame with
+              # something derived from it, so the lengths are equal by construction
+              # and strict=True would assert what pandas already guarantees
+    "RUF001", # the en dashes are deliberate typography in tier labels ("11-30"
+              # is written 11 EN DASH 30) that reach figures and markdown tables
+    "ISC004", # report text is built as a list of multi-line f-strings throughout.
+              # The rule guards against a forgotten comma, which is a real hazard
+              # here, but parenthesising all 74 would bury the text it protects
+]
+
+[lint.per-file-ignores]
+# Tests assert on the shape of what a script wrote, so they import for side effects
+# and bind names they only use inside an assert.
+"code/tests/*" = ["F401"]
+
+[lint.isort]
+known-first-party = ["models", "generation", "scripts"]

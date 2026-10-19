@@ -37,7 +37,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from models.train_eval import (  # noqa: E402
-    concat_features, load, pathogenicity_score, per_protein_scores, pooled_scores,
+    concat_features,
+    load,
+    pathogenicity_score,
+    per_protein_scores,
+    pooled_scores,
     safe_auroc,
 )
 

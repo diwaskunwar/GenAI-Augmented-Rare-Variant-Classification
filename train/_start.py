@@ -6,7 +6,8 @@ takes hours; detaching also means the job survives a dropped connection.
 
 import subprocess
 
-log = open("/content/pipeline.log", "wb")
+log = open("/content/pipeline.log", "wb")  # noqa: SIM115 -- outlives this scope;
+# the detached child writes to it after this script exits, so it must not be closed.
 subprocess.Popen(
     ["python", "-u", "/content/runner.py"],
     stdout=log, stderr=subprocess.STDOUT, start_new_session=True,

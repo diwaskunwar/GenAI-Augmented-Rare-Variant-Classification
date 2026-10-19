@@ -43,7 +43,7 @@ class TestCompareTables:
         assert len(merged) == 3
 
     def test_extra_variant_in_one_run_is_caught(self):
-        b = table(KEYS + [("P2", "D3G")])
+        b = table([*KEYS, ("P2", "D3G")])
         problems, _ = compare_tables(table(KEYS), b, "a", "b")
         assert any("membership differs" in p for p in problems)
 
@@ -118,6 +118,6 @@ class TestCliExitStatus:
             [sys.executable, str(ROOT / "scripts" / "verify_policy_identity.py"),
              "--a", str(tmp_path / "a.parquet"), "--b", str(tmp_path / "b.parquet"),
              "--tag", "test_identity_broken"],
-            capture_output=True, text=True, cwd=ROOT)
+            capture_output=True, text=True, check=False, cwd=ROOT)
         assert result.returncode != 0
         assert "FAILED" in result.stdout + result.stderr

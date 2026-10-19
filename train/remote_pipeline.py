@@ -151,7 +151,7 @@ def run(cmd: list[str], *, label: str, produces: list[str] | None = None) -> Non
     # machine without warning there is no way to tell working from hung.
     if cmd[0] == sys.executable and "-u" not in cmd:
         cmd = [cmd[0], "-u", *cmd[1:]]
-    result = subprocess.run(cmd, cwd=ROOT)
+    result = subprocess.run(cmd, cwd=ROOT, check=False)
     if result.returncode != 0:
         raise SystemExit(f"FAILED ({label}): exit {result.returncode}")
     print(f"--- {label} done in {time.time() - started:.0f}s", flush=True)

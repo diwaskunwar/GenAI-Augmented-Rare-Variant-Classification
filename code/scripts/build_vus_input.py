@@ -163,7 +163,7 @@ def main() -> None:
         "scorable_before_cap": int(n_scorable),
         "per_protein_cap": args.per_protein or None,
         "seed": args.seed,
-        "kept": int(len(out)),
+        "kept": len(out),
         "proteins": int(out["protein_id"].nunique()),
         "tiers": {k: int(v) for k, v in out["tier"].value_counts().items()},
     }

@@ -28,7 +28,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from models.train_eval import (  # noqa: E402
-    concat_features, load, pathogenicity_score, per_protein_scores, safe_auroc,
+    concat_features,
+    load,
+    per_protein_scores,
+    safe_auroc,
 )
 
 PROCESSED = ROOT / "data" / "processed"
@@ -95,7 +98,7 @@ def main() -> None:
         scores = per_protein_scores(tr, test, args.kind, args.seed)
         on_full = evaluate(test, scores, full)
         on_clean = evaluate(test, scores, clean)
-        for tier in ["all"] + TIERS:
+        for tier in ["all", *TIERS]:
             rows.append({
                 "arm": name, "tier": tier,
                 "auroc_full": on_full[tier], "auroc_clean": on_clean[tier],
@@ -123,7 +126,7 @@ def main() -> None:
     ]
 
     # Does the ranking survive? That is the actual question.
-    for tier in ["all"] + TIERS:
+    for tier in ["all", *TIERS]:
         sub = table[table["tier"] == tier].dropna(subset=["auroc_full", "auroc_clean"])
         if len(sub) < 2:
             continue

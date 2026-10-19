@@ -16,9 +16,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")  # no display on a headless machine
-import matplotlib.pyplot as plt  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
@@ -94,7 +95,7 @@ def main() -> None:
         "The `ultra_sparse` and `sparse` tiers are where augmentation is expected to pay",
         "off; `rich` is the control condition where it should not.",
     ]
-    (TABLES / "dataset_stats.md").write_text("\n".join(l for l in lines if l is not None) + "\n")
+    (TABLES / "dataset_stats.md").write_text("\n".join(x for x in lines if x is not None) + "\n")
 
     # --- figure 1: how scarce the labels are ---------------------------------------
     fig, ax = plt.subplots(figsize=(6, 4))
