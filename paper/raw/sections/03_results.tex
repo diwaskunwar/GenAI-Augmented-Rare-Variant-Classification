@@ -95,11 +95,11 @@ unfiltered neighbour arm's pooled gain in the sparsest tier falls from $+0.0416$
 $+0.0136$ under filtering and the unfiltered threshold arm's from $+0.0387$ to $+0.0101$,
 the same damping seen at ESM2-8M. The filters remove useful
 synthetic variants along with noisy ones, which is what a filter acting on the wrong
-channel would be expected to do. Counted over the whole study --- thirty
+channel would be expected to do. The whole study offers thirty
 filtered/unfiltered pairs, each one arm at a given encoder scale, ratio, policy and tier,
-scored by the paired per-gene test --- filtering reduced the benefit in 19 of the 21 pairs
-where augmentation helped, turned four of those positive effects negative, and rescued
-none of the nine where augmentation hurt.
+scored by the paired per-gene test. Filtering reduced the benefit in 19 of the 21 where
+augmentation helped, and turned four of those positive effects negative. It rescued none
+of the nine where augmentation hurt.
 
 \subsection{The apparent benefit is a pooling artefact}
 \label{sec:artefact}
@@ -120,10 +120,10 @@ The arm with the largest apparent gain is \texttt{neighbour}, unfiltered, in
 $+0.0637$. Computed per gene and then averaged, the same scores on the same variants move
 in the opposite direction, from 0.6230 to 0.5989, $-0.0241$ (Figure~\ref{fig:artefact}a).
 
-Gene by gene, 22 proteins improved, 27 worsened and 138 were unchanged; a paired Wilcoxon
+Gene by gene, 22 proteins improved, 27 worsened and 138 were unchanged. A paired Wilcoxon
 signed-rank test gives $p = 0.55$. The pooled gain comes from augmentation shifting score
 calibration \emph{between} proteins, which tidies the cross-gene ranking without helping
-any individual gene. We report this prominently because the pooled metric is the one an
+any individual gene. We report this prominently: the pooled metric is the one an
 augmentation study reaches for by default, and here it points the wrong way.
 
 \paragraph{Not a small-model accident.}
@@ -297,9 +297,10 @@ nominally significant there, at $+0.038$ ($p = 0.021$).
 We report this as a replication failure across encoder scale rather than as a
 qualification on the original result. The effect was real at ESM2-150M under a test
 specified in advance, and it is substantially smaller at the scale a laboratory adopting
-this method would more plausibly use. Both facts belong in the same paragraph. The direction is the one the rest of this section predicts. The untrained score improves
-with scale while the supervised per-gene route does not, so the deficit augmentation
-exists to close is itself shrinking --- and with it the room for augmentation to help.
+this method would more plausibly use. Both facts belong in the same paragraph. The direction is the one the rest of this
+section predicts: as the untrained score improves with scale and the supervised per-gene
+route does not, the deficit augmentation exists to close is itself shrinking, and with it
+the room for augmentation to help.
 
 \input{sections/generated/05_scale_replication_generated}
 
@@ -387,13 +388,13 @@ variants and $+0.15$ for those with fifteen. Over the range this benchmark spans
 per-gene estimator is not merely starved, it is the wrong estimator.
 
 Set that against the augmentation results. The largest augmentation effect anywhere in
-the study is $+0.0893$, in one tier, under one policy, at one encoder scale, and it is a
-nominal result that does not survive correction; the largest that does survive correction
-is the $+0.0622$ of the twentyfold arm, which does not reproduce at ESM2-650M. Fitting one
+the study is $+0.0893$, in one tier, under one policy, at one encoder scale. It is a
+nominal result and does not survive correction. The largest that does survive is the
+$+0.0622$ of the twentyfold arm, which then fails to reproduce at ESM2-650M. Fitting one
 classifier across genes is worth $+0.1245$ at ESM2-8M, $+0.1729$ at ESM2-150M and
-$+0.2011$ at ESM2-650M --- between one and a half and three times those two effects --- and
-$+0.2005$ at ESM2-150M once the sparsest tier is taken on its own, without a generative
-model or a manufactured label.
+$+0.2011$ at ESM2-650M, between one and a half and three times those two effects.
+Restricted to the sparsest tier at ESM2-150M it is worth $+0.2005$. None of it needs a
+generative model or a manufactured label.
 
 Two qualifications. The per-gene estimator is not a straw man: it is what a laboratory
 with its own variant history fits, and our finding is that the configuration, not the

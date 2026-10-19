@@ -247,11 +247,11 @@ may not arrive cannot. It also allows a run to be pushed and collected without a
 interactive session. That matters for stages measured in hours.
 
 The kernel executes the repository's own scripts from an uploaded archive rather than
-reimplementations of them. This is a deliberate constraint: an earlier feature-extraction
-kernel did reimplement its stage, and while that was defensible once, repeating it for
-generation, filtering and training would have created three further opportunities for the
-executed code to diverge silently from the code this manuscript describes and the test
-suite covers.
+reimplementations of them. This is a deliberate constraint. An earlier feature-extraction
+kernel did reimplement its stage, which was defensible once. Repeating it for generation,
+filtering and training would have created three further opportunities for the executed
+code to diverge silently from the code this manuscript describes and the test suite
+covers.
 
 Total cost is approximately 68 GPU-hours for every result reported here, itemised in the
 annexure. The practical consequence of working within free quotas is that experiment
@@ -264,9 +264,9 @@ Dependencies are pinned with a lockfile and the pipeline runs from a single scri
 free commodity GPU time. Most ways this pipeline can be wrong are silent: they produce plausible numbers rather
 than errors. Correctness is therefore established by a test suite rather than by
 inspection. It pins the ESM token-indexing convention, the absence of split
-leakage, the correspondence between each \texttt{mutated\_sequence} and its stated
-substitution, metric behaviour on inputs whose answer is known by construction, the
-parsing of real ClinVar and ProteinGym records, the generation guard against
+leakage, and the correspondence between each \texttt{mutated\_sequence} and its stated
+substitution. It pins metric behaviour on inputs whose answer is known by construction,
+the parsing of real ClinVar and ProteinGym records, the generation guard against
 reconstructing held-out variants, the identity of the two policy arms, and the
 resumability of feature extraction. Two real defects were caught this way and are reported
 in Section~\ref{sec:discussion} rather than quietly fixed.
