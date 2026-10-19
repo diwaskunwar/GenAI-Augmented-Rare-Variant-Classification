@@ -97,6 +97,17 @@ channel would be expected to do.
 \subsection{The apparent benefit is a pooling artefact}
 \label{sec:artefact}
 
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.94\textwidth]{fig4_arm_effects}
+\caption{The four one-fold arms scored the way this literature usually scores them:
+AUROC over all variants of a tier, pooled across genes. Read this way, augmentation
+appears to help most where labels are scarcest, and the labelling policy appears to
+decide how much. Figure~\ref{fig:artefact} shows what the same arms do when each gene is
+scored separately and the genes are then averaged.}
+\label{fig:arm-effects}
+\end{figure}
+
 The arm with the largest apparent gain is \texttt{neighbour}, unfiltered, in
 \texttt{ultra\_sparse}: AUROC over that tier's variants rises from 0.6110 to 0.6747,
 $+0.0637$. Computed per gene and then averaged, the same scores on the same variants move
