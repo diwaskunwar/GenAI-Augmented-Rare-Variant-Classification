@@ -38,11 +38,11 @@ setting, using ESM2 both as a zero-shot scorer and as a feature extractor.
 This sits in a crowded field. The earliest widely used predictors scored substitutions from sequence conservation alone
 \citep{kumar2009sift,adzhubei2010polyphen}. Supervised successors such as CADD
 \citep{rentzsch2019cadd}, REVEL \citep{ioannidis2016revel} and MVP \citep{qi2021mvp}
-combine many annotations under labels drawn from clinical databases; unsupervised ones such as EVE
-\citep{frazer2021eve} and AlphaMissense \citep{cheng2023alphamissense} avoid those labels
-by modelling evolutionary or structural constraint, and benchmarking against deep
-mutational scans \citep{fowler2014dms} now places language-model scores at or near the top
-\citep{livesey2023benchmarking}. Our question is orthogonal to that ranking. We are not
+combine many annotations under labels drawn from clinical databases. Unsupervised ones
+such as EVE \citep{frazer2021eve} and AlphaMissense \citep{cheng2023alphamissense} avoid
+those labels by modelling evolutionary or structural constraint instead. Benchmarked
+against deep mutational scans \citep{fowler2014dms}, language-model scores now sit at or
+near the top \citep{livesey2023benchmarking}. Our question is orthogonal to that ranking. We are not
 proposing another predictor or claiming a better score; we are asking what happens to any
 of them when the training labels are manufactured rather than observed.
 
