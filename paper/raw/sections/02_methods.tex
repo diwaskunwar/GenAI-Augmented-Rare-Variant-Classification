@@ -177,9 +177,9 @@ alone. Figure~\ref{fig:pipeline} marks the divergence point.
 Three sequence-level filters are implemented. They match the safeguard this literature
 proposes against generative error, which is to screen the sequence a model produces for
 plausibility \citep{burger2026genai,lacan2023gan}. \texttt{blosum} rejects substitutions scoring below a BLOSUM62
-\citep{henikoff1992blosum} threshold; the cut-off is deliberately permissive ($\geq -3$), because genuinely
-pathogenic variants are often the chemically drastic ones, and we verify it retains $>95\%$
-of real clinical variants. \texttt{score\_floor} rejects proposals whose zero-shot score
+\citep{henikoff1992blosum} threshold. The cut-off is deliberately permissive ($\geq -3$),
+because genuinely pathogenic variants are often the chemically drastic ones. We verify it
+retains $>95\%$ of real clinical variants. \texttt{score\_floor} rejects proposals whose zero-shot score
 falls outside the range spanned by that protein's real variants. \texttt{embedding}
 rejects proposals further from every real variant of the protein than the real variants
 are from each other. A conservation filter using per-protein alignments is specified but
@@ -191,7 +191,7 @@ channel we can see, while the error we go on to measure enters through the one w
 \subsection{Evaluation}
 
 Arms are compared as AUROC differences against the real-data-only baseline on an identical
-test set, stratified by sparsity tier. We additionally report the macro-average of
+test set, stratified by sparsity tier. We also report the macro-average of
 per-protein AUROC, because a few variant-rich proteins otherwise dominate the pooled
 figure and the question is about typical rare genes. Effects carry a paired Wilcoxon signed-rank test \citep{wilcoxon1945} over per-protein
 AUROC and a percentile bootstrap \citep{efron1993bootstrap} that resamples

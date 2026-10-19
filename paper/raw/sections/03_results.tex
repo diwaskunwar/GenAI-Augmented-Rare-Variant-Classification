@@ -5,12 +5,11 @@
 All arms share one test set, one seed and one feature extraction. The headline classifier
 is per-gene logistic regression on the mutant embedding, the position-wise delta and the
 zero-shot score: the clinical configuration, and the one augmentation is meant to rescue.
-The complete four-arm grid was run with ESM2-8M over the 539 benchmark proteins of at most
-400 residues, and again with ESM2-150M over 1{,}512 proteins; the baseline and the
-threshold arms were run a third time with ESM2-650M on the same variants as the second.
-Every qualitative finding below holds at both of the scales where the full grid was run.
-One does not survive the third, and we report where it fails rather than leaving the
-reader to infer it.
+We ran the complete four-arm grid twice: with ESM2-8M over the 539 benchmark proteins of
+at most 400 residues, and with ESM2-150M over 1{,}512 proteins. A third pass at ESM2-650M
+covered the baseline and the threshold arms, on the same variants as the second. Every
+qualitative finding below holds at both scales that carry the full grid. One does not
+survive the third. We say where it fails rather than leave a reader to infer it.
 
 \input{sections/generated/05_results_generated}
 
@@ -316,13 +315,13 @@ computed from the same predictions.
 \label{sec:results-estimator}
 
 Augmentation sets out to solve a shortage of labelled variants in one gene by
-manufacturing more of them. There is a cheaper move, and the baseline tables have carried
-it from the start: use the labelled variants that already exist in \emph{other} genes.
+manufacturing more of them. There is a cheaper move. The baseline tables have carried it
+from the start: use the labelled variants that already exist in \emph{other} genes.
 
-We compare three estimators under one evaluation, AUROC computed within each gene and
-averaged over genes, so what varies is how the classifier is fitted and nothing else. This
-is a different question from Section~\ref{sec:artefact}, where the concern was how scores are
-\emph{summarised}; here the summary is fixed and the fitting changes.
+We compare three estimators under one evaluation, AUROC computed within each gene and then
+averaged over genes, so what varies is how the classifier is fitted and nothing else. That
+is a different question from Section~\ref{sec:artefact}. There the concern was how scores
+are \emph{summarised}; here the summary is fixed and the fitting changes.
 
 \input{sections/generated/05_estimator_generated}
 
