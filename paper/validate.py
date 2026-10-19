@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Check the manuscript against the submission requirements before it is sent.
 
+A FAIL is a rule from a journal's own guidance -- the 350-word abstract, the Declarations
+subheadings, the section order, resolvable citations and cross-references. A warn is a
+convention worth knowing about. The distinction matters: a norm is not a reason to cut
+content that earns its place, and this script was briefly used to argue for exactly that.
+
 Every rule here was taken from a journal's own guidance, not from habit: the 350-word
 abstract ceiling and the Declarations subheadings are Springer/BMC requirements, the
 structured abstract headings and section order are the BMC research-article shape, and
@@ -89,7 +94,14 @@ total = 0
 for name, (lo, hi) in limits.items():
     n = words((RAW / f"sections/{name}.tex").read_text()); total += n
     (ok if lo <= n <= hi else warn).append(f"{name} {n} words (target {lo}-{hi})")
-(ok if total <= 8000 else warn).append(f"main text {total} words (Q1 norm 5000-8000)")
+# Springer Nature state that most of their journals "do not have restraints on the size
+# of manuscripts unless otherwise required and specified in the Submission Guidelines",
+# so this is a norm to be aware of, not a rule to cut good content for. Flagged only
+# once it is far enough above the usual range to be worth a deliberate decision.
+if total > 12000:
+    warn.append(f"main text {total} words: long even by the standards of a methods-heavy paper")
+else:
+    ok.append(f"main text {total} words (typical range 5000-8000; no hard limit at Springer)")
 
 # --- figures and tables ---------------------------------------------------------
 body = "".join(Path(f).read_text() for f in glob.glob(str(RAW / "sections/0[1-5]*.tex")))

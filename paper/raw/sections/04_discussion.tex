@@ -128,11 +128,11 @@ borrowing should rescue it most where it is hungriest. That is wrong. The correl
 between a gene's training-set size and its gain from pooling is $-0.018$ at ESM2-150M
 ($p = 0.58$) and $-0.016$ at ESM2-8M ($p = 0.77$).
 
-What pooling adds is therefore not evidence about any one gene, since a gene's own
-variants can be deleted without cost. It is the constraint that whatever separates
-pathogenic from benign is largely shared between genes, a strong prior and, on this
-benchmark, a correct one. A per-gene fit discards that prior to be gene-specific, and over
-this range the specificity is not worth its cost. Manufactured labels supply neither the
+What pooling adds is not evidence about any one gene: a gene's own variants can be
+deleted without cost. It adds a constraint --- that whatever separates pathogenic from
+benign is largely shared between genes. That is a strong prior, and on this benchmark a
+correct one. A per-gene fit discards it to be gene-specific, and over this range the
+specificity is not worth its cost. Manufactured labels supply neither the
 evidence nor the prior. This reframes the scarcity problem: it was posed as a shortage of
 labelled variants \emph{in the gene of interest}, and if that were the binding shortage
 the genes with fewest labels would gain most from borrowing. They do not.
