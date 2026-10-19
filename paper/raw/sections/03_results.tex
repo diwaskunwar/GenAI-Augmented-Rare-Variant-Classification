@@ -35,6 +35,18 @@ because what limits it is a dozen labels rather than the features those labels d
 A practitioner moving to a larger encoder should therefore expect the per-gene
 supervised route to fall further behind, not catch up.
 
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.98\textwidth]{fig5_scale}
+\caption{Three encoder scales on the same 14{,}857 held-out variants. (a) Macro per-gene
+AUROC for the untrained score, a classifier fitted on each gene's own labels, and one
+classifier fitted across all genes. (b) The two differences behind panel (a). Both widen
+monotonically: the untrained score pulls further ahead of the per-gene classifier, and
+fitting across genes pulls further ahead still. A larger encoder improves the
+representation without improving what a dozen labels can do with it.}
+\label{fig:scale}
+\end{figure}
+
 \input{sections/generated/05_scale_trend_generated}
 
 

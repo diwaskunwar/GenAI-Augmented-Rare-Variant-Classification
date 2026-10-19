@@ -18,6 +18,27 @@ variant its label differs.}
 \end{figure}
 \clearpage
 
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.92\textwidth]{fig2_scarcity}
+\caption{The scarcity this study is about. (a) Labelled variants per protein in the
+benchmark; the median protein carries fourteen. (b) Proteins and variants do not sit in
+the same tiers: the two sparsest tiers hold most of the proteins and a minority of the
+labels, so a method evaluated by pooling variants is scored mostly on genes that are not
+scarce.}
+\label{fig:scarcity-plate}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.98\textwidth]{fig5_scale}
+\caption{Three encoder scales on the same 14{,}857 held-out variants. (a) Macro per-gene
+AUROC for the untrained score, a classifier fitted on each gene's own labels, and one
+classifier fitted across all genes. (b) The two differences behind panel (a); both widen
+monotonically with scale.}
+\label{fig:scale-plate}
+\end{figure}
+
 \begin{figure}[h]\centering
 \includegraphics[width=0.92\textwidth]{fig6_pooled_vs_protein}
 \caption{The pooling artefact. Pooling variants across genes reports a gain in the

@@ -212,31 +212,74 @@ def fig_arm_effects() -> None:
 
 # --------------------------------------------------------------------------- fig 5
 def fig_scale() -> None:
-    small = pd.read_csv(TABLES / "metrics_proof_baseline.csv")
-    large = pd.read_csv(TABLES / "metrics_esm150m_baseline.csv")
+    """Three encoder scales, and the gap that widens across them.
 
-    def get(df, method, tier):
+    The point of the panel is the distance between the two bars at each scale, not the
+    bars themselves: a better representation lifts the untrained score and leaves the
+    per-gene classifier where it was, so the deficit augmentation exists to close grows
+    with the encoder rather than shrinking. The third scale is what makes that a trend
+    rather than a slope through two points.
+    """
+    scales = [("ESM2-8M", "metrics_proof_baseline.csv", "539 proteins"),
+              ("ESM2-150M", "metrics_esm150m_baseline.csv", "1,512 proteins"),
+              ("ESM2-650M", "metrics_esm650m_baseline.csv", "1,512 proteins")]
+    frames = []
+    for label, fname, sub in scales:
+        path = TABLES / fname
+        if path.exists():
+            frames.append((label, pd.read_csv(path), sub))
+    if len(frames) < 2:
+        print("fig5_scale: fewer than two scales on disk; skipped")
+        return
+
+    def get(df, method, tier="macro_per_protein"):
         row = df[(df["method"] == method) & (df["tier"] == tier)]
         return float(row["auroc"].iloc[0]) if len(row) else np.nan
 
-    methods = [("zero_shot", "zero-shot\n(no training)", C_REAL),
-               ("per_protein_logreg_combo", "per-protein\ntrained", C_NEIGH)]
-    fig, ax = plt.subplots(figsize=(5.4, 3.0))
-    x = np.arange(2); w = 0.33
-    for i, (key, label, col) in enumerate(methods):
-        vals = [get(small, key, "macro_per_protein"), get(large, key, "macro_per_protein")]
-        bars = ax.bar(x + (i - 0.5) * w, vals, w, label=label, color=col)
-        for b, v in zip(bars, vals):
-            ax.text(b.get_x() + b.get_width() / 2, v + 0.012, f"{v:.3f}",
-                    ha="center", fontsize=8)
+    methods = [("zero_shot", "zero-shot (no training)", C_REAL),
+               ("per_protein_logreg_combo", "trained per gene", C_NEIGH),
+               ("pooled_logreg_combo", "trained across genes", C_THRESH)]
 
-    ax.set_xticks(x); ax.set_xticklabels(["ESM2-8M\n(539 proteins)",
-                                          "ESM2-150M\n(1,512 proteins)"])
-    ax.set_ylabel("macro-averaged AUROC per protein")
-    ax.set_ylim(0, 1.0)
-    ax.set_title("A better representation lifts the untrained score,\n"
-                 "but not the supervised one")
-    ax.legend(frameon=False, fontsize=8, loc="upper left")
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(9.6, 3.2),
+                                  gridspec_kw={"width_ratios": [1.5, 1]})
+    x = np.arange(len(frames)); w = 0.26
+    for i, (key, label, col) in enumerate(methods):
+        vals = [get(df, key) for _, df, _ in frames]
+        bars = ax.bar(x + (i - 1) * w, vals, w, label=label, color=col)
+        for b, v in zip(bars, vals):
+            if not np.isnan(v):
+                ax.text(b.get_x() + b.get_width() / 2, v + 0.012, f"{v:.3f}",
+                        ha="center", fontsize=7)
+    ax.set_xticks(x)
+    ax.set_xticklabels([f"{lab}\n({sub})" for lab, _, sub in frames], fontsize=8)
+    ax.set_ylabel("macro-averaged AUROC per gene")
+    ax.set_ylim(0, 1.05)
+    ax.set_title("(a) A better representation lifts the untrained score,\n"
+                 "but not the classifier fitted on each gene", fontsize=9)
+    ax.legend(frameon=False, fontsize=7.5, loc="upper left", ncol=1)
+
+    gap = [get(df, "zero_shot") - get(df, "per_protein_logreg_combo") for _, df, _ in frames]
+    adv = [get(df, "pooled_logreg_combo") - get(df, "per_protein_logreg_combo")
+           for _, df, _ in frames]
+    ax2.plot(x, gap, "o-", color=C_REAL, label="untrained $-$ per gene")
+    ax2.plot(x, adv, "s--", color=C_THRESH, label="across genes $-$ per gene")
+    # The two series converge at the largest scale, so fixed offsets collide there:
+    # label below when the gap is the lower of the pair, above when it is the upper.
+    for xi, (g, a) in enumerate(zip(gap, adv)):
+        lo, hi = (g, a) if g <= a else (a, g)
+        c_lo = C_REAL if g <= a else C_THRESH
+        c_hi = C_THRESH if g <= a else C_REAL
+        ax2.text(xi, lo - 0.014, f"{lo:+.3f}", ha="center", va="top",
+                 fontsize=7, color=c_lo)
+        ax2.text(xi, hi + 0.010, f"{hi:+.3f}", ha="center", va="bottom",
+                 fontsize=7, color=c_hi)
+    ax2.set_xticks(x)
+    ax2.set_xticklabels([lab.replace("ESM2-", "") for lab, _, _ in frames], fontsize=8)
+    ax2.set_xlabel("encoder scale")
+    ax2.set_ylabel("AUROC difference")
+    ax2.set_ylim(0, max(max(gap), max(adv)) * 1.35)
+    ax2.set_title("(b) Both gaps widen with scale", fontsize=9)
+    ax2.legend(frameon=False, fontsize=7.5, loc="lower right")
     fig.tight_layout()
     save(fig, "fig5_scale")
 
