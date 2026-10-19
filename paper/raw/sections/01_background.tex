@@ -46,13 +46,27 @@ mutational scans \citep{fowler2014dms} now places language-model scores at or ne
 proposing another predictor or claiming a better score; we are asking what happens to any
 of them when the training labels are manufactured rather than observed.
 
+What to do when labelled examples are few already has an established answer in protein
+machine learning, and it is not to manufacture more of them. Models of evolutionary
+constraint supply a label-free prior \citep{riesselman2018deepsequence}; a handful of
+assay labels is better spent correcting such a prior than training a model from scratch
+\citep{hsu2022assaylabelled}; and a representation learned on unlabelled sequence lets
+tens of measurements reach further than hundreds otherwise would
+\citep{biswas2021lown}. Each of these borrows strength from outside the labelled set.
+Fitting one model across many related targets instead of one model per target is the same
+move under an older name \citep{caruana1997multitask}, and it is the comparison our final
+result turns on.
+
 Language models trained on protein families can also generate functional sequences
-\citep{madani2023progen}. If such a model can propose plausible mutant sequences, a sparse
-gene's training set can be enlarged on demand. Augmentation is standard practice where
-labels are scarce \citep{shorten2019augmentation}, and its implicit assumption is that a
-sampled input inherits, or can be assigned, a trustworthy label. In vision and language
-that is often benign: a rotated cat is still a cat. In variant effect prediction it is
-not. Two substitutions at the same residue can differ in
+\citep{madani2023progen,nijkamp2023progen2}. If such a model can propose plausible mutant
+sequences, a sparse gene's training set can be enlarged on demand. Augmentation is
+standard practice where labels are scarce \citep{shorten2019augmentation}, and its
+implicit assumption is that a sampled input inherits, or can be assigned, a trustworthy
+label. In vision and language that is often benign: a rotated cat is still a cat. The
+assumption long predates deep learning --- SMOTE interpolates between minority examples
+and assigns the result their class by construction \citep{chawla2002smote} --- and it has
+carried into genomics without being examined there. In variant effect prediction it does
+not hold. Two substitutions at the same residue can differ in
 clinical consequence, so a synthetic variant cannot inherit its seed's label by
 construction, and no cheap oracle supplies the correct one.
 
@@ -76,10 +90,14 @@ operating on sequences will say otherwise. If generative augmentation fails in t
 setting, this is where the failure should be expected to originate, and it is the one
 place current safeguards do not look.
 
-Learning from imperfect labels is itself well studied \citep{frenay2014labelnoise}, but
-the usual framing treats noise as something that happens to a dataset. Here it is
-something the method introduces deliberately, at a rate and in a direction set by a design
-choice nobody records.
+Learning from imperfect labels is itself well studied \citep{frenay2014labelnoise}, and
+there are now standard tools for finding the suspect ones: confident learning estimates a
+dataset's noise structure from where a model and the recorded labels disagree
+\citep{northcutt2021confident}. Every such tool needs an observation to disagree with, and
+a manufactured label offers none. The framing is wrong here too: noise is normally
+something that happened to a dataset, whereas this noise is something the method
+introduces on purpose, at a rate and in a direction fixed by a design choice nobody
+writes down.
 
 That design choice has a name outside this field. Assigning labels to unlabelled examples
 with a rule and then training on them as though observed is pseudo-labelling, and its
@@ -91,13 +109,18 @@ literature inherits the same risk without inheriting the machinery, because the 
 step is usually described in a sentence, if at all.
 
 \paragraph{The gap.}
-Two things follow, and neither has been measured in this setting. The question is not
-whether pseudo-labelling is risky in general, since that is known, but how large the
-induced disagreement is in this specific clinical setting, and whether the safeguards
-actually deployed here --- sequence plausibility filters --- can see it. They cannot,
-because they inspect the wrong object. No study we are aware of holds the generated
-sequences fixed and varies only the labelling rule, which is the one design that can
-separate the two channels. That is what this paper does.
+Three things are missing from the record, and none of them is the question of whether
+pseudo-labelling is risky in general, which is settled. The first is a measurement: how
+far apart two defensible labelling rules fall when applied to the same manufactured
+molecules in a clinical variant setting, how far that carries downstream, and in which
+direction. The second is a test of the safeguard. Sequence plausibility filtering is what
+this literature deploys against generative error, and whether it can see a labelling error
+has not been asked, because the two channels have never been pulled apart; no study we are
+aware of holds the generated sequences fixed and varies only the labelling rule, which is
+the one design that separates them. The third is a baseline. Augmentation is normally
+compared against training on the scarce labels alone, the weakest alternative available,
+and rarely against borrowing labels from the rest of the panel, which costs no compute and
+invents no labels. This paper supplies all three.
 
 A second, quieter problem sits underneath: benchmarks derived from clinical sources
 inherit the disagreement between submitting laboratories, a disagreement expert curation
@@ -120,9 +143,10 @@ byte-identical across conditions and only the label-assignment rule varies.
   \item Evidence that this channel dominates. The two policies disagree on a third to a
     half of the labels they assign to the same variants, one-sidedly, and their downstream
     effects differ by an order of magnitude.
-  \item A negative result on plausibility filtering. Sequence-level filters reduce the
-    benefit of augmentation rather than protecting against its harm, at two encoder
-    scales, and never convert a harmful arm into a helpful one.
+  \item A negative result on plausibility filtering. Across thirty filtered/unfiltered
+    pairs spanning three encoder scales and three augmentation ratios, sequence-level
+    filters reduce the benefit of augmentation rather than protecting against its harm,
+    and never convert a harmful arm into a helpful one.
   \item A measured label-noise floor. In 12.1\% of matched variants ClinVar's submitting
     laboratories record conflicting classifications while the benchmark assigns a
     confident binary label --- a floor any reported effect should be read against, given
@@ -133,9 +157,10 @@ byte-identical across conditions and only the label-assignment rule varies.
     the median gene supplies two held-out variants, too few to measure per-gene
     discrimination at all.
   \item A cheaper alternative that does work. One classifier fitted across all genes beats
-    one fitted per gene by $+0.173$ macro per-gene AUROC at ESM2-150M and $+0.125$ at
-    ESM2-8M, more than twice the largest augmentation effect that survives correction, without
-    generating a sequence or manufacturing a label.
+    one fitted per gene by $+0.125$ macro per-gene AUROC at ESM2-8M, $+0.173$ at
+    ESM2-150M and $+0.201$ at ESM2-650M --- two to three times the largest augmentation
+    effect that survives correction, and growing with encoder scale rather than
+    shrinking, without generating a sequence or manufacturing a label.
   \item A reproducible pipeline that runs end-to-end on free commodity GPU time, with each
     stage's correctness established by tests rather than inspection.
 \end{enumerate}

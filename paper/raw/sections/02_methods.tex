@@ -156,7 +156,9 @@ pair, and the training script refuses an augmented set that overlaps the test da
 A synthetic variant has no observed label. We implement two rules for manufacturing one,
 representing the two natural intuitions. Under \texttt{neighbour} the variant inherits the
 label of the real seed variant it was derived from, assuming what matters is \emph{where}
-a substitution lands rather than which residue it is. Under \texttt{threshold} the label
+a substitution lands rather than which residue it is. This is the assumption SMOTE makes
+when it gives an interpolated point its neighbours' class \citep{chawla2002smote},
+transplanted to a sequence. Under \texttt{threshold} the label
 is assigned by thresholding the ESM2 wild-type-marginal score, with the cut-off calibrated
 per protein as the midpoint between the median scores of that protein's known pathogenic
 and known benign variants, assuming the model's own fitness estimate is a usable proxy.
@@ -164,7 +166,8 @@ and known benign variants, assuming the model's own fitness estimate is a usable
 Both policies are driven by the same seed and sampling distribution, so they propose the
 identical set of sequences and differ only in the label attached. We verify this rather
 than assert it: membership, mutated sequences, embeddings and zero-shot scores are checked
-bit-for-bit equal across policies before any downstream comparison, at both encoder scales.
+bit-for-bit equal across policies before any downstream comparison, at ESM2-8M and
+ESM2-150M, which are the two scales at which both policies were generated.
 Any difference in classifier performance is therefore attributable to label assignment
 alone. Figure~\ref{fig:pipeline} marks the divergence point.
 
@@ -235,10 +238,10 @@ GPU at all. Stages are therefore written to check for their own output before co
 it, so an interrupted run resumes rather than restarts.
 
 \paragraph{Kaggle Kernels, everything subsequent.} The ESM2-150M replication, the
-generation replicates, the fivefold sweep, the classifier-family comparison and all
-statistics were run as scripted Kaggle kernels against a weekly 30 GPU-hour quota on a
-T4. Kaggle became the primary platform for a practical reason rather than a technical
-one: a quota that is known in advance can be planned against, whereas an allocation that
+generation replicates, the fivefold and twentyfold sweeps, the ESM2-650M runs, the
+classifier-family comparison and all statistics were run as scripted Kaggle kernels
+against a weekly 30 GPU-hour quota on a T4. Kaggle became the primary platform for a
+practical reason rather than a technical one: a quota that is known in advance can be planned against, whereas an allocation that
 may not arrive cannot. It also allows a run to be pushed and collected without an
 interactive session. That matters for stages measured in hours.
 
@@ -249,7 +252,7 @@ generation, filtering and training would have created three further opportunitie
 executed code to diverge silently from the code this manuscript describes and the test
 suite covers.
 
-Total cost is approximately 32 GPU-hours for every result reported here, itemised in the
+Total cost is approximately 68 GPU-hours for every result reported here, itemised in the
 annexure. The practical consequence of working within free quotas is that experiment
 scheduling, rather than method design, set what could be attempted; the experiments
 deferred on those grounds are listed in Section~\ref{sec:limits}.
@@ -259,7 +262,7 @@ deferred on those grounds are listed in Section~\ref{sec:limits}.
 Dependencies are pinned with a lockfile and the pipeline runs from a single script on
 free commodity GPU time. Most ways this pipeline can be wrong are silent: they produce plausible numbers rather
 than errors. Correctness is therefore established by a test suite rather than by
-inspection. It pins it pins the ESM token-indexing convention, the absence of split
+inspection. It pins the ESM token-indexing convention, the absence of split
 leakage, the correspondence between each \texttt{mutated\_sequence} and its stated
 substitution, metric behaviour on inputs whose answer is known by construction, the
 parsing of real ClinVar and ProteinGym records, the generation guard against
