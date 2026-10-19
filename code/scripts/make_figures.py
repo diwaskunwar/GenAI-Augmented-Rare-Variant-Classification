@@ -202,8 +202,15 @@ def fig_arm_effects() -> None:
     ax.set_xticks(x)
     ax.set_xticklabels(["ultra-sparse (≤10 variants)", "sparse (11–30)"])
     ax.set_ylabel("Δ AUROC vs. baseline")
-    ax.set_title("Augmentation helps only at the extreme of scarcity,\n"
-                 "and the labelling policy decides how much")
+    # The old title read "Augmentation helps only at the extreme of scarcity", which is
+    # the pooled reading this paper refutes: measured per gene the same arm moves the
+    # other way. The figure is kept because that pooled view is what a reader of this
+    # literature would expect to see, but it is labelled as the pooled view.
+    # A figure number baked into an image goes stale the moment a figure is added or
+    # moved, and LaTeX cross-reference syntax does not render in matplotlib. The pointer
+    # to the per-gene view belongs in the caption, where \ref resolves it.
+    ax.set_title("Pooled across genes: augmentation appears to help\n"
+                 "where labels are scarcest")
     ax.legend(frameon=False, fontsize=7.5, ncol=4, loc="upper center",
               bbox_to_anchor=(0.5, -0.18))
     fig.tight_layout()
