@@ -110,6 +110,28 @@ ntab = body.count(r"\input{sections/generated")
 (ok if nfig >= 4 else warn).append(f"{nfig} figures in main text (Q1 norm 4-8)")
 (ok if ntab <= 6 else warn).append(f"{ntab} table files in main text")
 
+# --- the word count printed on the title page -----------------------------------
+# A stated word count is a claim like any other, and it goes stale the moment a section
+# is edited. Journals count body text and not figure legends, so this strips float
+# environments, which the section-length checks above deliberately do not.
+def body_words(tex: str) -> int:
+    tex = re.sub(r"(?m)^\s*%.*$", "", tex)
+    tex = re.sub(r"\\begin\{(figure|table|tabular)\*?\}.*?\\end\{\1\*?\}", " ", tex, flags=re.S)
+    return words(tex)
+
+counted = sum(body_words((RAW / f"sections/{n}.tex").read_text())
+              for n in ("01_background", "02_methods", "03_results",
+                        "04_discussion", "05_conclusions"))
+tp = (RAW / "sub_titlepage.tex").read_text()
+m = re.search(r"\\textbf\{Word count\.\}.*?([\d]{1,3}(?:\{,\}|,)?\d{3})", tp, re.S)
+if not m:
+    bad.append("title page states no word count")
+else:
+    stated = int(m.group(1).replace("{,}", "").replace(",", ""))
+    off = abs(stated - counted) / counted
+    msg = f"title page word count {stated:,} vs counted {counted:,}"
+    (ok if off <= 0.02 else bad).append(msg + (" (within 2%)" if off <= 0.02 else " -- restate it"))
+
 for line in ok:   print(f"  pass  {line}")
 for line in warn: print(f"  warn  {line}")
 for line in bad:  print(f"  FAIL  {line}")
