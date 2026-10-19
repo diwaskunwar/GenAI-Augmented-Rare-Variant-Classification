@@ -170,8 +170,9 @@ alone. Figure~\ref{fig:pipeline} marks the divergence point.
 
 \subsection{Plausibility filters}
 
-Three sequence-level filters are implemented, matching the safeguards proposed in the
-reliability literature. \texttt{blosum} rejects substitutions scoring below a BLOSUM62
+Three sequence-level filters are implemented. They match the safeguard this literature
+proposes against generative error, which is to screen the sequence a model produces for
+plausibility \citep{burger2026genai,lacan2023gan}. \texttt{blosum} rejects substitutions scoring below a BLOSUM62
 \citep{henikoff1992blosum} threshold; the cut-off is deliberately permissive ($\geq -3$), because genuinely
 pathogenic variants are often the chemically drastic ones, and we verify it retains $>95\%$
 of real clinical variants. \texttt{score\_floor} rejects proposals whose zero-shot score
