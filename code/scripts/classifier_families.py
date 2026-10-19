@@ -52,7 +52,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from models.train_eval import (  # noqa: E402
-    feature_matrix, load, pathogenicity_score, safe_auroc,
+    feature_matrix,
+    load,
+    pathogenicity_score,
+    safe_auroc,
 )
 
 TABLES = ROOT / "results" / "tables"

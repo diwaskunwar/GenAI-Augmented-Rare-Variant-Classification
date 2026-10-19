@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import subprocess
 import sys
-import os
 import time
 from pathlib import Path
 
@@ -33,10 +32,10 @@ MAX_LEN = 1022
 # here is the standard way to break a Kaggle GPU image, so it is left alone.
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "fair-esm"], check=True)
 
+import esm  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import torch  # noqa: E402
-import esm  # noqa: E402
 
 assert torch.cuda.is_available(), "no GPU on this kernel; enable the accelerator"
 device = torch.device("cuda")

@@ -153,7 +153,8 @@ never across tiers, and AUPRC has to be read against each tier's own base rate.
 ## Tests
 
 ```bash
-uv run pytest -q          # 53 tests, ~7 s, no model weights, no network
+uv run pytest -q          # 151 tests, ~35 s, no model weights, no network
+uv run ruff check ..      # lint, repository-wide; config in ruff.toml at the root
 ```
 
 The suite exists because most of the ways this pipeline can be wrong are silent — they

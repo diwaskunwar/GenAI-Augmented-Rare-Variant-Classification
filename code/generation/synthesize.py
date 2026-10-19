@@ -39,7 +39,7 @@ import pandas as pd
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from models.esm_features import ESM_MODELS, parse_mutant, pick_device  # noqa: E402
+from models.esm_features import ESM_MODELS, parse_mutant, pick_device
 
 AMINO_ACIDS = "ACDEFGHIKLMNPQRSTVWY"
 
@@ -120,8 +120,8 @@ def propose_for_protein(
         seen.add(mutant)
 
         score = float(lp[alphabet.get_idx(new_aa)] - lp[alphabet.get_idx(wt_aa)])
-        if policy == "neighbour":
-            label = int(seed_label)
+        if policy == "neighbour":  # noqa: SIM108 -- the branch is the subject of
+            label = int(seed_label)   # this paper; a ternary would bury it.
         else:
             label = int(score < cutoff)  # lower log-odds = more disruptive = pathogenic
 

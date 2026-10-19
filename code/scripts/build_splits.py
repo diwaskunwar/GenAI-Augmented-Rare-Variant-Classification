@@ -48,7 +48,7 @@ def split_protein(df: pd.DataFrame, val_frac: float, test_frac: float, rng: np.r
     """Stratified within-protein split. Guarantees >=1 test example per class
     when the protein has >=2 examples of that class."""
     parts = {"train": [], "val": [], "test": []}
-    for label, grp in df.groupby("label"):
+    for _label, grp in df.groupby("label"):
         idx = rng.permutation(grp.index.to_numpy())
         n = len(idx)
         n_test = max(1, round(n * test_frac)) if n >= 2 else 0
@@ -82,7 +82,7 @@ def main() -> None:
 
     rng = np.random.default_rng(args.seed)
     df["split"] = pd.NA
-    for pid, grp in df.groupby("protein_id"):
+    for _pid, grp in df.groupby("protein_id"):
         for split_name, idx in split_protein(grp, args.val_frac, args.test_frac, rng).items():
             df.loc[idx, "split"] = split_name
 

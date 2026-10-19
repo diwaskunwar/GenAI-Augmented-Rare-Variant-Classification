@@ -27,7 +27,6 @@ sys.path.insert(0, str(ROOT))
 from scripts.contested_analysis import substitution_class  # noqa: E402
 from scripts.sensitivity_contested import evaluate  # noqa: E402
 
-
 # --------------------------------------------------------------------------- fixtures
 
 def write_features(path: Path, keys: list[tuple[str, str]], dim: int = 4) -> dict:
@@ -54,7 +53,7 @@ def run_subset(features: Path, keep: Path, out: Path) -> subprocess.CompletedPro
     return subprocess.run(
         [sys.executable, str(ROOT / "scripts" / "subset_features.py"),
          "--features", str(features), "--keep", str(keep), "--out", str(out)],
-        capture_output=True, text=True,
+        capture_output=True, text=True, check=False,
     )
 
 

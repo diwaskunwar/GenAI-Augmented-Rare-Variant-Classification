@@ -120,7 +120,7 @@ def test_separable_zero_shot_scores_perfectly_in_every_tier():
 
 def test_noise_scores_near_chance():
     test = make_features(8, 40, separable=False, seed=1)
-    overall = [r for r in evaluate(test, test["zero_shot"], "noise") if r["tier"] == "all"][0]
+    overall = next(r for r in evaluate(test, test["zero_shot"], "noise") if r["tier"] == "all")
     assert 0.35 < overall["auroc"] < 0.65, f"noise gave AUROC {overall['auroc']:.3f}"
 
 
@@ -208,7 +208,7 @@ def test_zero_shot_arm_beats_chance_on_realistic_signs():
     test["zero_shot"] = np.where(test["label"] == 1, -2.0, 2.0).astype(np.float32)
 
     rows = evaluate(test, pathogenicity_score(test), "zero_shot")
-    overall = [r for r in rows if r["tier"] == "all"][0]
+    overall = next(r for r in rows if r["tier"] == "all")
     assert overall["auroc"] == pytest.approx(1.0), (
         f"zero-shot arm gave AUROC {overall['auroc']:.3f}; sign convention is wrong"
     )

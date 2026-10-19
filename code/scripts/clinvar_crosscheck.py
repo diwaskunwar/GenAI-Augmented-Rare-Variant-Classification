@@ -130,26 +130,27 @@ def load_protein_gene_map() -> pd.DataFrame:
 def stream_clinvar(genes: set[str], chunksize: int) -> pd.DataFrame:
     """Read the GRCh38 SNV rows for the genes of interest, parsed to (gene, mutant)."""
     kept = []
-    reader = pd.read_csv(
-        gzip.open(CLINVAR, "rt"), sep="\t", usecols=lambda c: c.lstrip("#") in USED_COLS,
-        chunksize=chunksize, dtype=str, low_memory=False,
-    )
-    for chunk in reader:
-        chunk.columns = [c.lstrip("#") for c in chunk.columns]
-        chunk = chunk[
-            (chunk["Assembly"] == "GRCh38")
-            & (chunk["Type"] == "single nucleotide variant")
-            & (chunk["GeneSymbol"].isin(genes))
-        ]
-        if chunk.empty:
-            continue
-        parsed = chunk["Name"].str.extract(NAME_RE)
-        chunk = chunk.assign(transcript_clinvar=parsed["nm"], _prot=parsed["prot"])
-        chunk = chunk.dropna(subset=["_prot"])
-        if chunk.empty:
-            continue
-        chunk["mutant"] = chunk["_prot"].map(parse_protein_change)
-        kept.append(chunk.dropna(subset=["mutant"]).drop(columns=["_prot", "Type", "Assembly"]))
+    with gzip.open(CLINVAR, "rt") as handle:
+        reader = pd.read_csv(
+            handle, sep="\t", usecols=lambda c: c.lstrip("#") in USED_COLS,
+            chunksize=chunksize, dtype=str, low_memory=False,
+        )
+        for chunk in reader:
+            chunk.columns = [c.lstrip("#") for c in chunk.columns]
+            rows = chunk[
+                (chunk["Assembly"] == "GRCh38")
+                & (chunk["Type"] == "single nucleotide variant")
+                & (chunk["GeneSymbol"].isin(genes))
+            ]
+            if rows.empty:
+                continue
+            parsed = rows["Name"].str.extract(NAME_RE)
+            rows = rows.assign(transcript_clinvar=parsed["nm"], _prot=parsed["prot"])
+            rows = rows.dropna(subset=["_prot"])
+            if rows.empty:
+                continue
+            rows["mutant"] = rows["_prot"].map(parse_protein_change)
+            kept.append(rows.dropna(subset=["mutant"]).drop(columns=["_prot", "Type", "Assembly"]))
 
     if not kept:
         raise RuntimeError("no ClinVar rows survived filtering -- check the input file")
@@ -236,7 +237,7 @@ def main() -> None:
     lines = [
         "# ClinVar cross-check",
         "",
-        f"ClinVar release downloaded 2026-09-09; ProteinGym clinical substitutions.",
+        "ClinVar release downloaded 2026-09-09; ProteinGym clinical substitutions.",
         "",
         "## Coverage",
         "",

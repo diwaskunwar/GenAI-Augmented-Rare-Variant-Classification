@@ -35,7 +35,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from models.train_eval import (  # noqa: E402
-    concat_features, load, per_protein_scores, safe_auroc,
+    concat_features,
+    load,
+    per_protein_scores,
+    safe_auroc,
 )
 
 TABLES = ROOT / "results" / "tables"
@@ -119,7 +122,7 @@ def main() -> None:
 
     rows = []
     for name, _ in arms:
-        for tier in ["all"] + TIERS:
+        for tier in ["all", *TIERS]:
             mask = (np.ones(len(test["label"]), bool) if tier == "all"
                     else test["tier"] == tier)
             if not mask.any():

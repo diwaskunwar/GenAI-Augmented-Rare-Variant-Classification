@@ -46,7 +46,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from models.train_eval import (  # noqa: E402
-    concat_features, load, pathogenicity_score, per_protein_scores_detailed,
+    concat_features,
+    load,
+    pathogenicity_score,
+    per_protein_scores_detailed,
 )
 
 TABLES = ROOT / "results" / "tables"
@@ -81,7 +84,7 @@ def top_set_overlap(protein_id: np.ndarray, a: np.ndarray, b: np.ndarray,
     out = {}
     for pid in np.unique(protein_id):
         idx = np.flatnonzero(protein_id == pid)
-        k = max(1, int(round(len(idx) * fraction)))
+        k = max(1, round(len(idx) * fraction))
         if len(idx) < 3:
             continue
         sa = set(idx[np.argsort(-a[idx])[:k]])
@@ -163,7 +166,7 @@ def main() -> None:
         row = {
             "arm": name,
             "n_vus": len(s),
-            "n_proteins": int(len(np.unique(pid))),
+            "n_proteins": len(np.unique(pid)),
             "untrained_fallback": fallback[name],
             "zero_shot_affinity": zs_affinity.median() if len(zs_affinity) else np.nan,
             "called_pathogenic": float(np.mean(s > args.threshold)),

@@ -45,7 +45,7 @@ class TestPerGeneAuroc:
         # A gene whose held-out variants are all benign has no defined AUROC. Filling in
         # 0.5 would drag every average toward chance and look like a real measurement.
         test = {"protein_id": np.array(["P1"] * 4 + ["P2"] * 4),
-                "label": np.array([0, 1, 0, 1] + [0, 0, 0, 0]),
+                "label": np.array([0, 1, 0, 1, 0, 0, 0, 0]),
                 "tier": np.array(["sparse"] * 8)}
         out = per_gene_auroc(test, np.arange(8, dtype=float))
         assert list(out) == ["P1"]
@@ -209,7 +209,7 @@ class TestGainVsSize:
             [sys.executable, str(ROOT / "scripts" / "gain_vs_size.py"),
              "--estimators", str(ws / "est.csv"), "--train", str(ws / "train.parquet"),
              "--tag", tag],
-            capture_output=True, text=True, cwd=ROOT)
+            capture_output=True, text=True, check=False, cwd=ROOT)
         assert result.returncode == 0, result.stderr
         return (ROOT / "results" / "tables" / f"{tag}.md").read_text()
 
