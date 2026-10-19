@@ -9,9 +9,12 @@ Kathmandu, Nepal\\
 \texttt{diwas.kuwar@gmail.com}\\[1em]
 \noindent \today\\[1.5em]
 
-% TO DO BEFORE SUBMISSION: replace with the journal and editor being addressed.
+% Addressed to Genome Medicine: BMC, so the manuscript's structure already matches its
+% guidance, and its scope is computational method meeting clinical genomics, which is
+% where this paper sits. Change the two lines below if the target changes; nothing else
+% in this letter is journal-specific.
 \noindent The Editors\\
-\emph{[Journal name]}\\[1.5em]
+\emph{Genome Medicine}\\[1.5em]
 
 \noindent Dear Editors,\\[0.8em]
 
@@ -29,30 +32,36 @@ step by holding the generated sequences, their embeddings and their model scores
 bit-for-bit identical across conditions and varying only the labelling rule. Two rules
 that a competent researcher would defend then disagree on 49.9\% of the labels they assign
 to the same molecules, overwhelmingly in one direction. At a fivefold augmentation ratio
-the same identical molecules yield nothing under one rule and this study's only
-significant per-gene improvement under the other. The sequences were never the variable,
-and no sequence filter can inspect a manufactured label.
+the identical molecules yield nothing under one rule ($-0.001$, $p = 0.93$) and a
+significant per-gene improvement under the other ($+0.040$, $p = 0.008$). The sequences
+were never the variable, and no sequence filter can inspect a manufactured label. We test
+that last point directly: across thirty filtered and unfiltered pairs spanning three
+encoder scales and three augmentation ratios, plausibility filtering never converted a
+harmful arm into a helpful one.
 
 Two further findings bear on how this literature is measured. The apparent benefit of
 augmentation in our own first analysis was an artefact of pooling variants across genes:
 measured gene by gene, which is the clinical task, the effect reverses. And the genes
 sparse enough to motivate augmentation supply too few held-out variants to evaluate it,
 which we quantify rather than assume. We also report a cheaper intervention that does
-work: one classifier fitted across all genes beats one fitted per gene by roughly four
-times the largest augmentation effect we could substantiate, including for genes
-contributing no labels at all.
+work: one classifier fitted across all genes beats one fitted per gene by $+0.125$ to
+$+0.201$ macro per-gene AUROC depending on encoder scale, two to three times the largest
+augmentation effect that survives correction, and it holds for genes contributing no
+labels at all.
 
 We have tried to report this at the strength the evidence supports. Of five predictions
-registered in writing before the experiments ran, one was supported, two were falsified,
-one was malformed as posed and one remains partially tested; the manuscript says so. The
-one augmentation effect that reaches nominal significance does not survive correction for
-multiplicity, and we state that in the abstract rather than only in a footnote. The
-experiments we could not afford are listed with their compute cost, so the boundary
-between what we concluded and what we could afford to ask is explicit.
+registered in writing before the experiments ran, one was supported, one was not, two were
+falsified, and one could not be tested in the form we had registered it; the manuscript
+says so for each. Two arms do survive Bonferroni correction over the pre-registered ratio
+sweep, and neither reproduces when the same arms are rerun at a larger encoder on the same
+held-out variants. We report that as a replication failure in the Results rather than as a
+qualification in a limitations paragraph. The experiments we could not afford are listed
+with their compute cost, so the boundary between what we concluded and what we could
+afford to ask is explicit.
 
 All code, result tables and the exact commands reproducing every number are released. The
-work was carried out on free, publicly available GPU quotas, and is reproducible in about
-a day and a half of a single commodity accelerator.
+work was carried out on free, publicly available GPU quotas, and the complete set of
+results is reproducible in roughly three days of a single commodity accelerator.
 
 The manuscript is original, is not under consideration elsewhere, and all authors have
 approved this submission. We declare no competing interests.
