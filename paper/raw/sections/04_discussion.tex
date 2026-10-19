@@ -27,11 +27,14 @@ that reproduces across four independent draws to within 0.002.
 
   \item[C3, filtering flips the sign.] \emph{Falsified.} We predicted plausibility
     filtering would convert a harmful arm into a helpful one somewhere. It never did.
-    Across the eighteen filtered/unfiltered pairs in this study, spanning both encoder
-    scales and both ratios, filtering reduced the benefit in all eight pairs where
-    augmentation helped and rescued none of the ten where it hurt; in six of those ten it
-    made the deficit larger. The filters remove useful synthetic variants along with
-    noisy ones, and they remove nothing that would make a mislabelled one harmless.
+    The completed study contains thirty filtered/unfiltered
+    pairs, each one arm at a given encoder scale, ratio, policy and tier, scored by the
+    paired per-gene test. Augmentation helped in 21 of them and hurt in nine. Filtering
+    reduced the benefit in 19 of the 21, and in four of those it pushed a positive effect
+    below zero. It rescued none of the nine, and in five it made the deficit larger. The
+    filters remove useful synthetic variants along with noisy ones, and they remove
+    nothing that would make a mislabelled one harmless. C3 predicted the flip in the
+    other direction. No pair in the study shows it.
 
   \item[C4, the ratio curve is non-monotone.] \emph{Falsified.} We predicted that
     AUROC would rise to an optimum and fall, because at high ratios the manufactured
@@ -98,8 +101,10 @@ The safeguards worth building are therefore not better sequence filters. Three
 alternatives suggest themselves. Avoid manufacturing labels at all, treating synthetic
 variants as unlabelled data for representation learning. Propagate label uncertainty, so
 a classifier discounts a synthetic example in proportion to how confidently its label was
-assigned. Or ground the label in a signal independent of the model that generated the
-sequence. None of these is novel in machine learning. Semi-supervised learning developed each of
+assigned --- the move confident learning makes for observed labels
+\citep{northcutt2021confident}, which has no counterpart here because a manufactured label
+has no observation to be confident about. Or ground the label in a signal independent of
+the model that generated the sequence. None of these is novel in machine learning. Semi-supervised learning developed each of
 them against exactly the failure we observe \citep{vanengelen2020ssl}; confidence
 thresholding and uncertainty-weighted losses are its standard defences against a rule's
 errors being reinforced \citep{arazo2020pseudolabel}. The literature on learning under
@@ -130,8 +135,11 @@ between a gene's training-set size and its gain from pooling is $-0.018$ at ESM2
 What pooling adds is not evidence about any one gene: a gene's own variants can be
 deleted without cost. It adds a constraint --- that whatever separates pathogenic from
 benign is largely shared between genes. That is a strong prior, and on this benchmark a
-correct one. A per-gene fit discards it to be gene-specific, and over this range the
-specificity is not worth its cost. Manufactured labels supply neither the
+correct one. It is also the oldest explanation in the literature for why fitting one model
+across related tasks beats fitting one model per task: the shared fit restricts the
+hypothesis space in a way each task's own data cannot \citep{caruana1997multitask}. A
+per-gene fit discards it to be gene-specific, and over this range the specificity is not
+worth its cost. Manufactured labels supply neither the
 evidence nor the prior. This reframes the scarcity problem: it was posed as a shortage of
 labelled variants \emph{in the gene of interest}, and if that were the binding shortage
 the genes with fewest labels would gain most from borrowing. They do not.
@@ -174,13 +182,18 @@ chosen precisely because they already carry known variants.
 disagreement, the damping effect of filtering and the absence of any per-gene effect in
 \texttt{ultra\_sparse} distinguishable from noise all reproduce
 (Table~\ref{tab:replication}), and the one positive effect that survived testing
-reproduces at about a quarter of its magnitude. The baseline was measured at a third
-scale, ESM2-650M, on the same 14{,}857 variants: the gap between the untrained score and
-the per-gene classifier widens again rather than closing
-(Table~\ref{tab:scale-trend}), and the fivefold threshold effect halves once more, from
-$+0.040$ to $+0.020$. Across three scales the direction is consistent and the
-augmentation magnitudes shrink, so we report attenuation as measured rather than assumed,
-and still decline to extrapolate past the scales run. Nothing was run above ESM2-650M,
+reproduces at about a quarter of its magnitude. At a third scale, ESM2-650M, we ran the
+baseline and both threshold arms on the same 14{,}857 variants. The gap between the untrained score
+and the per-gene classifier widens again rather than closing
+(Table~\ref{tab:scale-trend}), the fivefold threshold effect halves once more, from
+$+0.040$ to $+0.020$, and the twentyfold effect that cleared Bonferroni at ESM2-150M
+falls from $+0.062$ to $+0.023$ and out of significance
+(Table~\ref{tab:scale-replication}). The neighbour arms were not rerun at that scale, so
+the policy comparison itself is not replicated there; what is replicated is the arm the
+study's only corrected result belongs to, and it does not hold. Across three scales the
+direction is consistent and the augmentation magnitudes shrink, so we report attenuation
+as measured rather than assumed, and still decline to extrapolate past the scales run.
+Nothing was run above ESM2-650M,
 and no non-ESM2 generator was run at all; whether a genome-scale model such as Evo
 \citep{nguyen2024evo} manufactures labels with different failure characteristics is
 untested.
@@ -230,6 +243,7 @@ afford to ask is explicit, and so that a reader with more compute can finish the
 
 None of these affects the result the paper is named for. The label-channel finding is a
 statement about disagreement between two rules applied to identical molecules, and it is
-established at two encoder scales and two ratios. What the deferred experiments would
+established at two encoder scales and all three ratios of the sweep. What the deferred
+experiments would
 change is the confidence attached to the secondary findings, and we have tried to report
 those at the strength the evidence supports rather than at the strength we would like.

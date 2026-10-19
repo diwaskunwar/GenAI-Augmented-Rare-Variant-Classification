@@ -32,7 +32,9 @@ a property of that choice rather than of the regime, the central negative result
 much weaker. Tables~\ref{tab:annex-families} and~\ref{tab:annex-families-min4} repeat the
 comparison under a linear model, two tree ensembles and a small neural network, both on all
 genes with a defined per-gene AUROC and on the 311 genes with at least four held-out
-variants.
+variants. Of those 311, the 279 with both classes present are the ones a per-gene AUROC
+exists for and the ones the paired tests run over; that is the figure
+Section~\ref{sec:results-estimator} quotes.
 
 \input{sections/generated/08_annex_families_generated}
 
@@ -72,9 +74,11 @@ text reports the trend across all three encoder scales
 
 \subsection*{A.5 Paired tests at the one-fold ratio}
 
-The twelve comparisons of the complete one-fold grid, each with its paired per-gene test
-and bootstrap interval. Two reach nominal significance, both in the sparse tier under the
-threshold rule, and neither survives correction for the twelve tests reported here.
+The complete one-fold grid is twelve comparisons, four arms across three tiers, each with
+its paired per-gene test and bootstrap interval; the table prints the eight in the two
+sparse tiers, which are the ones the body discusses. Two reach nominal significance, both
+in the sparse tier under the threshold rule, and neither survives correction for the
+twelve tests.
 
 \input{sections/generated/05_significance_generated}
 
@@ -141,8 +145,8 @@ per gene per arm. Replicating the fivefold threshold arm costs 6.0 hours for the
 reason: three draws at 99 minutes of featurisation each account for 4.9 of them. The
 twentyfold arms are the largest single item in the table: 138{,}184 synthetic variants
 per policy, which is why that ratio was reached once rather than replicated. The complete
-set of results is reproducible in roughly two days of a single commodity accelerator,
-within the free weekly quota of one Kaggle account across three weeks.
+set of results is reproducible in roughly three days of a single commodity accelerator,
+which is the free weekly quota of one Kaggle account spread across three weeks.
 
 The third encoder scale accounts for 21 of those hours and was run across three accounts
 in parallel, two concurrent sessions each, because a single account's weekly quota would
@@ -177,6 +181,34 @@ than assumed, by \texttt{scripts/verify\_policy\_identity.py}, which compares th
 policies' variant sets and their feature matrices and fails the run on any difference. At
 the fivefold ratio the check is visible in the outputs themselves: both policies propose
 54{,}152 variants and both retain 42{,}090 under the plausibility filters, to the variant.
+
+\subsection*{A.9 What a reader would need to challenge this}
+
+The claims in this paper are falsifiable with the released material, and we state how.
+
+\begin{itemize}
+  \item \textbf{The label-channel result} fails if the two policies can be shown to
+        receive different molecules. The verification script above is the place to look,
+        and the synthetic variant tables are released so the comparison can be redone
+        independently.
+  \item \textbf{The pooling artefact} fails if the per-gene and pooled quantities can be
+        reconciled --- that is, if the pooled gain survives a paired test over genes. The
+        per-gene AUROC for every gene under every estimator is released, so the test can
+        be rerun without refitting anything.
+  \item \textbf{The estimator result} fails if a per-gene classifier can be configured to
+        beat a pooled one on this benchmark. We tested four families and one
+        regularisation setting per family; a stronger per-gene configuration would
+        overturn the recommendation, and we would regard that as the most useful possible
+        response to this paper.
+  \item \textbf{The fivefold result} would have failed if it had not survived redrawing.
+        It was first reported from a single draw, justified only by its margin over the
+        measured draw-to-draw spread. We have since run the three further draws this
+        route called for, at a cost of 6.0 GPU-hours: the per-gene gain reproduces as
+        $+0.0398$, $+0.0402$, $+0.0386$ and $+0.0387$, with no tier changing sign. The
+        route the result can still fail by is the remaining one: it was selected as the
+        smallest of twelve $p$-values, and only an arm specified in advance can clear
+        that.
+\end{itemize}
 
 \subsection*{A.10 Redrawing the same experiment}
 \label{sec:results-variance}
@@ -251,7 +283,7 @@ decision threshold. That is the number a laboratory would notice.
 
 The movement is substantial. The unfiltered \texttt{threshold} arm changes the call on
 22.1\% of the 27{,}794 variants, 4{,}731 from pathogenic to benign against 1{,}404 the
-other way, at a median within-gene rank agreement of 0.75; filtering halves the movement
+other way, at a median within-gene rank agreement of 0.75; filtering cuts the movement by about a third
 without changing its direction. The arm that moves the most also tracks the untrained
 score most closely (0.33 against 0.20), so part of the reordering is a regression toward
 the signal the model already had. Against held-out results in which no arm improves the
@@ -301,31 +333,3 @@ $+2.073$, more favourable than the wild-type residue. \texttt{threshold} avoids 
 absurdity but replaces the label with the feature: a classifier trained on
 threshold-assigned labels is taught to reproduce the zero-shot score it already has as an
 input. Neither rule is checkable, because neither produces anything a filter can inspect.
-
-\subsection*{A.9 What a reader would need to challenge this}
-
-The claims in this paper are falsifiable with the released material, and we state how.
-
-\begin{itemize}
-  \item \textbf{The label-channel result} fails if the two policies can be shown to
-        receive different molecules. The verification script above is the place to look,
-        and the synthetic variant tables are released so the comparison can be redone
-        independently.
-  \item \textbf{The pooling artefact} fails if the per-gene and pooled quantities can be
-        reconciled --- that is, if the pooled gain survives a paired test over genes. The
-        per-gene AUROC for every gene under every estimator is released, so the test can
-        be rerun without refitting anything.
-  \item \textbf{The estimator result} fails if a per-gene classifier can be configured to
-        beat a pooled one on this benchmark. We tested four families and one
-        regularisation setting per family; a stronger per-gene configuration would
-        overturn the recommendation, and we would regard that as the most useful possible
-        response to this paper.
-  \item \textbf{The fivefold result} would have failed if it had not survived redrawing.
-        It was first reported from a single draw, justified only by its margin over the
-        measured draw-to-draw spread. We have since run the three further draws this
-        route called for, at a cost of 6.0 GPU-hours: the per-gene gain reproduces as
-        $+0.0398$, $+0.0402$, $+0.0386$ and $+0.0387$, with no tier changing sign. The
-        route the result can still fail by is the remaining one: it was selected as the
-        smallest of twelve $p$-values, and only an arm specified in advance can clear
-        that.
-\end{itemize}

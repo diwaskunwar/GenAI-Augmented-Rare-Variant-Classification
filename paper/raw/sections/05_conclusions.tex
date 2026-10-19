@@ -16,9 +16,11 @@ Whether augmentation helps is therefore decided in the labelling step, which no 
 filter can inspect and which this literature documents least. Two measurement problems
 compound it. Pooling variants across genes reports gains the per-gene task does not have,
 and the sparsest genes supply too few held-out variants to evaluate individually at all.
-The one arm that reached significance did so at a fivefold ratio, grew at twentyfold, and
-then failed to reproduce at ESM2-650M --- so the effect is real where it was measured and
-not something a laboratory should expect to keep.
+One arm does better than that. At a twentyfold ratio the threshold rule gains $+0.062$ per
+gene over 406 genes; it and its filtered counterpart are the only results in this study
+that clear a correction for the thirty tests of the pre-registered sweep. Run again at
+ESM2-650M on the same variants, the effect falls to $+0.023$ and out of significance. It
+is real where it was measured and not something a laboratory should expect to keep.
 
 What should a laboratory take from this? Generative augmentation is not ready for this
 use. A laboratory adopting it on the strength of a pooled tier-level improvement would be

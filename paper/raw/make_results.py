@@ -634,8 +634,16 @@ def scale_table(tag: str = "esm150m_baseline_full") -> str | None:
     return "\n".join(lines)
 
 
+# Two kernels ran the ESM2-150M baseline independently and their macro per-protein
+# figures differ in the third decimal (0.6876 against 0.6886 for the per-gene classifier):
+# L-BFGS on a fixed design matrix is deterministic within a machine but not across BLAS
+# builds. Both are correct; reporting both would put two values on one quantity, so every
+# table that needs the 150M baseline reads the same file.
+BASELINE_150M = "esm150m_baseline_full"
+
+
 def scale_trend_table(tags=(("ESM2-8M", "proof_baseline"),
-                           ("ESM2-150M", "esm150m_baseline"),
+                           ("ESM2-150M", BASELINE_150M),
                            ("ESM2-650M", "esm650m_baseline"))) -> str | None:
     """The three encoder scales side by side, on the measure each estimator reports.
 
@@ -1118,12 +1126,16 @@ def main() -> None:
                 "Does the per-gene result depend on the classifier? Four families, "
                 "ESM2-150M, all genes with a defined per-gene AUROC. Every family puts "
                 "the pooled estimator ahead, so the result is a property of the regime "
-                "rather than of logistic regression.",
+                "rather than of logistic regression. The logistic-regression row "
+                "repeats the comparison the body reports and was computed in a "
+                "separate run; the two agree to 0.001, which is the run-to-run spread "
+                "of the whole pipeline.",
                 "tab:annex-families"),
             families_table(
                 "classifier_families_150m_min4",
                 "The same comparison restricted to the 311 genes with at least four "
-                "held-out variants, which is the restriction "
+                "held-out variants --- 279 of which have a defined per-gene AUROC, "
+                "the rest being single-class --- which is the restriction "
                 "Section~\\ref{sec:results-floor} argues per-gene AUROC requires. The "
                 "pooled estimator still leads under every family. Its margin over the "
                 "untrained score is positive in all four but reaches conventional "
