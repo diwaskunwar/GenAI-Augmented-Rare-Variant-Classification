@@ -114,6 +114,7 @@ number in this manuscript is the code the test suite covers.
 
 \paragraph{Cost, itemised.} Measured wall-clock on a T4:
 
+\filbreak
 \begin{center}
 \small
 \begin{tabular}{lrl}
@@ -177,7 +178,7 @@ if it did.
 labelling policies receive bit-identical molecules --- is the premise the central result
 rests on, and nothing in the implementation enforces it; it holds only because the proposal
 sampler consumes the same random draws under either policy. It is therefore checked rather
-than assumed, by \texttt{scripts/verify\_policy\_identity.py}, which compares the two
+than assumed, by \texttt{scripts/\allowbreak verify\_\allowbreak policy\_\allowbreak identity.py}, which compares the two
 policies' variant sets and their feature matrices and fails the run on any difference. At
 the fivefold ratio the check is visible in the outputs themselves: both policies propose
 54{,}152 variants and both retain 42{,}090 under the plausibility filters, to the variant.
@@ -303,7 +304,7 @@ held-out test variants. Generation at a $1\times$ ratio produced seven synthetic
 from three seed positions. The seven sequences are identical across both arms; the labels
 are not (Table~\ref{tab:case-synth}).
 
-\begin{table}[h]
+\begin{table}[htbp]
 \centering
 \small
 \begin{tabular}{llrcc}
@@ -329,7 +330,7 @@ score and flips to benign as the substitution becomes less disruptive.}
 Both policies are defensible in the abstract and both are wrong in an instructive way.
 \texttt{neighbour} assumes the position is what matters, so here it labels essentially
 every synthetic variant pathogenic, including \texttt{H127L}, which ESM2 scores at
-$+2.073$, more favourable than the wild-type residue. \texttt{threshold} avoids that
-absurdity but replaces the label with the feature: a classifier trained on
-threshold-assigned labels is taught to reproduce the zero-shot score it already has as an
+$+2.073$, more favourable than the wild-type residue. The \texttt{threshold} rule
+avoids that absurdity but replaces the label with the feature: a classifier trained on labels the
+threshold rule assigned is taught to reproduce the zero-shot score it already has as an
 input. Neither rule is checkable, because neither produces anything a filter can inspect.
