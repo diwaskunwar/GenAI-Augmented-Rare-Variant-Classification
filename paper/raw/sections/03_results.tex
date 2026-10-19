@@ -345,11 +345,12 @@ ESM2-150M the pooled estimator gains $+0.1729$ macro per-gene AUROC over the per
 (95\% CI $+0.143$ to $+0.202$; 332 genes better, 105 worse, 566 unchanged;
 $p = 1 \times 10^{-25}$), and $+0.0359$ over the untrained score
 ($p = 1.2 \times 10^{-4}$). At ESM2-8M the same comparisons give $+0.1245$
-($p = 1.4 \times 10^{-4}$) and $+0.0467$ ($p = 0.048$). Within the sparsest tier the
-pooled advantage is larger still, $+0.2005$. At ESM2-650M the gap is wider
-still, $+0.2011$ (Table~\ref{tab:scale-trend}). We did not run the paired test at that
-scale, so the last figure is a difference of macro averages and we quote it as a trend
-rather than as a third significance result.
+($p = 1.4 \times 10^{-4}$) and $+0.0467$ ($p = 0.048$). Restricted to the sparsest tier at
+ESM2-150M, the pooled advantage is larger still, $+0.2005$. A different comparison, run
+over all genes at ESM2-650M, puts the gap at $+0.2011$ (Table~\ref{tab:scale-trend}); the
+two figures are close in size and are not the same quantity. We did not run the paired
+test at the larger scale, so that second figure is a difference of macro averages, quoted
+as a trend rather than as a third significance result.
 
 \paragraph{Does this rest on the genes we said cannot be evaluated?}
 Resting a headline claim on those genes would be incoherent, so we repeated every
@@ -391,9 +392,9 @@ the study is $+0.0893$, in one tier, under one policy, at one encoder scale, and
 nominal result that does not survive correction; the largest that does survive correction
 is the $+0.0622$ of the twentyfold arm, which does not reproduce at ESM2-650M. Fitting one
 classifier across genes is worth $+0.1245$ at ESM2-8M, $+0.1729$ at ESM2-150M and
-$+0.2011$ at ESM2-650M --- between one and a half and three times those two effects, and
-$+0.2005$ in the sparsest tier alone, without a generative model or a manufactured
-label.
+$+0.2011$ at ESM2-650M --- between one and a half and three times those two effects --- and
+$+0.2005$ at ESM2-150M once the sparsest tier is taken on its own, without a generative
+model or a manufactured label.
 
 Two qualifications. The per-gene estimator is not a straw man: it is what a laboratory
 with its own variant history fits, and our finding is that the configuration, not the
