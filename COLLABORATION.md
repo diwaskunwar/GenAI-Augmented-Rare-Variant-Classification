@@ -1,7 +1,7 @@
 # Collaboration and work tracking
 
 Who is doing what on this paper, what is finished, and what is still open. Update this
-file as things move; it is the shared record for both authors.
+file as things move; it is the shared record for all three authors.
 
 Paper: *The Label, Not the Sequence: Locating the Failure Mode of Generative Data
 Augmentation for Rare-Variant Classification.*
@@ -16,6 +16,7 @@ Assemble the journal package with `bash paper/build_submission.sh` → `paper/su
 |---|---|---|
 | **Diwas Kunwar** (corresponding) | Artificial intelligence engineering | Study conception, experimental protocol, pipeline implementation, running experiments, drafting |
 | **Anil Bhusal** | Pharmaceutical sciences (B.Pharm) | Variant interpretation, clinical relevance, label-reliability assessment, what the findings mean for laboratory practice |
+| **Shashwot Rimal** | To confirm | To confirm: his own line in the contributions statement |
 
 These roles are what the manuscript's *Authors' contributions* statement currently says.
 **Each author must confirm their own line is accurate before submission.** Journals treat
@@ -39,7 +40,7 @@ authorship statements as a research-integrity matter, not a formality.
 | Manuscript: Background, clinical framing | `paper/raw/sections/01_background.tex` | Anil, Diwas |
 | Manuscript: Methods | `paper/raw/sections/02_methods.tex` | Diwas |
 | Manuscript: Results, case study | `paper/raw/sections/03_results.tex` | Diwas, Anil |
-| Manuscript: Discussion, Conclusions | `paper/raw/sections/04_discussion.tex`, `05_conclusions.tex` | Both |
+| Manuscript: Discussion, Conclusions | `paper/raw/sections/04_discussion.tex`, `05_conclusions.tex` | All three |
 
 ---
 
@@ -74,10 +75,10 @@ authorship statements as a research-integrity matter, not a formality.
 
 | # | Item | Owner | Notes |
 |---|---|---|---|
-| 1 | Confirm the *Authors' contributions* statement | Both | Each person confirms their own line. Source comment in `paper/raw/sections/07_declarations.tex` |
-| 2 | ORCID identifiers | Both | Done: both recorded on the title page (`paper/raw/main.tex`, `sub_titlepage.tex`) |
+| 1 | Confirm the *Authors' contributions* statement | All three | Each person confirms their own line. Source comment in `paper/raw/sections/07_declarations.tex` |
+| 2 | ORCID identifiers | All three | D.K. and A.B. on the title page; S.R. still needed (optional at Springer) |
 | 3 | Decide repository visibility | Diwas | Currently private. The manuscript's Declarations state the code is released, so that only becomes true when it goes public |
-| 3b | Decide whether the title still fits | Both | *The Label, Not the Sequence* describes the original thesis, which still holds. But the paper now also carries a positive recommendation — fit across genes, not per gene — that is arguably the most actionable thing in it and is invisible from the title. Three options: leave it, widen the subtitle, or lead with the estimator result. This is an authorship judgement, not a technical one, so it is not being changed unilaterally |
+| 3b | Decide whether the title still fits | All three | *The Label, Not the Sequence* describes the original thesis, which still holds. But the paper now also carries a positive recommendation — fit across genes, not per gene — that is arguably the most actionable thing in it and is invisible from the title. Three options: leave it, widen the subtitle, or lead with the estimator result. This is an authorship judgement, not a technical one, so it is not being changed unilaterally |
 
 ### Open — would strengthen the paper
 

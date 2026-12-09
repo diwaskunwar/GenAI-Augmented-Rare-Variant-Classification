@@ -425,9 +425,9 @@ Open, and stated as such in the paper:
    generator's evidence.
 6. **The conservation filter** is specified but unimplemented (needs an MSA download).
 
-Before submission: each author confirming their own line in the contributions statement,
+Before submission: each author confirming their own line in the contributions statement (S.R.'s is still to write),
 tracked in [`COLLABORATION.md`](COLLABORATION.md).
 
 ---
 
-Kunwar, Bhusal. Code MIT-licensed. All data public; none redistributed.
+Kunwar, Bhusal, Rimal. Code MIT-licensed. All data public; none redistributed.
