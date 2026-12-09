@@ -212,3 +212,19 @@ def test_zero_shot_arm_beats_chance_on_realistic_signs():
     assert overall["auroc"] == pytest.approx(1.0), (
         f"zero-shot arm gave AUROC {overall['auroc']:.3f}; sign convention is wrong"
     )
+
+
+def test_scores_within_rounding_noise_are_a_tie_not_a_ranking():
+    # Two held-out variants, one of each class, whose scores differ only in the last
+    # bits. Which is larger depends on the platform the classifier ran on; the AUROC
+    # must not. Before the fix this gene scored 0 or 1 depending on the machine.
+    y = np.array([1, 0])
+    above = safe_auroc(y, np.array([0.5 + 1e-13, 0.5]))
+    below = safe_auroc(y, np.array([0.5 - 1e-13, 0.5]))
+    assert above == below == 0.5
+
+
+def test_rounding_does_not_merge_scores_that_really_differ():
+    y = np.array([1, 0, 1, 0])
+    assert safe_auroc(y, np.array([0.9, 0.1, 0.8, 0.2])) == 1.0
+    assert safe_auroc(y, np.array([0.5 + 1e-6, 0.5, 0.6, 0.4])) == 1.0

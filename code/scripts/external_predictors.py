@@ -49,6 +49,8 @@ from scripts.significance import paired_test  # noqa: E402
 
 TABLES = ROOT / "results" / "tables"
 SCORES = ROOT / "data" / "raw" / "proteingym" / "zs_clinical"
+# Written by scripts/alphamissense_scores.py, joined on identical protein sequence.
+ALPHAMISSENSE = ROOT / "data" / "raw" / "alphamissense" / "benchmark_scores.csv"
 META = {"Unnamed: 0", "protein", "protein_sequence", "mutant", "mutated_sequence",
         "DMS_bin_score"}
 
@@ -72,7 +74,16 @@ def external_scores(proteins: set[str]) -> pd.DataFrame:
                                               errors="ignore"))
     if not frames:
         raise SystemExit(f"no score files under {SCORES}; see the module docstring")
-    return pd.concat(frames, ignore_index=True)
+    ext = pd.concat(frames, ignore_index=True)
+    # AlphaMissense postdates dbNSFP 4.4a, so it is not in ProteinGym's files. It is
+    # added as one more column where its scores have been joined; a protein whose UniProt
+    # sequence differs from the benchmark's carries no score rather than a misplaced one.
+    if ALPHAMISSENSE.exists():
+        am = pd.read_csv(ALPHAMISSENSE)
+        ext = ext.merge(am, on=["protein", "mutant"], how="left")
+    else:
+        print(f"note: {ALPHAMISSENSE} absent; AlphaMissense omitted", flush=True)
+    return ext
 
 
 def lookup(d: dict, ext: pd.DataFrame, col: str) -> np.ndarray:

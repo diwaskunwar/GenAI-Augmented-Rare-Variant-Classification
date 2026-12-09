@@ -78,6 +78,19 @@ def paired_test(arm: np.ndarray, base: np.ndarray) -> tuple[float, int, float]:
     return delta, n_changed, p
 
 
+def pratt_p(arm: np.ndarray, base: np.ndarray) -> float:
+    """The same signed-rank test with unchanged genes kept in the ranking (Pratt).
+
+    The default discards genes whose AUROC did not move, which in this study is most of
+    them. Pratt keeps them when ranking and drops them only from the statistic, so a
+    result that holds under both does not depend on how the zeros were treated.
+    """
+    diff = np.round(np.asarray(arm, float) - np.asarray(base, float), 10)
+    if int(np.sum(diff != 0)) < 6:
+        return np.nan
+    return float(wilcoxon(diff, zero_method="pratt").pvalue)
+
+
 def bootstrap_ci(test: dict, scores: np.ndarray, mask: np.ndarray,
                  n_boot: int, rng: np.random.Generator) -> tuple[float, float]:
     """Percentile CI for pooled AUROC, resampling proteins with replacement.
@@ -154,8 +167,8 @@ def main() -> None:
                 continue
             lo, hi = bootstrap_ci(test, scored[name][0], mask, args.bootstrap, rng)
 
-            delta = p = np.nan
-            n_pairs = 0
+            delta = p = p_pratt = np.nan
+            n_pairs = n_eval = 0
             if name != "baseline":
                 # Paired across proteins, averaged over seeds within each protein.
                 base = {k: np.mean([d.get(k, np.nan) for d in per_protein["baseline"]])
@@ -170,13 +183,18 @@ def main() -> None:
                     b = np.array([base[k] for k in keep])
                     a = np.array([arm[k] for k in keep])
                     delta, n_pairs, p = paired_test(a, b)
+                    p_pratt = pratt_p(a, b)
+                    n_eval = len(keep)
 
             rows.append({
                 "arm": name, "tier": tier,
                 "auroc_mean": float(np.mean(aurocs)),
                 "seed_sd": float(np.std(aurocs, ddof=1)) if len(aurocs) > 1 else 0.0,
                 "ci_lo": lo, "ci_hi": hi,
-                "paired_delta": delta, "n_proteins": n_pairs, "p_value": p,
+                # paired_delta is a mean over every evaluable gene; the test ranks only
+                # the genes that changed, so both counts are reported.
+                "paired_delta": delta, "n_evaluable": n_eval, "n_changed": n_pairs,
+                "p_value": p, "p_pratt": p_pratt,
             })
 
     table = pd.DataFrame(rows)
@@ -202,6 +220,11 @@ def main() -> None:
         "instead would give a far narrower and dishonest interval, because variants "
         "within a protein share a sequence and a label distribution.",
         "",
+        "`paired_delta` is the mean change over all `n_evaluable` proteins, unchanged "
+        "ones included. `n_changed` counts the proteins whose AUROC moved: the "
+        "signed-rank test `p_value` ranks only those. `p_pratt` repeats the test with "
+        "the unchanged proteins kept in the ranking.",
+        "",
         "`p_value` tests the paired per-protein differences. It asks whether the arm helps "
         "the typical gene, which is the clinical question. A pooled improvement driven by "
         "a handful of variant-rich genes would not show up here, and should not.",
@@ -216,8 +239,9 @@ def main() -> None:
                        else "NOT distinguishable from noise")
             lines.append(
                 f"- `{r.arm}` / `{r.tier}`: mean per-protein change "
-                f"{r.paired_delta:+.4f} over {int(r.n_proteins)} proteins, "
-                f"p = {r.p_value:.3g} --- **{verdict}**.")
+                f"{r.paired_delta:+.4f} averaged over {int(r.n_evaluable)} evaluable "
+                f"proteins, {int(r.n_changed)} of which changed; "
+                f"p = {r.p_value:.3g} (Pratt {r.p_pratt:.3g}) --- **{verdict}**.")
         lines.append("")
 
     (TABLES / f"{args.tag}.md").write_text("\n".join(lines) + "\n")

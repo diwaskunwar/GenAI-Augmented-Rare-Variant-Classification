@@ -37,7 +37,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed, parallel_backend
-from scipy.stats import wilcoxon
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -51,6 +50,7 @@ from models.train_eval import (  # noqa: E402
     pooled_scores,
     safe_auroc,
 )
+from scripts.significance import paired_test  # noqa: E402
 
 TABLES = ROOT / "results" / "tables"
 
@@ -119,12 +119,13 @@ def paired(a: dict[str, float], b: dict[str, float]) -> tuple[float, float, int,
     keys = sorted(set(a) & set(b))
     x = np.array([a[k] for k in keys])
     y = np.array([b[k] for k in keys])
-    diff = x - y
+    # Rounded as paired_test rounds, so a gene counted as tied is one the test drops.
+    diff = np.round(x - y, 10)
     wins = int((diff > 0).sum())
     ties = int((diff == 0).sum())
     losses = int((diff < 0).sum())
-    p = float(wilcoxon(x, y, zero_method="wilcox").pvalue) if (diff != 0).sum() >= 6 else np.nan
-    return float(diff.mean()), p, wins, ties, losses
+    delta, _, p = paired_test(x, y)
+    return delta, p, wins, ties, losses
 
 
 def bootstrap_mean_ci(values: np.ndarray, n_boot: int,

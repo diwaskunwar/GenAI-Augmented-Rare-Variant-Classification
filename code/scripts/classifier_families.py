@@ -41,7 +41,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed, parallel_backend
-from scipy.stats import wilcoxon
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.neural_network import MLPClassifier
@@ -57,6 +56,7 @@ from models.train_eval import (  # noqa: E402
     pathogenicity_score,
     safe_auroc,
 )
+from scripts.significance import paired_test  # noqa: E402
 
 TABLES = ROOT / "results" / "tables"
 
@@ -157,12 +157,13 @@ def paired(a: dict[str, float], b: dict[str, float]) -> tuple[float, float, int,
         return (np.nan, np.nan, 0, 0, 0)
     x = np.array([a[k] for k in keys])
     y = np.array([b[k] for k in keys])
-    diff = x - y
+    # Rounded as paired_test rounds, so a gene counted as tied is one the test drops.
+    diff = np.round(x - y, 10)
     better = int((diff > 0).sum())
     worse = int((diff < 0).sum())
     tied = int((diff == 0).sum())
-    p = float(wilcoxon(x, y, zero_method="wilcox").pvalue) if (diff != 0).sum() >= 6 else np.nan
-    return (float(diff.mean()), p, better, tied, worse)
+    delta, _, p = paired_test(x, y)
+    return (delta, p, better, tied, worse)
 
 
 def main() -> None:

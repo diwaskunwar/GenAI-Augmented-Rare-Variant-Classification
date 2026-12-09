@@ -91,13 +91,30 @@ def feature_matrix(d: dict[str, np.ndarray], kind: str) -> np.ndarray:
     raise ValueError(f"unknown feature kind {kind!r}")
 
 
+# Scores closer than this are a tie. Per-gene AUROC on a gene with two held-out variants
+# is 0, 0.5 or 1, so it turns entirely on which of two scores is larger. A handful of
+# genes have a pathogenic and a benign score within 1e-12 of each other, and which one
+# wins there depends on the floating-point path through the fit: the same arm gave
+# per-gene deltas 0.002 apart on two Kaggle runs and an M1. A difference that small says
+# nothing about the variants, so it is scored as the tie it is.
+SCORE_DECIMALS = 9
+
+
 def safe_auroc(y: np.ndarray, s: np.ndarray) -> float:
-    """AUROC is undefined for a single-class set -- common for tiny proteins."""
-    return roc_auc_score(y, s) if len(np.unique(y)) == 2 else np.nan
+    """AUROC is undefined for a single-class set -- common for tiny proteins.
+
+    Scores are rounded to ``SCORE_DECIMALS`` first, so the result does not depend on
+    the platform the classifier was fitted on.
+    """
+    if len(np.unique(y)) != 2:
+        return np.nan
+    return roc_auc_score(y, np.round(np.asarray(s, float), SCORE_DECIMALS))
 
 
 def safe_auprc(y: np.ndarray, s: np.ndarray) -> float:
-    return average_precision_score(y, s) if len(np.unique(y)) == 2 else np.nan
+    if len(np.unique(y)) != 2:
+        return np.nan
+    return average_precision_score(y, np.round(np.asarray(s, float), SCORE_DECIMALS))
 
 
 def fit_logreg(x: np.ndarray, y: np.ndarray, seed: int):

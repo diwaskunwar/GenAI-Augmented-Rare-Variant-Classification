@@ -7,8 +7,9 @@
 | predictor             | clinical_labels   | flipped   |   variant_coverage |   n_genes |   macro_auroc |   pooled_on_subset |   delta_vs_pooled |   n_changed |   p_vs_pooled |   global_auroc |
 |:----------------------|:------------------|:----------|-------------------:|----------:|--------------:|-------------------:|------------------:|------------:|--------------:|---------------:|
 | pooled (ESM2-150M)    | False             | False     |             1.0000 |      1003 |        0.8615 |           nan      |          nan      |           0 |      nan      |         0.8893 |
-| per-gene (ESM2-150M)  | False             | False     |             1.0000 |      1003 |        0.6886 |           nan      |          nan      |           0 |      nan      |         0.7859 |
+| per-gene (ESM2-150M)  | False             | False     |             1.0000 |      1003 |        0.6876 |           nan      |          nan      |           0 |      nan      |         0.7859 |
 | zero-shot (ESM2-150M) | False             | False     |             1.0000 |      1003 |        0.8256 |           nan      |          nan      |           0 |      nan      |         0.8204 |
+| AlphaMissense         | False             | False     |             0.8696 |       876 |        0.9494 |             0.8649 |            0.0845 |         171 |        0.0000 |         0.9444 |
 | PoET                  | False             | False     |             1.0000 |      1003 |        0.9393 |             0.8615 |            0.0778 |         193 |        0.0000 |         0.9249 |
 | TranceptEVE_L         | False             | True      |             1.0000 |      1003 |        0.9317 |             0.8615 |            0.0702 |         204 |        0.0000 |         0.8974 |
 | GEMME                 | False             | True      |             1.0000 |      1003 |        0.9267 |             0.8615 |            0.0652 |         215 |        0.0000 |         0.9231 |
@@ -42,6 +43,6 @@
 
 ## Reading this
 
-Among the 14 predictors that never saw clinical labels, the strongest per gene is **PoET** at 0.9393, against 0.8615 for the pooled classifier on the same variants. The pooled classifier is significantly better than 2 of them and significantly worse than 10 (p < 0.05, uncorrected).
+Among the 15 predictors that never saw clinical labels, the strongest per gene is **AlphaMissense** at 0.9494, against 0.8649 for the pooled classifier on the same variants. The pooled classifier is significantly better than 2 of them and significantly worse than 11 (p < 0.05, uncorrected).
 
 Pooling is the better of the two ways to train on this benchmark's labels, and that is all it is. Most established predictors that never saw clinical labels rank variants better per gene, so the recommendation is a statement about how to train a classifier in this regime, not about what a laboratory should use.

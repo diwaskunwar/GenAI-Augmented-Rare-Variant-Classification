@@ -10,7 +10,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from scripts.significance import bootstrap_ci, paired_test, per_protein_auroc
+from scripts.significance import bootstrap_ci, paired_test, per_protein_auroc, pratt_p
 
 
 def make_test(n_proteins: int, per_protein: int, separable: bool, seed: int = 0) -> dict:
@@ -113,3 +113,17 @@ def test_paired_delta_averages_over_unchanged_genes_too():
     delta, n_changed, _ = paired_test(arm, base)
     assert n_changed == 5
     assert delta == pytest.approx(0.5 / 8)
+
+
+def test_pratt_keeps_unchanged_genes_in_the_ranking():
+    # The same changed genes, with and without a block of unchanged ones beside them.
+    # Pratt ranks the block, so its p-value must respond to it.
+    changed_arm = np.array([0.6, 0.7, 0.9, 0.6, 0.8, 0.4, 0.75])
+    changed_base = np.full(7, 0.5)
+    flat = np.full(40, 0.5)
+    arm, base = np.r_[changed_arm, flat], np.r_[changed_base, flat]
+    assert pratt_p(arm, base) != pratt_p(changed_arm, changed_base)
+
+
+def test_pratt_is_undefined_when_nothing_changed():
+    assert np.isnan(pratt_p(np.full(10, 0.5), np.full(10, 0.5)))
