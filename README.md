@@ -425,8 +425,8 @@ Open, and stated as such in the paper:
    generator's evidence.
 6. **The conservation filter** is specified but unimplemented (needs an MSA download).
 
-Before submission: an ORCID for D.K., and each author confirming their own line in the
-contributions statement — both tracked in [`COLLABORATION.md`](COLLABORATION.md).
+Before submission: each author confirming their own line in the contributions statement,
+tracked in [`COLLABORATION.md`](COLLABORATION.md).
 
 ---
 

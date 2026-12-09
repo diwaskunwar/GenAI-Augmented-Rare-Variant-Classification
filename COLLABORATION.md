@@ -75,7 +75,7 @@ authorship statements as a research-integrity matter, not a formality.
 | # | Item | Owner | Notes |
 |---|---|---|---|
 | 1 | Confirm the *Authors' contributions* statement | Both | Each person confirms their own line. Source comment in `paper/raw/sections/07_declarations.tex` |
-| 2 | ORCID identifiers | Both | Register at orcid.org if you do not have one; add to `paper/raw/main.tex` |
+| 2 | ORCID identifiers | Both | Done: both recorded on the title page (`paper/raw/main.tex`, `sub_titlepage.tex`) |
 | 3 | Decide repository visibility | Diwas | Currently private. The manuscript's Declarations state the code is released, so that only becomes true when it goes public |
 | 3b | Decide whether the title still fits | Both | *The Label, Not the Sequence* describes the original thesis, which still holds. But the paper now also carries a positive recommendation — fit across genes, not per gene — that is arguably the most actionable thing in it and is invisible from the title. Three options: leave it, widen the subtitle, or lead with the estimator result. This is an authorship judgement, not a technical one, so it is not being changed unilaterally |
 
