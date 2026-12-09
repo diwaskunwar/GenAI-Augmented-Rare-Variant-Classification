@@ -60,8 +60,8 @@ experiments ran.
 The threshold effects sharpen the label-channel finding rather than overturning it: on
 identical molecules one rule produces nothing and the other a gain, and at the larger
 encoder the two trade places. They suggest, without establishing, that augmentation is not
-uniformly inert; the fivefold effect reproduces across draws and the twentyfold one
-survives a correction specified in advance. But the effect grows with ratio and fades with
+uniformly inert; the fivefold effect reproduces across draws, and the twentyfold one
+reproduces across four draws and survives a correction specified in advance. But the effect grows with ratio and fades with
 scale while the policy that helps changes, and nothing in the data a laboratory holds would
 have told it which rule to choose.
 
@@ -142,8 +142,10 @@ extrapolate. Nothing was run above ESM2-650M.
 estimator is deterministic. Four draws of the neighbour policy at $1\times$ give
 tier-level gains reproducible to within 0.004 and a per-gene quantity whose sign is not
 stable (Annexure~A.10); four draws of the threshold policy at $5\times$ reproduce the
-per-gene gain to within 0.002 with no tier changing sign. The $1\times$ threshold sets, the
-neighbour arms beyond $1\times$ and the ESM2-650M arms rest on one draw each. Redrawing
+per-gene gain to within 0.002 with no tier changing sign; four draws of the unfiltered
+threshold arm at $20\times$ give gains between $+0.0561$ and $+0.0652$, each at
+$p \leq 0.0003$. The $1\times$ threshold sets, the neighbour arms beyond $1\times$, the
+filtered $20\times$ threshold arm and the ESM2-650M arms rest on one draw each. Redrawing
 cannot correct selection: the $5\times$ threshold arm was chosen as the smallest of twelve
 $p$-values.
 

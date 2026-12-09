@@ -18,16 +18,17 @@ compound it. Pooling variants across genes reports gains the per-gene task does 
 and the sparsest genes supply too few held-out variants to evaluate individually at all.
 One arm does better than that. At a twentyfold ratio the threshold rule raises mean
 per-gene AUROC by $+0.062$; it and its filtered counterpart are the only results in this
-study that clear a correction for the thirty-six tests of the pre-registered sweep. Run
-again at ESM2-650M on the same variants, the effect falls to $+0.026$ and out
-of significance, and the rule that had done nothing at ESM2-150M becomes the one with nominal gains. It is real where it was measured and not
-something a laboratory should expect to keep.
+study that clear a correction for the thirty-six tests of the pre-registered sweep, and the
+unfiltered arm's gain holds in four draws. At ESM2-650M, on the same variants, it falls to
+$+0.026$ and out of significance, and the rule that had done nothing at ESM2-150M gains
+instead. It is real where it was measured and not something a laboratory should expect to
+keep.
 
 What should a laboratory take from this? Generative augmentation is not ready for this
 use. A laboratory adopting it on the strength of a pooled tier-level improvement would be
 deploying a method which, gene by gene, did nothing for 138 of 187 genes and made 27 of
 them worse. The arm that did work was identifiable only by running its counterpart on
-identical molecules and finding nothing, which is an experiment a laboratory will not run
+identical molecules and finding nothing, an experiment a laboratory will not run
 and a comparison the published record does not supply.
 
 The alternative that works is unglamorous, and partial. Fitting one classifier across the

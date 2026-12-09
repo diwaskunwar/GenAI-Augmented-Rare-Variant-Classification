@@ -44,3 +44,21 @@ neighbour 20x, filtered & all & $+0.0060$ (0.642) & $+0.0221$ (0.076) \\
 \caption{Paired per-gene change and its $p$-value for every arm run at both encoder scales, on the same held-out variants. The ESM2-650M neighbour arms are the threshold molecules relabelled. Bold marks $p<0.05$ before correction. The twentyfold threshold result that clears Bonferroni at ESM2-150M does not reproduce at ESM2-650M, where seven of the eight nominally significant results belong to the neighbour policy instead. None of the twenty-four tests at ESM2-650M survives correction.}
 \label{tab:scale-replication}
 \end{table}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+draw & ultra-sparse & sparse & all \\
+\midrule
+original & $+0.0814$ (0.003) & $+0.0482$ (0.008) & $+0.0622$ ($<$0.001) \\
+draw 1 & $+0.0660$ (0.016) & $+0.0646$ ($<$0.001) & $+0.0652$ ($<$0.001) \\
+draw 2 & $+0.0590$ (0.029) & $+0.0540$ (0.002) & $+0.0561$ ($<$0.001) \\
+draw 3 & $+0.0684$ (0.013) & $+0.0552$ (0.002) & $+0.0608$ ($<$0.001) \\
+\bottomrule
+\end{tabular}
+\caption{Paired per-gene change and its $p$-value for every draw of the twentyfold threshold arm at ESM2-150M, by tier. Each draw is an independent sample from the generator, filtered, featurised, trained and evaluated identically against the same baseline.}
+\label{tab:ratio20-draws}
+\end{table}
+

@@ -404,8 +404,8 @@ tests); both policies at 5× and 20× at 650M; the estimator comparison with col
 evaluable-gene checks at 150M and 650M, repeated under four classifier families; the
 comparison against 31 published predictors including AlphaMissense, and pooling stacked on
 top of each label-free one; the temporal check on recently evaluated labels; generation
-variance from four draws each of `neighbour` 1× and `threshold` 5× (and of `threshold` 20×,
-see below); the label-reliability and contested-label checks; and the deployment run over
+variance from four draws each of `neighbour` 1×, `threshold` 5× and `threshold` 20×
+(see below); the label-reliability and contested-label checks; and the deployment run over
 27,794 VUS. Every paired test was recomputed on one machine after two fixes to tie handling
 (`code/scripts/rerun_paired_tables.sh`). 164 tests pass.
 
@@ -414,8 +414,9 @@ Open, and stated as such in the paper:
 1. **Does pooling beat not training at all?** At 150M, on all genes, yes (+0.036, p = 1e-4);
    on genes with enough held-out variants, marginal (+0.023, p = 0.061); at 650M, no
    (+0.011, p = 0.17). More compute will not settle it; it needs deeper per-gene coverage.
-2. **Generation variance, partly covered.** The `threshold` 1× arms, the `neighbour` arms
-   above 1×, and every arm at 650M rest on one draw each.
+2. **Generation variance, partly covered.** The 20× `threshold` result holds in four draws
+   (+0.056 to +0.065, p ≤ 0.0003 each). The `threshold` 1× arms, the `neighbour` arms above
+   1×, the filtered 20× `threshold` arm, and every arm at 650M rest on one draw each.
 3. **Selection.** The 5× `threshold` result was picked as the smallest of twelve p-values.
    The 650M `neighbour` gains were not pre-specified and survive no correction.
 4. **8M paired tests predate the tie fix.** Their feature files were not kept, so they could

@@ -130,6 +130,8 @@ than letting a zero read as a tight interval.
 |---|---|---|
 | 20x threshold unfiltered: +0.0622 over 1,003 genes (409 changed), p = 0.0001; Pratt p < 0.0001 | `results/tables/significance_150m_ratio_curve.csv` | `scripts/rerun_paired_tables.sh 150m` |
 | 20x threshold filtered: +0.0535, p = 0.0005 | same | same |
+| 20x threshold redraws: +0.0622, +0.0652, +0.0561, +0.0608 (all tiers, p <= 0.0003 each; every tier p < 0.03 in every draw); pooled AUROC 0.764-0.766 | `results/tables/significance_threshold_20x_draws.csv` | `scripts/rerun_paired_tables.sh 150m` |
+| total compute about 83 GPU-hours (redraws 14.6: 5.04, 4.69, 4.88 h) | kernel logs `train/kaggle_extras_output_r20s{1,2,3}/*.log` | -- |
 | Bonferroni 0.05/36: 2 pass; Benjamini–Hochberg: 6 of 36 | same | same |
 | C4: 9 of 12 series rise; the 3 that turn are neighbour, smallest p 0.43 | same | same |
 | fivefold draws: ultra p = 0.059, 0.139, 0.151, 0.088; sparse significant in all four; 116–131 of 424 ultra genes changed | `results/tables/significance_threshold_5x_draws.csv` | same |
