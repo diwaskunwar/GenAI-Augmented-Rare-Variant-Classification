@@ -6,36 +6,32 @@ Rare-variant classification has a circular problem at its centre: the genes that
 a predictor are the genes with fewest labels to build one. Generative augmentation offers
 a way out, and the objection usually raised against it is that these models hallucinate
 sequences. Our results put the risk elsewhere. A synthetic variant arrives without a
-label, a rule supplies one, and a supplied label leaves nothing to inspect. Holding
-sequences, embeddings and zero-shot scores bit-for-bit identical and varying only the
-rule, two defensible rules disagreed on 49.9\% of the same molecules at ESM2-8M and
-30.6\% at ESM2-150M, overwhelmingly in one direction, and their downstream effects
-differed by an order of magnitude. The sequences were never the variable.
+label; a rule supplies one, and a supplied label leaves nothing to inspect. With
+sequences, embeddings and zero-shot scores held bit-for-bit identical, two defensible
+rules disagreed on 49.9\% of the same molecules at ESM2-8M and 30.6\% at ESM2-150M,
+overwhelmingly in one direction. The sequences were never the variable.
 
-Whether augmentation helps is therefore decided in the labelling step, which no sequence
-filter can inspect and which this literature documents least. Two measurement problems
-compound it. Pooling variants across genes reports gains the per-gene task does not have,
-and the sparsest genes supply too few held-out variants to evaluate individually at all.
-One arm does better than that. At a twentyfold ratio the threshold rule raises mean
-per-gene AUROC by $+0.062$; it and its filtered counterpart are the only results in this
-study that clear a correction for the thirty-six tests of the pre-registered sweep, and the
-unfiltered arm's gain holds in four draws. At ESM2-650M, on the same variants, it falls to
-$+0.026$ and out of significance, and the rule that had done nothing at ESM2-150M gains
-instead. It is real where it was measured and not something a laboratory should expect to
-keep.
+Whether augmentation helps is decided in the labelling step, which no sequence filter can
+inspect and which this literature documents least. Two measurement problems compound it:
+pooling variants across genes reports gains the per-gene task does not have, and the
+sparsest genes supply too few held-out variants to evaluate individually at all. One arm
+does better: at a twentyfold ratio the threshold rule raises mean per-gene AUROC by
+$+0.062$, and it and its filtered counterpart alone clear a correction for the
+thirty-six tests of the pre-registered sweep. At ESM2-650M it falls to $+0.026$ and out
+of significance. It is real where it was measured, and not something a laboratory should
+expect to keep.
 
-What should a laboratory take from this? Generative augmentation is not ready for this
-use. A laboratory adopting it on the strength of a pooled tier-level improvement would be
-deploying a method which, gene by gene, did nothing for 138 of 187 genes and made 27 of
-them worse. The arm that did work was identifiable only by running its counterpart on
-identical molecules and finding nothing, an experiment a laboratory will not run
-and a comparison the published record does not supply.
+Generative augmentation is therefore not ready for this use. Adopted on the strength of a
+pooled tier-level improvement, it would have done nothing, gene by gene, for 138 of 187
+genes and made 27 of them worse. The arm that did work was identifiable only by running
+its counterpart on identical molecules and finding nothing, an experiment a laboratory
+will not run and the published record does not supply.
 
 The alternative that works is unglamorous, and partial. Fitting one classifier across the
 panel's existing labels beats fitting one per gene by a wider margin than augmentation
-achieved anywhere, and the margin grows with encoder scale. But a classifier trained on
-these labels, however it is fitted, still ranks variants below the best unsupervised
-predictors already published, and adds nothing measurable on top of them. The order of
-preference the evidence supports is the reverse of the order in which this literature
-reaches for tools: an established unsupervised predictor first, labels borrowed across
-genes to refine a weaker one, and manufactured labels last.
+achieved anywhere, and the margin grows with encoder scale. Yet however it is fitted, a
+classifier trained on these labels still ranks variants below the best published
+unsupervised predictors and adds nothing measurable on top of them. The evidence supports
+the reverse of the order in which this literature reaches for tools: an established
+unsupervised predictor first, labels borrowed across genes to refine a weaker one, and
+manufactured labels last.

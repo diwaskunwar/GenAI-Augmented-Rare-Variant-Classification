@@ -1,7 +1,7 @@
 # Collaboration and work tracking
 
 Who is doing what on this paper, what is finished, and what is still open. Update this
-file as things move; it is the shared record for all three authors.
+file as things move; it is the shared record for both authors.
 
 Paper: *The Label, Not the Sequence: Locating the Failure Mode of Generative Data
 Augmentation for Rare-Variant Classification.*
@@ -15,7 +15,6 @@ Assemble the journal package with `bash paper/build_submission.sh` → `paper/su
 | | Field | Role on this paper |
 |---|---|---|
 | **Diwas Kunwar** (corresponding) | Artificial intelligence engineering | Study conception, experimental protocol, pipeline implementation, running experiments, drafting |
-| **Pushkar Niroula** | Artificial intelligence engineering | Generation and evaluation procedure design, analysis of results |
 | **Anil Bhusal** | Pharmaceutical sciences (B.Pharm) | Variant interpretation, clinical relevance, label-reliability assessment, what the findings mean for laboratory practice |
 
 These roles are what the manuscript's *Authors' contributions* statement currently says.
@@ -30,17 +29,17 @@ authorship statements as a research-integrity matter, not a formality.
 |---|---|---|
 | Data preparation, splits | `code/scripts/build_splits.py`, `make_proof_subset.py` | Diwas |
 | ESM2 features, training, evaluation | `code/models/` | Diwas |
-| Generation and labelling policies | `code/generation/synthesize.py` | Diwas, Pushkar |
-| Plausibility filters | `code/generation/filters.py` | Pushkar |
+| Generation and labelling policies | `code/generation/synthesize.py` | Diwas |
+| Plausibility filters | `code/generation/filters.py` | Diwas |
 | ClinVar cross-check, label reliability | `code/scripts/clinvar_crosscheck.py`, `sensitivity_contested.py` | Anil (interpretation), Diwas (implementation) |
 | Estimator comparison | `code/scripts/pooled_vs_pergene.py` | Diwas |
 | VUS deployment set and scoring | `code/scripts/build_vus_input.py`, `score_vus.py` | Diwas (implementation), Anil (interpretation) |
 | Figures | `code/scripts/make_figures.py` | Diwas |
 | GPU runs | `train/` | Diwas |
 | Manuscript: Background, clinical framing | `paper/raw/sections/01_background.tex` | Anil, Diwas |
-| Manuscript: Methods | `paper/raw/sections/02_methods.tex` | Diwas, Pushkar |
+| Manuscript: Methods | `paper/raw/sections/02_methods.tex` | Diwas |
 | Manuscript: Results, case study | `paper/raw/sections/03_results.tex` | Diwas, Anil |
-| Manuscript: Discussion, Conclusions | `paper/raw/sections/04_discussion.tex`, `05_conclusions.tex` | All three |
+| Manuscript: Discussion, Conclusions | `paper/raw/sections/04_discussion.tex`, `05_conclusions.tex` | Both |
 
 ---
 
@@ -75,10 +74,10 @@ authorship statements as a research-integrity matter, not a formality.
 
 | # | Item | Owner | Notes |
 |---|---|---|---|
-| 1 | Confirm the *Authors' contributions* statement | All three | Each person confirms their own line. Source comment in `paper/raw/sections/07_declarations.tex` |
-| 2 | ORCID identifiers | All three | Register at orcid.org if you do not have one; add to `paper/raw/main.tex` |
+| 1 | Confirm the *Authors' contributions* statement | Both | Each person confirms their own line. Source comment in `paper/raw/sections/07_declarations.tex` |
+| 2 | ORCID identifiers | Both | Register at orcid.org if you do not have one; add to `paper/raw/main.tex` |
 | 3 | Decide repository visibility | Diwas | Currently private. The manuscript's Declarations state the code is released, so that only becomes true when it goes public |
-| 3b | Decide whether the title still fits | All three | *The Label, Not the Sequence* describes the original thesis, which still holds. But the paper now also carries a positive recommendation — fit across genes, not per gene — that is arguably the most actionable thing in it and is invisible from the title. Three options: leave it, widen the subtitle, or lead with the estimator result. This is an authorship judgement, not a technical one, so it is not being changed unilaterally |
+| 3b | Decide whether the title still fits | Both | *The Label, Not the Sequence* describes the original thesis, which still holds. But the paper now also carries a positive recommendation — fit across genes, not per gene — that is arguably the most actionable thing in it and is invisible from the title. Three options: leave it, widen the subtitle, or lead with the estimator result. This is an authorship judgement, not a technical one, so it is not being changed unilaterally |
 
 ### Open — would strengthen the paper
 
@@ -87,8 +86,8 @@ authorship statements as a research-integrity matter, not a formality.
 | 5 | Ratio sweep (5x, 20x) | Diwas | Claim C4 is untested; only 1x was run. Cheap now that the Kaggle path works: ~2.8 GPU-hours for 5x |
 | 6 | Clinical review of the contested-variant set | Anil | See below |
 | 7b | Clinical read on the VUS deployment result | Anil | The scoring is done (`results/tables/vus_deployment.csv`): augmentation changes the call on up to 22.1% of 27,794 real VUS. Which genes get reordered, and whether the direction is clinically tolerable, is the part that makes it a result rather than a measurement. Start from `results/tables/vus_top_movers.csv`, which carries VariationIDs |
-| 8 | Conservation filter | Pushkar | Specified in Methods but unimplemented; needs the per-protein MSA download |
-| 9 | Evo comparison | Pushkar | Referenced but unused; all generation is ESM2, so the paper's thesis rests on one generator |
+| 8 | Conservation filter | Diwas | Specified in Methods but unimplemented; needs the per-protein MSA download |
+| 9 | Evo comparison | Diwas | Referenced but unused; all generation is ESM2, so the paper's thesis rests on one generator |
 | 10 | Second classifier family | Diwas | Everything is logistic regression. If the per-gene failure is partly an artefact of that choice the central negative result softens. CPU-only, features already on disk |
 | 11 | Generation variance | Diwas | One synthetic sample per policy; the spread over generation seeds is not characterised |
 

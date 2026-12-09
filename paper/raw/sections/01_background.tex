@@ -2,25 +2,24 @@
 \section{Background}
 \label{sec:background}
 
-Clinical genetics laboratories routinely return results that answer nothing. A variant of uncertain significance (VUS) is a mutation found in a patient that cannot be
-confidently called pathogenic or benign, and in rare disease genes it is the usual outcome
-rather than an edge case. Exome and genome sequencing resolve well under half of suspected
-Mendelian cases \citep{clark2018yield}, and an uncertain call is not a stable one: a
-substantial fraction are later reclassified as laboratories accumulate evidence
-\citep{mersch2018reclassification}, which is a cost borne by patients in the interval. The reason is rarely algorithmic: a supervised classifier trained on a gene
-with a dozen classified variants has almost nothing to learn from.
+Clinical genetics laboratories routinely return results that answer nothing. A variant of
+uncertain significance (VUS) cannot be confidently called pathogenic or benign, and in
+rare disease genes it is the usual outcome, not an edge case. Sequencing resolves well
+under half of suspected Mendelian cases \citep{clark2018yield}, and an uncertain call is
+not a stable one: a substantial fraction are later reclassified as laboratories
+accumulate evidence \citep{mersch2018reclassification}, a cost patients bear in the
+interval. The reason is rarely algorithmic. A classifier trained on a gene with a dozen
+classified variants has almost nothing to learn from.
 
 How little data that means is easy to underestimate. ProteinGym's clinical substitution
 benchmark spans 2{,}525 human proteins \citep{notin2023proteingym} and the median one
 carries fourteen classified variants. For the same proteins ClinVar
 \citep{landrum2020clinvar} holds 626{,}880 variants of uncertain significance, an order of
-magnitude more unlabelled than labelled, concentrated in exactly the genes where a
-predictor would earn its keep. The obstacle is circular: the genes where a predictor would
-add most value are the genes with fewest examples to train it on. Because computational
-prediction is one of the evidence streams the ACMG/AMP interpretation framework admits as
-supporting evidence \citep{richards2015acmg}, with calibrated thresholds now recommended
-for how much weight it may carry \citep{pejaver2022calibration}, this matters clinically
-and not only academically.
+magnitude more unlabelled than labelled, concentrated where a predictor would earn its
+keep. This matters clinically, because the ACMG/AMP framework admits computational
+prediction as supporting evidence \citep{richards2015acmg}, with calibrated thresholds
+now recommended for how much weight it may carry
+\citep{pejaver2022calibration}.
 
 \subsection{Variant effect prediction and generative augmentation}
 
@@ -28,118 +27,101 @@ Protein language models trained on unlabelled sequence assign likelihoods that c
 with mutational tolerance \citep{rives2021esm}. The wild-type-marginal score, the log-odds
 $\log p(x_{\text{mut}} \mid x_{\text{wt}}) - \log p(x_{\text{wt}} \mid x_{\text{wt}})$ at
 a masked position, is the standard zero-shot estimator of variant effect
-\citep{meier2021zeroshot}, and applied across the proteome it separates known pathogenic
-from benign missense variants without clinical supervision \citep{brandes2023genome}.
-ESM2 \citep{lin2023esm2} is the most widely used such model, with ProtTrans
-\citep{elnaggar2022prottrans} a comparable family, and Evo \citep{nguyen2024evo} extends
-the approach to genome scale. Our baselines reproduce this
-setting, using ESM2 both as a zero-shot scorer and as a feature extractor.
+\citep{meier2021zeroshot}; across the proteome it separates known pathogenic from benign
+missense variants without clinical supervision \citep{brandes2023genome}. ESM2
+\citep{lin2023esm2} is the most widely used such model, with ProtTrans
+\citep{elnaggar2022prottrans} a comparable family and Evo \citep{nguyen2024evo} extending
+the approach to genome scale. Our baselines use ESM2 as zero-shot scorer and as feature
+extractor.
 
-This sits in a crowded field. The earliest widely used predictors scored substitutions from sequence conservation alone
-\citep{kumar2009sift,adzhubei2010polyphen}. Supervised successors such as CADD
+The field is crowded. Early predictors scored substitutions from sequence conservation
+alone \citep{kumar2009sift,adzhubei2010polyphen}. Supervised successors such as CADD
 \citep{rentzsch2019cadd}, REVEL \citep{ioannidis2016revel} and MVP \citep{qi2021mvp}
-combine many annotations under labels drawn from clinical databases. Unsupervised ones
-such as EVE \citep{frazer2021eve} and AlphaMissense \citep{cheng2023alphamissense} avoid
-those labels by modelling evolutionary or structural constraint instead. Benchmarked
-against deep mutational scans \citep{fowler2014dms}, language-model scores now sit at or
-near the top \citep{livesey2023benchmarking}. Our question is orthogonal to that ranking. We are not
-proposing another predictor or claiming a better score; we are asking what happens to any
-of them when the training labels are manufactured rather than observed. We nonetheless
-place our own estimators on that ranking (Section~\ref{sec:results-external}), because
-advice about how to train on a dozen labels is only useful once one knows what it is
-competing with.
+combine many annotations under labels from clinical databases; EVE \citep{frazer2021eve}
+and AlphaMissense \citep{cheng2023alphamissense} model evolutionary or structural
+constraint instead. Against deep mutational scans \citep{fowler2014dms}, language-model
+scores now sit at or near the top \citep{livesey2023benchmarking}. Our question is
+orthogonal: what happens to any of them when the training labels are manufactured rather
+than observed. We still place our own estimators on that ranking
+(Section~\ref{sec:results-external}), because advice about training on a dozen labels
+means little without a known alternative.
 
-What to do when labelled examples are few already has an established answer in protein
-machine learning, and it is not to manufacture more of them. Models of evolutionary
-constraint supply a label-free prior \citep{riesselman2018deepsequence}; a handful of
-assay labels is better spent correcting such a prior than training a model from scratch
-\citep{hsu2022assaylabelled}; and a representation learned on unlabelled sequence lets
-tens of measurements reach further than hundreds otherwise would
-\citep{biswas2021lown}. Each of these borrows strength from outside the labelled set.
-Fitting one model across many related targets instead of one model per target is the same
-move under an older name \citep{caruana1997multitask}, and it is the comparison our final
-result turns on.
+Protein machine learning already has an answer for scarce labels, and it is not to
+manufacture more. Models of evolutionary constraint supply a label-free prior
+\citep{riesselman2018deepsequence}; a handful of assay labels is better spent correcting
+such a prior than training from scratch \citep{hsu2022assaylabelled}; a representation
+learned on unlabelled sequence lets tens of measurements reach further than hundreds
+otherwise would \citep{biswas2021lown}. Each borrows strength from outside the labelled
+set, as does fitting one model across many related targets instead of one per target
+\citep{caruana1997multitask}; that is the comparison our final result turns on.
 
 Language models trained on protein families can also generate functional sequences
-\citep{madani2023progen,nijkamp2023progen2}. If such a model can propose plausible mutant
-sequences, a sparse gene's training set can be enlarged on demand. Augmentation is
-standard practice where labels are scarce \citep{shorten2019augmentation}, and its
-implicit assumption is that a sampled input inherits, or can be assigned, a trustworthy
-label. In vision and language that is often benign: a rotated cat is still a cat. The
-assumption long predates deep learning --- SMOTE interpolates between minority examples
-and assigns the result their class by construction \citep{chawla2002smote} --- and it has
-carried into genomics without being examined there. In variant effect prediction it does
-not hold. Two substitutions at the same residue can differ in
-clinical consequence, so a synthetic variant cannot inherit its seed's label by
-construction, and no cheap oracle supplies the correct one.
+\citep{madani2023progen,nijkamp2023progen2}, so a sparse gene's training set can be
+enlarged on demand. Augmentation is standard where labels are scarce
+\citep{shorten2019augmentation}, and it assumes that a sampled input inherits, or can be
+assigned, a trustworthy label. SMOTE made the same assumption long before deep learning,
+giving interpolated minority examples their class by construction
+\citep{chawla2002smote}, and it carried into genomics unexamined. In variant effect
+prediction the assumption fails. Two substitutions at the same residue can differ in
+clinical consequence, so a synthetic variant cannot
+inherit its seed's label, and no cheap oracle supplies the correct one.
 
-The objection usually raised against generative augmentation here is hallucination:
-\citet{burger2026genai} argues that generative models in omics produce outputs that are
-statistically plausible yet biologically unfounded, and that safeguards have not kept pace
-with capability. That argument is operationalised as a question about \emph{sequences}.
-We think it points at the wrong half of the pipeline.
+The objection usually raised here is hallucination: \citet{burger2026genai} argues that
+generative models in omics produce outputs that are statistically plausible yet
+biologically unfounded, and that safeguards have not kept pace. That argument is framed as
+a question about \emph{sequences}. We think it points at the wrong half of the pipeline.
 
 \subsection{The overlooked channel}
 
-A synthetic variant has no experimental or clinical evidence behind it: some rule
-invented its label, and a rule that invents labels leaves nothing behind to check. A
-sequence can be scored, compared against known variants and tested against a substitution
-matrix \citep{henikoff1992blosum}. A label cannot, and to the classifier that consumes it
-a manufactured label is indistinguishable from a real one. If generative augmentation
-fails in this setting, this is where the failure should originate, and it is the one place
-current safeguards do not look.
+A synthetic variant has no experimental or clinical evidence behind it: some rule invented
+its label, and a rule that invents labels leaves nothing to check. A sequence can be
+scored, compared against known variants and tested against a substitution matrix
+\citep{henikoff1992blosum}. A label cannot, and the classifier that consumes it cannot
+tell a manufactured label from a real one. If generative augmentation fails here, this is
+where it should fail, in the one place current safeguards never look.
 
-Learning from imperfect labels is itself well studied \citep{frenay2014labelnoise}, and
-there are now standard tools for finding the suspect ones: confident learning estimates a
-dataset's noise structure from where a model and the recorded labels disagree
-\citep{northcutt2021confident}. Every such tool needs an observation to disagree with, and
-a manufactured label offers none; this noise is introduced on purpose, at a rate and in a
+Learning from imperfect labels is well studied \citep{frenay2014labelnoise}, and confident
+learning finds the suspect ones where a model and the recorded labels disagree
+\citep{northcutt2021confident}. Such tools need an observation to disagree with. A
+manufactured label offers none, and its noise is introduced on purpose, at a rate and in a
 direction fixed by a design choice nobody writes down.
 
-That design choice has a name outside this field. Assigning labels to unlabelled examples
-with a rule and then training on them as though observed is pseudo-labelling, and its
-characteristic failure is confirmation bias: the model is trained towards whatever the
-rule believed, and errors in the rule are reinforced rather than detected
-\citep{arazo2020pseudolabel}. The semi-supervised literature builds machinery against that
-risk; the variant-augmentation literature inherits the risk without the machinery, and in
-the work we have read the labelling step gets a sentence, when it gets anything.
+Outside this field the choice has a name. Assigning labels by rule and training on them as
+though observed is pseudo-labelling, whose characteristic failure is confirmation bias:
+the model learns what the rule believed, and errors in the rule are reinforced rather than
+detected \citep{arazo2020pseudolabel}. Semi-supervised work builds machinery against that
+risk; the variant-augmentation literature inherits the risk without the machinery, and the
+labelling step gets a sentence, when it gets anything.
 
 \paragraph{The gap.}
 Whether pseudo-labelling is risky in general is settled; three things specific to this
 setting are missing. The first is a measurement: how far apart two defensible labelling
-rules fall on the same manufactured molecules, how far that carries downstream, and in
-which direction. The second is a test of the safeguard: whether sequence plausibility
-filtering can see a labelling error has not been asked, because no study we are aware of
-holds the generated sequences fixed and varies only the labelling rule. The third is a
-baseline. Augmentation is normally
-compared against training on the scarce labels alone, the weakest alternative available,
-and rarely against borrowing labels from the rest of the panel, which costs no compute and
-invents no labels, or against the unsupervised predictors a laboratory could run instead.
-This paper supplies all three.
+rules fall on the same manufactured molecules, and how far that carries downstream. The
+second is a test of the safeguard, since no study we know of holds the generated sequences
+fixed and varies only the labelling rule. The third is a baseline: augmentation is
+normally compared against the scarce labels alone, the weakest alternative available,
+rather than against borrowing labels from the rest of the panel, or against the
+unsupervised predictors a laboratory could run instead. This paper supplies all three.
 
-A second, quieter problem sits underneath: benchmarks derived from clinical sources
-inherit the disagreement between submitting laboratories, a disagreement expert curation
-exists to resolve \citep{rehm2015clingen}, usually silently, by collapsing
-contested variants to a single label. We quantify that for the benchmark we use rather
-than assuming it away. How an evaluation is set up has changed conclusions in this field
-before \citep{grimm2015circularity}. Two of our results below accordingly concern
-measurement rather than method.
+A quieter problem sits underneath. Benchmarks drawn from clinical sources inherit the
+disagreement between submitting laboratories that expert curation exists to resolve
+\citep{rehm2015clingen}, usually by collapsing contested variants to one label. We
+quantify that rather than assume it away. Evaluation setup has changed conclusions in this
+field before \citep{grimm2015circularity}, so two of our results concern measurement
+rather than method.
 
 \subsection{Contributions}
-
-We test the hypothesis with a controlled design in which the generated sequences are held
-byte-identical across conditions and only the label-assignment rule varies.
 
 \begin{enumerate}
   \item A protocol that isolates the label channel: two labelling policies applied to
     generated variants whose sequences, embeddings and zero-shot scores are verified
-    bit-for-bit identical, so any downstream difference is attributable to labels alone.
+    bit-for-bit identical, so any downstream difference comes from labels alone.
   \item Evidence that this channel dominates: the policies disagree on a third to a half
     of the labels they assign, one-sidedly, and their effects differ by an order of
     magnitude.
-  \item A negative result on plausibility filtering: across thirty-six filtered/unfiltered
-    pairs spanning three encoder scales and three ratios, filters reduce the benefit of
-    augmentation and never convert a harmful arm into a helpful one.
+  \item A negative result on plausibility filtering: across thirty-six
+    filtered/unfiltered pairs spanning three encoder scales and three ratios, filters
+    reduce the benefit of augmentation and never make a harmful arm helpful.
   \item A measured label-noise floor: for 12.1\% of matched variants ClinVar's submitters
     disagree while the benchmark assigns a confident label, a floor any effect should be
     read against \citep{johnson2023vusburden}.
@@ -155,5 +137,5 @@ byte-identical across conditions and only the label-assignment rule varies.
 \end{enumerate}
 
 We do not show that augmentation is useless, nor that it is safe. We show that its sign is
-contingent, that the contingency is governed by label assignment more than by sequence
-quality, and that the sequence-level safeguards currently proposed do not address it.
+contingent, governed by label assignment more than by sequence quality, and that current
+sequence-level safeguards do not address it.

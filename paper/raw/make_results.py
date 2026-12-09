@@ -1292,7 +1292,7 @@ def main() -> None:
     else:
         OUT_ANNEX_TEMPORAL.write_text(HEAD + "% no temporal_sensitivity table present.\n")
     # One file per annexure subsection. A single combined file would float every table to
-    # wherever the first one is inputted, which puts A.2's and A.3's tables inside A.1.
+    # wherever the first one is inputted, which puts later subsections' tables inside A.1.
     for target, pieces, note in (
         (OUT_ANNEX_ARMS, [full_arm_table()], "complete arm list"),
         (OUT_ANNEX_FAMILIES, [

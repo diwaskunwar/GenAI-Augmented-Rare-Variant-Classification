@@ -6,7 +6,7 @@ Macro per-gene AUROC:
 
 |                          |   macro per-gene AUROC |
 |:-------------------------|-----------------------:|
-| per-gene                 |                 0.6886 |
+| per-gene                 |                 0.6876 |
 | pooled across genes      |                 0.8615 |
 | zero-shot (untrained)    |                 0.8256 |
 | cold start (gene unseen) |                 0.8422 |
@@ -15,18 +15,18 @@ Macro per-gene AUROC:
 
 | comparison | mean difference | 95% CI | better | tied | worse | p |
 |---|---|---|---|---|---|---|
-| pooled across genes vs per-gene | +0.1729 | +0.1428 to +0.2016 | 332 | 566 | 105 | 1.04e-25 |
-| pooled across genes vs zero-shot (untrained) | +0.0359 | +0.0188 to +0.0537 | 117 | 824 | 62 | 0.000117 |
-| per-gene vs zero-shot (untrained) | -0.1370 | -0.1668 to -0.1066 | 128 | 564 | 311 | 7.79e-16 |
+| pooled across genes vs per-gene | +0.1739 | +0.1436 to +0.2032 | 334 | 564 | 105 | 7.82e-26 |
+| pooled across genes vs zero-shot (untrained) | +0.0359 | +0.0188 to +0.0537 | 117 | 824 | 62 | 0.000133 |
+| per-gene vs zero-shot (untrained) | -0.1380 | -0.1674 to -0.1073 | 127 | 563 | 313 | 5.8e-16 |
 | cold start (gene unseen) vs zero-shot (untrained) | +0.0377 | +0.0026 to +0.0740 | 41 | 240 | 19 | 0.0422 |
-| cold start (gene unseen) vs per-gene | +0.1296 | +0.0783 to +0.1810 | 87 | 179 | 34 | 3.44e-06 |
+| cold start (gene unseen) vs per-gene | +0.1296 | +0.0783 to +0.1810 | 87 | 179 | 34 | 3.65e-06 |
 
 ## By sparsity tier
 
 | tier         |   genes |   per-gene |   pooled across genes |   zero-shot (untrained) |   cold start (gene unseen) |   pooled - per-gene |       p |
 |:-------------|--------:|-----------:|----------------------:|------------------------:|---------------------------:|--------------------:|--------:|
-| ultra_sparse |     424 |     0.6557 |                0.8561 |                  0.809  |                     0.8034 |              0.2005 | 2.4e-12 |
-| sparse       |     579 |     0.7127 |                0.8654 |                  0.8377 |                     0.8669 |              0.1527 | 6.4e-16 |
+| ultra_sparse |     424 |     0.6533 |                0.8561 |                  0.809  |                     0.8034 |              0.2028 | 2.1e-12 |
+| sparse       |     579 |     0.7127 |                0.8654 |                  0.8377 |                     0.8669 |              0.1527 | 8.6e-16 |
 
 ## The cold-start case
 
