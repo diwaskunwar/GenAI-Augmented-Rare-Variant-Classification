@@ -8,11 +8,11 @@
  & ESM2-8M & ESM2-150M & ESM2-650M \\
 \midrule
 zero-shot (untrained) & 0.6743 & 0.8256 & 0.8863 \\
-per-protein, combined & 0.5965 & 0.6886 & 0.6960 \\
+per-protein, combined & 0.5965 & 0.6876 & 0.6930 \\
 pooled, combined & 0.7210 & 0.8615 & 0.8971 \\
 \addlinespace
-untrained $-$ per-gene & $+0.0778$ & $+0.1370$ & $+0.1903$ \\
-across-gene $-$ per-gene & $+0.1245$ & $+0.1729$ & $+0.2011$ \\
+untrained $-$ per-gene & $+0.0778$ & $+0.1380$ & $+0.1933$ \\
+across-gene $-$ per-gene & $+0.1245$ & $+0.1739$ & $+0.2041$ \\
 \bottomrule
 \end{tabular}
 \caption{Baseline discrimination at three encoder scales, macro-averaged over proteins so every gene counts once. The untrained score improves with scale throughout; the classifier fitted on each gene's own dozen labels does not follow, so the gap between them widens rather than closes. The final row is the advantage of fitting one classifier across all genes instead, which grows with scale as well.}

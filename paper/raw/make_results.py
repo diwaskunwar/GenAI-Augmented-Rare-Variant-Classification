@@ -37,6 +37,8 @@ OUT_RATIO = HERE / "sections" / "generated" / "05_ratio_generated.tex"
 OUT_VARIANCE = HERE / "sections" / "generated" / "05_variance_generated.tex"
 OUT_RATIO_REPLICATION = HERE / "sections" / "generated" / "05_ratio_replication_generated.tex"
 OUT_RATIO_CURVE = HERE / "sections" / "generated" / "05_ratio_curve_generated.tex"
+OUT_EXTERNAL = HERE / "sections" / "generated" / "05_external_generated.tex"
+OUT_ANNEX_TEMPORAL = HERE / "sections" / "generated" / "08_annex_temporal_generated.tex"
 OUT_ANNEX_ARMS = HERE / "sections" / "generated" / "08_annex_arms_generated.tex"
 OUT_ANNEX_FAMILIES = HERE / "sections" / "generated" / "08_annex_families_generated.tex"
 OUT_ANNEX_VARIANCE = HERE / "sections" / "generated" / "08_annex_variance_generated.tex"
@@ -99,6 +101,12 @@ def load(tag: str) -> pd.DataFrame | None:
     if not path.exists():
         return None
     return pd.read_csv(path).assign(arm=tag)
+
+
+def moved(r) -> int:
+    """Genes whose AUROC changed. Older tables call the column n_proteins."""
+    return int(r["n_changed"] if "n_changed" in r and pd.notna(r["n_changed"])
+               else r["n_proteins"])
 
 
 def pfmt(p: float) -> str:
@@ -185,7 +193,7 @@ def significance_table(tag: str = "") -> str | None:
     lines = [
         r"\begin{tabular}{llrrrr}",
         r"\toprule",
-        r"arm & tier & per-gene change & proteins & $p$ & 95\% CI (pooled) \\",
+        r"arm & tier & per-gene change & genes moved & $p$ & 95\% CI (pooled) \\",
         r"\midrule",
     ]
     for _, r in df.iterrows():
@@ -197,7 +205,7 @@ def significance_table(tag: str = "") -> str | None:
               else f"{r['ci_lo']:.3f}--{r['ci_hi']:.3f}")
         lines.append(
             rf"{arm_label(r['arm'])} & \texttt{{{tier}}} & {delta} & "
-            rf"{int(r['n_proteins'])} & {r['p_value']:.3f} & {ci} \\")
+            rf"{moved(r)} & {r['p_value']:.3f} & {ci} \\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     return "\n".join(lines)
 
@@ -316,7 +324,7 @@ def ratio_table(tag: str = "significance_150m_5x") -> str | None:
             p_cell = rf"\textbf{{{p_cell}}}"
         lines.append(
             rf"{arm_label(r['arm'])} & \texttt{{{tier}}} & {delta} & "
-            rf"{int(r['n_proteins'])} & {p_cell} \\")
+            rf"{moved(r)} & {p_cell} \\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     return "\n".join(lines)
 
@@ -691,14 +699,14 @@ def scale_trend_table(tags=(("ESM2-8M", "proof_baseline"),
     return "\n".join(lines)
 
 
-def scale_replication_table(tag650: str = "significance_esm650m_arms",
+def scale_replication_table(tag650: str = "significance_esm650m_all_arms",
                             tag150: str = "significance_150m_ratio_curve") -> str | None:
-    """The threshold arms at both encoder scales, so the reader can see what transferred.
+    """Every arm run at both encoder scales, so the reader can see what transferred.
 
-    The twentyfold effect cleared Bonferroni at ESM2-150M and is the only augmentation
-    result in the study that survived correction. Whether it reproduces at a larger
-    encoder is the first question that result invites, and the answer belongs beside it
-    rather than in a limitation paragraph.
+    The twentyfold threshold effect cleared Bonferroni at ESM2-150M. Whether it
+    reproduces at a larger encoder is the first question that result invites, and the
+    neighbour arms answer the second: whether the policy that helps stays the same one.
+    Both belong beside the result rather than in a limitation paragraph.
     """
     a, b = TABLES / f"{tag150}.csv", TABLES / f"{tag650}.csv"
     if not (a.exists() and b.exists()):
@@ -710,26 +718,32 @@ def scale_replication_table(tag650: str = "significance_esm650m_arms",
         r"arm & tier & ESM2-150M & ESM2-650M \\",
         r"\midrule",
     ]
+
+    def cell(r):
+        v, pv = float(r.paired_delta.iloc[0]), float(r.p_value.iloc[0])
+        # Three decimals would print the strongest result in the study as "0.000",
+        # which reads as a missing value rather than a small one.
+        shown = "$<$0.001" if pv < 0.001 else f"{pv:.3f}"
+        if pv < 0.05:
+            return rf"$\mathbf{{{fmt(v, signed=True)}}}$ (\textbf{{{shown}}})"
+        return f"${fmt(v, signed=True)}$ ({shown})"
+
     any_row = False
-    for ratio in ("5x", "20x"):
-        for filt in ("unfiltered", "filtered"):
-            for tier in ("all", "ultra_sparse", "sparse"):
-                h = d150[(d150.arm == f"esm150m_threshold_{ratio}_{filt}") & (d150.tier == tier)]
-                k = d650[(d650.arm == f"esm650m_threshold_{ratio}_{filt}") & (d650.tier == tier)]
-                if h.empty or k.empty:
-                    continue
-                any_row = True
-                def cell(r):
-                    v, pv = float(r.paired_delta.iloc[0]), float(r.p_value.iloc[0])
-                    # Three decimals would print the strongest result in the study as
-                    # "0.000", which reads as a missing value rather than a small one.
-                    shown = "$<$0.001" if pv < 0.001 else f"{pv:.3f}"
-                    if pv < 0.05:
-                        return rf"$\mathbf{{{fmt(v, signed=True)}}}$ (\textbf{{{shown}}})"
-                    return f"${fmt(v, signed=True)}$ ({shown})"
-                label = f"threshold {ratio}, {filt}" if tier == "all" else ""
-                rows.append(rf"{label} & {TIER_LABEL.get(tier, tier)} & {cell(h)} & {cell(k)} \\")
-            rows.append(r"\addlinespace")
+    for policy in ("threshold", "neighbour"):
+        for ratio in ("5x", "20x"):
+            for filt in ("unfiltered", "filtered"):
+                for tier in ("all", "ultra_sparse", "sparse"):
+                    h = d150[(d150.arm == f"esm150m_{policy}_{ratio}_{filt}")
+                             & (d150.tier == tier)]
+                    k = d650[(d650.arm == f"esm650m_{policy}_{ratio}_{filt}")
+                             & (d650.tier == tier)]
+                    if h.empty or k.empty:
+                        continue
+                    any_row = True
+                    label = f"{policy} {ratio}, {filt}" if tier == "all" else ""
+                    rows.append(rf"{label} & {TIER_LABEL.get(tier, tier)} & "
+                                rf"{cell(h)} & {cell(k)} \\")
+                rows.append(r"\addlinespace")
     if not any_row:
         return None
     if rows[-1] == r"\addlinespace":
@@ -748,7 +762,8 @@ def estimator_table() -> tuple[str, str] | None:
     """
     frames = []
     for tag, label in (("pooled_vs_pergene_8m", "ESM2-8M"),
-                       ("pooled_vs_pergene_150m", "ESM2-150M")):
+                       ("pooled_vs_pergene_150m", "ESM2-150M"),
+                       ("pooled_vs_pergene_650m", "ESM2-650M")):
         path = TABLES / f"{tag}.csv"
         if path.exists():
             frames.append((label, pd.read_csv(path)))
@@ -787,7 +802,7 @@ def estimator_table() -> tuple[str, str] | None:
 
     caption = (
         rf"Macro per-gene AUROC under {WORDS.get(len(names), len(names))} estimators, at "
-        r"both encoder scales. "
+        rf"{'each' if len(frames) > 2 else 'both'} encoder scale{'' if len(frames) == 1 else 's'}. "
         r"Every column is evaluated the same way, as AUROC within each gene averaged over "
         r"genes, so the comparison is about how the classifier is fitted rather than how "
         r"the scores are summarised.")
@@ -802,6 +817,98 @@ def estimator_table() -> tuple[str, str] | None:
             r"comparable to the others in direction, and the paired tests in the text are "
             r"run on the sample it shares with them.")
     return "\n".join(lines), caption
+
+
+def external_table(tag: str = "external_predictors_150m") -> str | None:
+    """The recommended estimator against predictors laboratories already use.
+
+    Split in two by whether a predictor was fitted on curated clinical labels: those may
+    have seen these very test variants, so they bound the comparison from above rather
+    than taking part in it. Each predictor is scored on the variants it covers, and the
+    pooled classifier is rescored on that same subset, so the paired difference is never
+    a difference in coverage.
+    """
+    path = TABLES / f"{tag}.csv"
+    if not path.exists():
+        return None
+    df = pd.read_csv(path)
+    ours = df[df["predictor"].str.contains(r"\(ESM2")]
+    theirs = df[~df.index.isin(ours.index)]
+    lines = [
+        r"\begin{tabular}{lrrrr}",
+        r"\toprule",
+        r"predictor & coverage & AUROC & $-$ pooled & $p$ \\",
+        r"\midrule",
+        r"\multicolumn{5}{l}{\emph{this study}} \\",
+    ]
+    for _, r in ours.iterrows():
+        lines.append(rf"{r['predictor']} & 1.00 & {fmt(r['macro_auroc'])} & & \\")
+    for flag, heading in ((False, "trained without clinical labels"),
+                          (True, "trained on clinical labels (upper bound)")):
+        block = theirs[theirs["clinical_labels"] == flag].sort_values(
+            "macro_auroc", ascending=False)
+        if block.empty:
+            continue
+        lines += [r"\addlinespace", rf"\multicolumn{{5}}{{l}}{{\emph{{{heading}}}}} \\"]
+        for _, r in block.iterrows():
+            number = fmt(r["delta_vs_pooled"], signed=True)
+            delta = (rf"$\mathbf{{{number}}}$" if r["p_vs_pooled"] < 0.05 else f"${number}$")
+            name = str(r["predictor"]).replace("_", r"\_")
+            lines.append(rf"{name} & {r['variant_coverage']:.2f} & "
+                         rf"{fmt(r['macro_auroc'])} & {delta} & {pfmt(r['p_vs_pooled'])} \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join(lines)
+
+
+def stacked_table(tag: str = "stacked_predictors_150m") -> str | None:
+    """Each unsupervised predictor alone, and with the pooled classifier fitted on top."""
+    path = TABLES / f"{tag}.csv"
+    if not path.exists():
+        return None
+    df = pd.read_csv(path).sort_values("predictor_alone", ascending=False)
+    lines = [
+        r"\begin{tabular}{lrrrr}",
+        r"\toprule",
+        r"predictor & genes & alone & pooled with it & change ($p$) \\",
+        r"\midrule",
+    ]
+    for _, r in df.iterrows():
+        number = fmt(r["delta"], signed=True)
+        cell = (rf"$\mathbf{{{number}}}$" if r["p_value"] < 0.05 else f"${number}$")
+        name = str(r["predictor"]).replace("_", r"\_")
+        lines.append(rf"{name} & {int(r['n_genes'])} & {fmt(r['predictor_alone'])} & "
+                     rf"{fmt(r['pooled_with_predictor'])} & {cell} ({pfmt(r['p_value'])}) \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join(lines)
+
+
+def temporal_table(tag: str = "temporal_sensitivity") -> str | None:
+    """Whether a result depends on when the test labels were assigned."""
+    path = TABLES / f"{tag}.csv"
+    if not path.exists():
+        return None
+    df = pd.read_csv(path)
+    eras = ["recent", "all dated"]
+    lines = [
+        r"\begin{tabular}{lrrrr}",
+        r"\toprule",
+        r" & \multicolumn{2}{c}{recent} & \multicolumn{2}{c}{all dated} \\",
+        r"comparison & change & $p$ & change & $p$ \\",
+        r"\midrule",
+    ]
+    for comp in df["comparison"].drop_duplicates():
+        cells = []
+        for era in eras:
+            hit = df[(df["comparison"] == comp) & (df["era"] == era)]
+            if hit.empty or pd.isna(hit["delta"].iloc[0]):
+                cells += ["--", "--"]
+                continue
+            r = hit.iloc[0]
+            cells += [f"${fmt(r['delta'], signed=True)}$", pfmt(r["p_value"])]
+        name = (arm_label(comp) if comp.startswith("esm") else comp).replace("_", r"\_")
+        lines.append(f"{name} & " + " & ".join(cells) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join(lines)
 
 
 def main() -> None:
@@ -1034,10 +1141,9 @@ def main() -> None:
             blocks.append("\n".join([
                 r"\begin{table}[htbp]", r"\centering", r"\small", draws,
                 r"\caption{Paired per-gene change and its $p$-value for every draw of "
-                r"the fivefold threshold arm, by tier. These tests use a single "
-                r"retraining seed, so their $p$-values are not directly comparable "
-                r"with the three-seed values in Table~\ref{tab:ratio}. The tier with "
-                r"the largest gain is the one that never reaches significance.}",
+                r"the fivefold threshold arm, by tier. The original draw's row "
+                r"repeats Table~\ref{tab:ratio}. The tier with the largest gain is the "
+                r"one that never reaches significance.}",
                 r"\label{tab:ratio-draws}", r"\end{table}", "",
             ]))
         OUT_RATIO_REPLICATION.write_text(
@@ -1103,14 +1209,13 @@ def main() -> None:
             "% GENERATED BY paper/make_results.py -- DO NOT EDIT BY HAND\n\n"
             + "\n".join([
                 r"\begin{table}[htbp]", r"\centering", r"\small", rep,
-                r"\caption{Paired per-gene change and its $p$-value for the threshold "
-                r"arms at both encoder scales, on the same held-out variants. Bold marks "
-                r"$p<0.05$ before correction. Every effect is smaller at ESM2-650M. On the "
-                r"combined set none reaches nominal significance there, and none of "
-                r"the twelve tests at that scale clears Bonferroni; only the sparse "
-                r"tier of the unfiltered twentyfold arm remains nominally significant. "
-                r"The twentyfold result that clears Bonferroni at ESM2-150M therefore "
-                r"does not reproduce at the larger encoder.}",
+                r"\caption{Paired per-gene change and its $p$-value for every arm run at "
+                r"both encoder scales, on the same held-out variants. The ESM2-650M "
+                r"neighbour arms are the threshold molecules relabelled. Bold marks "
+                r"$p<0.05$ before correction. The twentyfold threshold result that clears "
+                r"Bonferroni at ESM2-150M does not reproduce at ESM2-650M, where seven of "
+                r"the eight nominally significant results belong to the neighbour policy "
+                r"instead. None of the twenty-four tests at ESM2-650M survives correction.}",
                 r"\label{tab:scale-replication}", r"\end{table}", "",
             ]))
         print(f"wrote -> {OUT_SCALE_REPLICATION}")
@@ -1120,6 +1225,71 @@ def main() -> None:
         print("note: only one encoder scale tested; replication table omitted")
 
     HEAD = "% GENERATED BY paper/make_results.py -- DO NOT EDIT BY HAND\n\n"
+
+    # The only result in the study that survives correction, redrawn. Appended to the
+    # cross-scale file because the text that discusses one discusses the other.
+    draws20 = draws_significance_table("significance_threshold_20x_draws")
+    if draws20 and OUT_SCALE_REPLICATION.exists():
+        with OUT_SCALE_REPLICATION.open("a") as fh:
+            fh.write("\n" + "\n".join([
+                r"\begin{table}[htbp]", r"\centering", r"\small", draws20,
+                r"\caption{Paired per-gene change and its $p$-value for every draw of "
+                r"the twentyfold threshold arm at ESM2-150M, by tier. Each draw is an "
+                r"independent sample from the generator, filtered, featurised, trained "
+                r"and evaluated identically against the same baseline.}",
+                r"\label{tab:ratio20-draws}", r"\end{table}", "",
+            ]) + "\n")
+        print(f"appended twentyfold draws -> {OUT_SCALE_REPLICATION}")
+
+    ext = external_table()
+    if ext:
+        OUT_EXTERNAL.write_text(HEAD + "\n".join([
+            r"\begin{table}[htbp]", r"\centering", r"\small", ext,
+            r"\caption{The pooled classifier (ESM2-150M) against published predictors, "
+            r"on the same 3{,}842 held-out variants. AUROC is macro-averaged within genes. "
+            r"Each predictor is scored on the variants it covers (coverage), and the pooled "
+            r"classifier is rescored on that same subset; $-$\,pooled is the mean paired "
+            r"per-gene difference, predictor minus pooled, with a Wilcoxon signed-rank "
+            r"$p$-value, bold where $p<0.05$ uncorrected. Orientation was fixed on the "
+            r"training split. Predictors fitted on curated clinical labels may have seen "
+            r"these test variants, so their rows bound the comparison from above. Scores "
+            r"from ProteinGym's clinical benchmark files (dbNSFP 4.4a and ProteinGym's own "
+            r"zero-shot baselines) and, for AlphaMissense, from its published "
+            r"substitution table joined on identical protein sequence.}",
+            r"\label{tab:external}", r"\end{table}", "",
+        ]) + "\n")
+        print(f"wrote -> {OUT_EXTERNAL}")
+    else:
+        OUT_EXTERNAL.write_text(HEAD + "% no external_predictors table present.\n")
+    stacked = stacked_table()
+    if stacked:
+        with OUT_EXTERNAL.open("a") as fh:
+            fh.write("\n" + "\n".join([
+                r"\begin{table}[htbp]", r"\centering", r"\small", stacked,
+                r"\caption{Each published predictor trained without clinical labels, "
+                r"alone and with the pooled classifier (ESM2-150M) refitted on top of it, "
+                r"its score added as one feature mapped to its training-split quantile. "
+                r"Macro per-gene AUROC on the variants the predictor covers; the change is "
+                r"paired over genes with a Wilcoxon signed-rank $p$-value, bold where "
+                r"$p<0.05$ uncorrected. Predictors covering less than 85\% of either split "
+                r"are omitted.}",
+                r"\label{tab:stacked}", r"\end{table}", "",
+            ]) + "\n")
+
+    temporal = temporal_table()
+    if temporal:
+        OUT_ANNEX_TEMPORAL.write_text(HEAD + "\n".join([
+            r"\begin{table}[htbp]", r"\centering", r"\small", temporal,
+            r"\caption{Paired per-gene change on held-out variants whose ClinVar "
+            r"classification was last evaluated in or after 2020 (recent), and on every "
+            r"dated variant. Dates come from a later ClinVar release than the benchmark, "
+            r"so a recent date can postdate the label the benchmark carries. The older "
+            r"era holds 13 evaluable genes and is not tabulated.}",
+            r"\label{tab:annex-temporal}", r"\end{table}", "",
+        ]) + "\n")
+        print(f"wrote -> {OUT_ANNEX_TEMPORAL}")
+    else:
+        OUT_ANNEX_TEMPORAL.write_text(HEAD + "% no temporal_sensitivity table present.\n")
     # One file per annexure subsection. A single combined file would float every table to
     # wherever the first one is inputted, which puts A.2's and A.3's tables inside A.1.
     for target, pieces, note in (
@@ -1131,9 +1301,8 @@ def main() -> None:
                 "ESM2-150M, all genes with a defined per-gene AUROC. Every family puts "
                 "the pooled estimator ahead, so the result is a property of the regime "
                 "rather than of logistic regression. The logistic-regression row "
-                "repeats the comparison the body reports and was computed in a "
-                "separate run; the two agree to 0.001, which is the run-to-run spread "
-                "of the whole pipeline.",
+                "repeats the comparison the body reports, computed in a separate run, "
+                "and agrees with it exactly.",
                 "tab:annex-families"),
             families_table(
                 "classifier_families_150m_min4",
@@ -1143,7 +1312,7 @@ def main() -> None:
                 "Section~\\ref{sec:results-floor} argues per-gene AUROC requires. The "
                 "pooled estimator still leads under every family. Its margin over the "
                 "untrained score is positive in all four but reaches conventional "
-                "significance in only one, which is why the body makes no claim about "
+                "significance in only two, which is why the body makes no claim about "
                 "it.",
                 "tab:annex-families-min4"),
         ], "classifier families"),

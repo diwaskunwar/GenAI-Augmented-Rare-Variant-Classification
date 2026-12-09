@@ -245,14 +245,17 @@ that eventually do reach the clinic are not quietly trained on labels somebody i
 | **Clinical database** | ClinVar (GRCh38), for the unclassified variants and for label-reliability checks |
 | **AI model** | ESM2, three sizes: 8M, 150M (19× larger) and 650M |
 | **Classifier** | Logistic regression on ESM2 embeddings + the zero-shot score; the central comparison repeated with gradient boosting, a random forest and a small neural network |
+| **Published predictors** | 31 scores from ProteinGym's clinical files (dbNSFP 4.4a and its own baselines), plus AlphaMissense joined on identical protein sequence |
 | **Compute** | Free Kaggle GPU kernels (Tesla T4). The whole project cost £0 |
-| **Language** | Python 3.11, dependencies via `uv`, 151 automated tests |
+| **Language** | Python 3.11, dependencies via `uv`, 164 automated tests |
 
 Everything is run four ways (`neighbour`/`threshold` × filtered/unfiltered) at 8M and 150M,
 giving a complete grid. At 150M the grid is also run at 5× and 20× augmentation, and two arms
 are regenerated under three further seeds to measure how much one draw of the generator
-matters. At 650M we ran the baseline and the `threshold` arms. All of it is measured with
-proper statistics: paired tests gene by gene, and
+matters. At 650M we ran the baseline and both policies at 5× and 20× (the `neighbour` arms by
+relabelling the identical `threshold` molecules). Every paired test was recomputed on one
+machine with one version of the test (`code/scripts/rerun_paired_tables.sh`). All of it is
+measured with proper statistics: paired tests gene by gene, and
 confidence intervals that resample **proteins** rather than variants (variants inside one protein
 are not independent — they share a sequence).
 
@@ -289,21 +292,32 @@ advertised.
 
 > Raising the ratio changes this. At 20×, `threshold` gains **+0.062** per gene at 150M
 > (p = 0.0001), and it and its filtered counterpart are the only results in the study that
-> survive correction across the thirty tests of the pre-registered 1×/5×/20× sweep. Rerun at
-> 650M on the same variants, the gain falls to **+0.023** and is no longer significant. The
-> `neighbour` arms stay flat at every ratio.
+> survive correction across the 36 tests of the pre-registered 1×/5×/20× sweep. Rerun at
+> 650M on the same variants, the gain falls to **+0.026** and is no longer significant —
+> and the `neighbour` arms, flat at 150M, become the ones with gains (+0.034, p = 0.006),
+> though nothing at 650M survives correction. Which rule helps is not even fixed.
 
-**5. Something cheaper works far better.** Stop fitting one classifier *per gene* and fit **one
-classifier across all genes**: **+0.173** AUROC per gene (p = 1e-25) — roughly twice the best
+**5. A better way to train.** Stop fitting one classifier *per gene* and fit **one
+classifier across all genes**: **+0.174** AUROC per gene at 150M (p = 8e-26) and **+0.204** at
+650M — roughly twice the best
 augmentation effect anywhere, with no generated sequences and no invented labels. It even works
 when the gene being scored contributed **zero** training examples (**+0.130**), which is precisely
 the situation a newly discovered rare-disease gene is always in.
 
 > We checked whether this works because it supplies missing labels. It does not — the gain has
-> **no relationship** to how few labels a gene has (Spearman −0.018, p = 0.58). What pooling
+> **no relationship** to how few labels a gene has (Spearman −0.023, p = 0.48). What pooling
 > actually supplies is the *prior* that the harmful/harmless boundary looks similar across genes.
 > That matters: if scarcity were the binding constraint, manufacturing labels would have helped.
 > It is not, and it does not.
+
+**5b. But not a better predictor.** Laboratories already have label-free predictors, and
+most of them beat this classifier. Against 15 published predictors that never saw clinical
+labels, the pooled classifier (0.86 per gene) loses to 11 — AlphaMissense 0.95, PoET 0.94,
+TranceptEVE 0.93, EVE 0.92, CADD 0.92. Fitting across genes *on top of* a predictor never
+hurts and helps 10 of 13, but adds nothing measurable to the three strongest. At 650M the
+classifier no longer even beats its own untrained score (+0.011, p = 0.17). So the advice is:
+start from an established unsupervised predictor; use your labels, pooled across genes, to
+refine a weaker one; manufacture labels last.
 
 **6. The ground truth is shakier than the field admits.** For **12.1%** of benchmark variants,
 the submitting laboratories *themselves disagree* while the benchmark records a confident
@@ -385,31 +399,30 @@ of every claim we had to correct, including the ones that went against our first
 
 ## 9. Status, and what is still open
 
-Complete: the four-arm grid at 8M and 150M; the 1×/5×/20× ratio sweep at 150M; the baseline and
-`threshold` arms at 650M; the estimator comparison with its cold-start and evaluable-gene checks,
-repeated under four classifier families; generation variance from four independent draws each of
-`neighbour` 1× and `threshold` 5×; the label-reliability analysis; the contested-label sensitivity
-check; and the deployment run over 27,794 VUS. The manuscript runs to 23 pages of text and declarations plus three of references; 151 tests pass.
+Complete: the four-arm grid at 8M and 150M; the 1×/5×/20× ratio sweep at 150M (36 paired
+tests); both policies at 5× and 20× at 650M; the estimator comparison with cold-start and
+evaluable-gene checks at 150M and 650M, repeated under four classifier families; the
+comparison against 31 published predictors including AlphaMissense, and pooling stacked on
+top of each label-free one; the temporal check on recently evaluated labels; generation
+variance from four draws each of `neighbour` 1× and `threshold` 5× (and of `threshold` 20×,
+see below); the label-reliability and contested-label checks; and the deployment run over
+27,794 VUS. Every paired test was recomputed on one machine after two fixes to tie handling
+(`code/scripts/rerun_paired_tables.sh`). 164 tests pass.
 
 Open, and stated as such in the paper:
 
-1. **Does pooling beat not training at all?** On all genes, yes (+0.036, p = 1e-4). On the genes
-   with enough held-out variants to judge properly, it is marginal (+0.023, confidence interval
-   crosses zero). This is the sharpest open question, and more compute will not settle it — it
-   needs a benchmark with deeper per-gene coverage.
-2. **Generation variance, partly covered.** Four draws of `neighbour` 1× show a per-gene sign
-   that flips between draws; four draws of `threshold` 5× show none. The `threshold` 1× and 20×
-   arms, and every arm at 650M, rest on one draw each.
-3. **Selection.** The 5× `threshold` result was picked as the smallest of twelve p-values, and
-   redrawing it does not correct that. The 20× arms survive correction at 150M but not at 650M.
-4. **No neighbour arms at 650M**, so the policy comparison itself is replicated at two scales,
-   not three.
-5. **One generator.** All generation is ESM2. Evo and other models are cited but unused, so
-   "the label, not the sequence" currently rests on one generator's evidence.
+1. **Does pooling beat not training at all?** At 150M, on all genes, yes (+0.036, p = 1e-4);
+   on genes with enough held-out variants, marginal (+0.023, p = 0.061); at 650M, no
+   (+0.011, p = 0.17). More compute will not settle it; it needs deeper per-gene coverage.
+2. **Generation variance, partly covered.** The `threshold` 1× arms, the `neighbour` arms
+   above 1×, and every arm at 650M rest on one draw each.
+3. **Selection.** The 5× `threshold` result was picked as the smallest of twelve p-values.
+   The 650M `neighbour` gains were not pre-specified and survive no correction.
+4. **8M paired tests predate the tie fix.** Their feature files were not kept, so they could
+   not be recomputed.
+5. **One generator.** All generation is ESM2; "the label, not the sequence" rests on one
+   generator's evidence.
 6. **The conservation filter** is specified but unimplemented (needs an MSA download).
-
-No longer open: the classifier-family check (the per-gene estimator loses under all four
-families) and the ratio sweep (1×, 5× and 20× all run).
 
 Before submission: ORCIDs for all three authors, and each author confirming their own line in the
 contributions statement — both tracked in [`COLLABORATION.md`](COLLABORATION.md).

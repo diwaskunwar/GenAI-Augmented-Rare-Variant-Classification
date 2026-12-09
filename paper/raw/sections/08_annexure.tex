@@ -38,17 +38,19 @@ Section~\ref{sec:results-estimator} quotes.
 
 \input{sections/generated/08_annex_families_generated}
 
-The pooled estimator leads under every family, by $+0.14$ to $+0.29$, with $p$ below
-$10^{-8}$ in all eight comparisons. The conclusion in Section~\ref{sec:results-estimator}
+The pooled estimator leads under every family, by $+0.13$ to $+0.30$, with $p$ below
+$10^{-7}$ in all eight comparisons. The conclusion in Section~\ref{sec:results-estimator}
 is therefore a property of fitting a classifier to roughly a dozen labelled points in a
 space of several hundred dimensions, not of the particular classifier used.
 
 One row of those tables is deliberately not claimed in the body. The margin of the pooled
 estimator over the \emph{untrained} zero-shot score, restricted to evaluable genes, is
-positive under all four families but ranges from $p = 0.048$ to $p = 0.058$; only the
-neural network clears conventional significance decisively. A result that depends on which
-of four arbitrary estimators was chosen is not a result, and we report the comparison
-rather than resolve it.
+positive under all four families, but its $p$-value runs from 0.001 to 0.066: the neural
+network and gradient boosting clear conventional significance, logistic regression and the
+random forest do not. A result that depends on which of four arbitrary estimators was
+chosen is not a result, and we report the comparison rather than resolve it. The two tree
+ensembles and the network are not bit-for-bit reproducible across machines, and their rows
+moved by up to 0.012 when recomputed; the logistic-regression rows did not move.
 
 \subsection*{A.3 Spread across generation draws}
 
@@ -87,6 +89,7 @@ twelve tests.
 How much of any effect is the draw rather than the method. The first table is the spread
 across independent draws of the generator at one-fold; the second is the fivefold
 threshold arm redrawn three further times, with the paired test repeated for each draw.
+The twentyfold threshold arm's redraws appear beside it in Section~\ref{sec:results-ratio}.
 
 \input{sections/generated/05_variance_generated}
 
@@ -104,11 +107,14 @@ which is right.
 
 \subsection*{A.8 Reproducing the computation}
 
-\paragraph{What runs where.} Every stage ran on a free, publicly available NVIDIA T4; no
-stage was run on local hardware, which has no CUDA device. The initial ESM2-8M grid was
-produced on Google Colab through its CLI under a supervising relaunch loop, and everything
-subsequent on Kaggle Kernels against a weekly 30 GPU-hour quota
-(Section~\ref{sec:compute}). The kernel executes the repository's own scripts from an
+\paragraph{What runs where.} Every stage that runs a language model ran on a free,
+publicly available NVIDIA T4; none ran on local hardware, which has no CUDA device. The
+initial ESM2-8M grid was produced on Google Colab through its CLI under a supervising
+relaunch loop, and everything subsequent on Kaggle Kernels against a weekly 30 GPU-hour
+quota (Section~\ref{sec:compute}). The paired tests, the estimator comparisons and the
+comparison with published predictors were then recomputed on a laptop CPU (Apple M1)
+from the downloaded feature files, with one version of the test, by
+\texttt{code/\allowbreak scripts/\allowbreak rerun\_\allowbreak paired\_\allowbreak tables.sh}; those are the numbers reported. The kernel executes the repository's own scripts from an
 uploaded archive rather than reimplementations of them, so the code that produced every
 number in this manuscript is the code the test suite covers.
 
@@ -170,9 +176,12 @@ against that quota, and their costs there are drawn from this table.
 runs. Generation is seeded explicitly, and the four draws reported in
 Section~\ref{sec:results-variance} are seeds 0 through 3. Classifier fitting is
 deterministic: L-BFGS logistic regression on a fixed design matrix returns the same
-solution regardless of the seed, which is why the seed-variance column of every
-significance table is exactly zero. That column bounds nothing and should not be read as
-if it did.
+solution regardless of the seed, so the paired tables are computed with one seed and their
+seed-variance column is zero by construction. That column bounds nothing and should not be
+read as if it did. Scores are rounded to nine decimal places before any AUROC is
+computed, so that two scores the classifier cannot tell apart are not ranked by
+floating-point accident; with that rule the per-gene results are identical across the
+machines we ran them on.
 
 \paragraph{Verification rather than assumption.} The controlled design --- that both
 labelling policies receive bit-identical molecules --- is the premise the central result
@@ -334,3 +343,13 @@ $+2.073$, more favourable than the wild-type residue. The \texttt{threshold} rul
 avoids that absurdity but replaces the label with the feature: a classifier trained on labels the
 threshold rule assigned is taught to reproduce the zero-shot score it already has as an
 input. Neither rule is checkable, because neither produces anything a filter can inspect.
+
+\subsection*{A.14 When the labels were assigned}
+\label{sec:annex-temporal}
+
+Section~\ref{sec:results-external} repeats the main comparisons on held-out variants whose
+ClinVar classification was last evaluated in 2020 or later. Table~\ref{tab:annex-temporal}
+gives every comparison in both eras. The estimator result is unchanged in size; every
+augmentation effect is smaller on the recently evaluated variants.
+
+\input{sections/generated/08_annex_temporal_generated}

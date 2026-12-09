@@ -172,6 +172,15 @@ ESM2-150M, which are the two scales at which both policies were generated.
 Any difference in classifier performance is therefore attributable to label assignment
 alone. Figure~\ref{fig:pipeline} marks the divergence point.
 
+At ESM2-650M only the threshold sets were generated and featurised. Because the two
+policies propose the same molecules, the neighbour arms there need no further model
+time: each threshold feature file is given the neighbour label of every variant, taken
+from the ESM2-150M neighbour set with the same generation seed and ratio. The relabelling
+refuses to run unless every variant is matched, and unless the labels it replaces agree
+with the ESM2-150M threshold set variant for variant, which checks that the two scales
+drew the same molecules. The ESM2-650M arms therefore differ in exactly what the smaller
+scales' arms differ in, and in nothing else.
+
 \subsection{Plausibility filters}
 
 Three sequence-level filters are implemented. They match the safeguard this literature
@@ -206,6 +215,41 @@ whichever correction they consider appropriate \citep{benjamini1995fdr}; we flag
 explicitly in Section~\ref{sec:results-ratio} the one result whose interpretation turns on
 that choice.
 
+Three details of the paired test change its numbers, and we fix each in advance. Most
+genes' AUROC does not move under a given arm, and the signed-rank test discards those
+zero differences; we report the mean change over \emph{every} evaluable gene, unchanged
+ones included, and state separately how many genes changed, and we repeat each test with
+the zeros kept in the ranking \citep{pratt1959} as a sensitivity check. Per-gene AUROC
+takes a few discrete values, so many genes move by the same step and should tie; the
+differences are rounded at $10^{-10}$ before ranking, so that floating-point noise cannot
+break those ties. And in a gene with two held-out variants a pathogenic and a benign score
+can fall within $10^{-12}$ of each other, so which ranks higher depends on the
+arithmetic of the machine that fitted the classifier; scores are therefore rounded to
+nine decimal places before any AUROC is computed, and closer scores count as tied. Before
+the last two rules were adopted, the same arm gave per-gene changes up to 0.002 apart on
+two runs on different machines. Every paired test reported here was recomputed under them
+on one machine from the same feature files, and those numbers are the ones we report.
+
+\paragraph{Published predictors.} Our estimators are also scored against predictors a
+laboratory could use instead. ProteinGym distributes precomputed scores for its clinical
+benchmark, drawn from dbNSFP 4.4a and from its own unsupervised baselines
+\citep{notin2023proteingym}, so each predictor can be evaluated on exactly our held-out
+variants, gene by gene, under the same macro per-gene AUROC. AlphaMissense
+\citep{cheng2023alphamissense}, which those files predate, is taken from its published
+table of every substitution in each canonical UniProt protein, joined to the benchmark
+only where the UniProt sequence is identical to the benchmark's wild type, so that a
+position cannot refer to a different residue in the two. Each predictor's sign is fixed on
+the training split, never the test split. Each is compared on the variants it covers, with
+our classifier rescored on that same subset, so coverage is neither credited nor
+penalised. Predictors fitted to curated clinical labels may have been trained on these
+very test variants; we report them separately as an upper bound rather than as
+competitors.
+
+\paragraph{When the labels were assigned.} Held-out variants are dated by the date on
+which ClinVar last evaluated their classification, and the main comparisons are repeated
+on those evaluated in 2020 or later. Only the evaluation set is partitioned; nothing is
+refitted.
+
 Alongside the augmentation arms we compare how the classifier is \emph{fitted}, holding
 the evaluation fixed at AUROC within each gene averaged over genes. \textbf{Per gene}
 fits one classifier per protein on that protein's own variants: the configuration
@@ -222,11 +266,13 @@ the summary is fixed and the fitting changes.
 \subsection{Compute environment}
 \label{sec:compute}
 
-The entire study ran on free, publicly available GPU allocations, with no local model
-execution at any point. The development machine has no CUDA device. Every stage touching
-a model is dispatched to a remote
-accelerator and every stage that does not is still run there, so that nothing in the
-reported results depends on a second, undocumented environment.
+Every stage that runs a protein language model ran on free, publicly available GPU
+allocations; no model was executed locally, and the development machine has no CUDA
+device. The paired statistics were first computed on the same remote accelerators, and
+then, after the tie-handling rules above were adopted, recomputed from the downloaded
+feature files on the development machine's CPU, so that every paired test in this paper
+comes from one machine and one version of the test. Fitting a logistic regression to
+existing features takes seconds per arm and needs no accelerator.
 
 Two providers were used, for different reasons.
 

@@ -44,7 +44,10 @@ those labels by modelling evolutionary or structural constraint instead. Benchma
 against deep mutational scans \citep{fowler2014dms}, language-model scores now sit at or
 near the top \citep{livesey2023benchmarking}. Our question is orthogonal to that ranking. We are not
 proposing another predictor or claiming a better score; we are asking what happens to any
-of them when the training labels are manufactured rather than observed.
+of them when the training labels are manufactured rather than observed. We nonetheless
+place our own estimators on that ranking (Section~\ref{sec:results-external}), because
+advice about how to train on a dozen labels is only useful once one knows what it is
+competing with.
 
 What to do when labelled examples are few already has an established answer in protein
 machine learning, and it is not to manufacture more of them. Models of evolutionary
@@ -120,7 +123,8 @@ holds the generated sequences fixed and varies only the labelling rule, which is
 design that separates them. The third is a baseline. Augmentation is normally
 compared against training on the scarce labels alone, the weakest alternative available,
 and rarely against borrowing labels from the rest of the panel, which costs no compute and
-invents no labels. This paper supplies all three.
+invents no labels, or against the unsupervised predictors a laboratory could run instead.
+This paper supplies all three.
 
 A second, quieter problem sits underneath: benchmarks derived from clinical sources
 inherit the disagreement between submitting laboratories, a disagreement expert curation
@@ -143,7 +147,7 @@ byte-identical across conditions and only the label-assignment rule varies.
   \item Evidence that this channel dominates. The two policies disagree on a third to a
     half of the labels they assign to the same variants, one-sidedly, and their downstream
     effects differ by an order of magnitude.
-  \item A negative result on plausibility filtering. Across thirty filtered/unfiltered
+  \item A negative result on plausibility filtering. Across thirty-six filtered/unfiltered
     pairs spanning three encoder scales and three augmentation ratios, sequence-level
     filters reduce the benefit of augmentation rather than protecting against its harm,
     and never convert a harmful arm into a helpful one.
@@ -156,11 +160,14 @@ byte-identical across conditions and only the label-assignment rule varies.
     variants across genes inverts the verdict on the same scores; and in the sparsest tier
     the median gene supplies two held-out variants, too few to measure per-gene
     discrimination at all.
-  \item A cheaper alternative that does work. One classifier fitted across all genes beats
-    one fitted per gene by $+0.125$ macro per-gene AUROC at ESM2-8M, $+0.173$ at
-    ESM2-150M and $+0.201$ at ESM2-650M. That is two to three times the largest
-    augmentation effect that survives correction, it grows with encoder scale rather than
-    shrinking, and it needs no generative model and no manufactured label.
+  \item A better way to train, placed against what laboratories already use. One
+    classifier fitted across all genes beats one fitted per gene by $+0.125$ macro
+    per-gene AUROC at ESM2-8M, $+0.174$ at ESM2-150M and $+0.204$ at ESM2-650M, two to
+    three times the largest augmentation effect that survives correction, with no
+    generative model and no manufactured label. It does not beat the best published
+    predictors trained without clinical labels: eleven of fifteen rank variants better
+    within genes, and fitting across genes on top of the three strongest adds nothing
+    measurable.
   \item A reproducible pipeline that runs end-to-end on free commodity GPU time, with each
     stage's correctness established by tests rather than inspection.
 \end{enumerate}

@@ -7,21 +7,21 @@
 \toprule
 arm & tier & per-gene change & genes moved & $p$ \\
 \midrule
-neighbour 5x, filtered & \texttt{all} & $-0.0027$ & 275 & 0.8031 \\
-neighbour 5x, filtered & \texttt{ultra\_sparse} & $-0.0130$ & 87 & 0.5122 \\
-neighbour 5x, filtered & \texttt{sparse} & $+0.0048$ & 188 & 0.8495 \\
+neighbour 5x, filtered & \texttt{all} & $-0.0032$ & 276 & 0.7720 \\
+neighbour 5x, filtered & \texttt{ultra\_sparse} & $-0.0142$ & 89 & 0.4427 \\
+neighbour 5x, filtered & \texttt{sparse} & $+0.0048$ & 187 & 0.8562 \\
 \addlinespace
-neighbour 5x, unfiltered & \texttt{all} & $-0.0010$ & 300 & 0.9262 \\
-neighbour 5x, unfiltered & \texttt{ultra\_sparse} & $-0.0118$ & 99 & 0.6042 \\
-neighbour 5x, unfiltered & \texttt{sparse} & $+0.0070$ & 201 & 0.6478 \\
+neighbour 5x, unfiltered & \texttt{all} & $-0.0010$ & 302 & 0.9486 \\
+neighbour 5x, unfiltered & \texttt{ultra\_sparse} & $-0.0118$ & 102 & 0.4414 \\
+neighbour 5x, unfiltered & \texttt{sparse} & $+0.0070$ & 200 & 0.6455 \\
 \addlinespace
-threshold 5x, filtered & \texttt{all} & $+0.0235$ & 342 & 0.1078 \\
-threshold 5x, filtered & \texttt{ultra\_sparse} & $+0.0118$ & 109 & 0.6256 \\
-threshold 5x, filtered & \texttt{sparse} & $+0.0321$ & 233 & 0.0771 \\
+threshold 5x, filtered & \texttt{all} & $+0.0230$ & 343 & 0.1053 \\
+threshold 5x, filtered & \texttt{ultra\_sparse} & $+0.0106$ & 110 & 0.6225 \\
+threshold 5x, filtered & \texttt{sparse} & $+0.0321$ & 233 & 0.0688 \\
 \addlinespace
-threshold 5x, unfiltered & \texttt{all} & $\mathbf{+0.0398}$ & 360 & \textbf{0.0078} \\
-threshold 5x, unfiltered & \texttt{ultra\_sparse} & $+0.0472$ & 122 & 0.0633 \\
-threshold 5x, unfiltered & \texttt{sparse} & $+0.0344$ & 238 & 0.0503 \\
+threshold 5x, unfiltered & \texttt{all} & $\mathbf{+0.0398}$ & 364 & \textbf{0.0070} \\
+threshold 5x, unfiltered & \texttt{ultra\_sparse} & $+0.0472$ & 126 & 0.0590 \\
+threshold 5x, unfiltered & \texttt{sparse} & $\mathbf{+0.0344}$ & 238 & \textbf{0.0459} \\
 \bottomrule
 \end{tabular}
 \caption{Five-fold augmentation, tested gene by gene. Both policies draw the same 54{,}152 molecules and both retain 42{,}090 of them under the plausibility filters; only the labels differ. The neighbour arms move nothing, while threshold-unfiltered improves per-gene discrimination across all tiers combined. Bold marks $p < 0.05$ uncorrected; no row in this table survives correction for the twelve tests it reports. Genes moved counts genes whose AUROC changed at all, which is why it differs between arms; the test itself is paired over the genes both the arm and the baseline can score.}

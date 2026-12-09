@@ -16,19 +16,25 @@ Whether augmentation helps is therefore decided in the labelling step, which no 
 filter can inspect and which this literature documents least. Two measurement problems
 compound it. Pooling variants across genes reports gains the per-gene task does not have,
 and the sparsest genes supply too few held-out variants to evaluate individually at all.
-One arm does better than that. At a twentyfold ratio the threshold rule gains $+0.062$ per
-gene over 406 genes; it and its filtered counterpart are the only results in this study
-that clear a correction for the thirty tests of the pre-registered sweep. Run again at
-ESM2-650M on the same variants, the effect falls to $+0.023$ and out of significance. It
-is real where it was measured and not something a laboratory should expect to keep.
+One arm does better than that. At a twentyfold ratio the threshold rule raises mean
+per-gene AUROC by $+0.062$; it and its filtered counterpart are the only results in this
+study that clear a correction for the thirty-six tests of the pre-registered sweep. Run
+again at ESM2-650M on the same variants, the effect falls to $+0.026$ and out
+of significance, and the rule that had done nothing at ESM2-150M becomes the one with nominal gains. It is real where it was measured and not
+something a laboratory should expect to keep.
 
 What should a laboratory take from this? Generative augmentation is not ready for this
 use. A laboratory adopting it on the strength of a pooled tier-level improvement would be
 deploying a method which, gene by gene, did nothing for 138 of 187 genes and made 27 of
 them worse. The arm that did work was identifiable only by running its counterpart on
 identical molecules and finding nothing, which is an experiment a laboratory will not run
-and a comparison the published record does not supply. The unglamorous alternative is
-already available: before generating anything, check whether the labelled variants in the
-rest of the panel can be borrowed. On this benchmark they can, by a wider margin than
-augmentation achieved anywhere, and the margin grows with encoder scale rather than
-shrinking.
+and a comparison the published record does not supply.
+
+The alternative that works is unglamorous, and partial. Fitting one classifier across the
+panel's existing labels beats fitting one per gene by a wider margin than augmentation
+achieved anywhere, and the margin grows with encoder scale. But a classifier trained on
+these labels, however it is fitted, still ranks variants below the best unsupervised
+predictors already published, and adds nothing measurable on top of them. The order of
+preference the evidence supports is the reverse of the order in which this literature
+reaches for tools: an established unsupervised predictor first, labels borrowed across
+genes to refine a weaker one, and manufactured labels last.
