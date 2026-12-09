@@ -23,6 +23,9 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 
+# Local assistant configuration: kept on this machine, never published.
+.claude/
+
 # --- Downloaded data (regenerate: code/scripts/download_data.sh) -----------
 # ~818 MB. Byte sizes and SHA-256 checksums are committed in data/MANIFEST.md
 # so a collaborator can verify they fetched exactly what these results used.
