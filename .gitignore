@@ -99,3 +99,6 @@ train/.kaggle_extras_build*/
 train/kaggle_650m_arms_data/
 train/kaggle_650m_arms_output/
 train/.kaggle_650m_arms_build/
+
+# LaTeX intermediates kept so the annexure can cross-reference the manuscript.
+paper/raw/.aux/

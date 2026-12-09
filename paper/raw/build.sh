@@ -17,11 +17,18 @@ DOCX="build/$NAME.docx"
 PDF="build/$NAME.pdf"
 
 if [[ "$what" == "all" || "$what" == "pdf" ]]; then
-  "$TECTONIC" -X compile main.tex --outdir build
+  # Intermediates go to .aux/ (gitignored): the annexure, a separate document, resolves
+  # its references into the main text against .aux/main.aux, so main builds first.
+  mkdir -p .aux
+  "$TECTONIC" -X compile main.tex --outdir .aux --keep-intermediates
+  cp .aux/main.pdf build/main.pdf
   # Submission portals take the filename as the document's name, so the PDF carries the
   # same one as the DOCX rather than "main.pdf".
   cp build/main.pdf "$PDF"
   echo "-> $(pwd)/$PDF"
+  "$TECTONIC" -X compile sub_annexure.tex --outdir .aux --keep-intermediates
+  cp .aux/sub_annexure.pdf "build/$NAME-annexure.pdf"
+  echo "-> $(pwd)/build/$NAME-annexure.pdf"
 fi
 
 if [[ "$what" == "all" || "$what" == "docx" ]]; then

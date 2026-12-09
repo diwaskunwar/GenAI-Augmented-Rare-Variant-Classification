@@ -5,16 +5,15 @@
 \subsection{System overview}
 \label{sec:system}
 
-Figure~\ref{fig:pipeline} shows the whole system. Two public sources enter on the left; a
-single ESM2 checkpoint does three jobs, scoring variants, embedding them and generating
-new ones; and the arms diverge at exactly one point, the box where a label is attached to
-a generated sequence. Because the same model, seed and sampling distribution feed both
-arms, everything upstream of that box is shared and everything downstream is identical
-machinery. The only quantity that varies is the rule that manufactures a label.
+Figure~\ref{fig:pipeline} shows the whole system. A single ESM2 checkpoint scores variants,
+embeds them and generates new ones, and the arms diverge at exactly one point: the box
+where a label is attached to a generated sequence. Everything upstream of that box is
+shared and everything downstream is identical machinery. The only quantity that varies is
+the rule that manufactures a label.
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.92\textwidth]{fig1_pipeline}
+\includegraphics[width=0.80\textwidth]{fig1_pipeline}
 \caption{System overview. ProteinGym supplies labelled variants; ClinVar supplies a
 cross-check and the unlabelled deployment pool. ESM2 is used for feature extraction,
 zero-shot scoring and generation. The plausibility filters act on sequences only and
@@ -29,290 +28,184 @@ identical, and everything downstream is the same machinery.}
 
 We use the clinical substitution track of ProteinGym \citep{notin2023proteingym}: 62{,}727
 missense variants across 2{,}525 human proteins, each labelled Pathogenic or Benign
-(32{,}000 / 30{,}727). Each record supplies the wild-type sequence, the mutated sequence,
-the substitution in one-letter form and a RefSeq accession. After discarding proteins with
-fewer than four labelled variants, 2{,}300 proteins and 62{,}140 variants remain, with a
-median of 14 labelled variants per protein.
+(32{,}000 / 30{,}727), with wild-type and mutated sequences and a RefSeq accession. After
+discarding proteins with fewer than four labelled variants, 2{,}300 proteins and
+62{,}140 variants remain, with a median of 14 labelled variants per protein.
 
-Because the research question is conditional, every result is stratified by how much real
-data a protein has. We bin proteins by labelled-variant count into \texttt{ultra\_sparse}
-($\leq 10$ variants; 881 proteins, 6{,}030 variants, 37.6\% pathogenic), \texttt{sparse}
-(11--30; 916, 16{,}218, 40.1\%), \texttt{moderate} (31--100; 404, 21{,}305, 50.6\%) and
-\texttt{rich} ($> 100$; 99, 18{,}587, 65.6\%). Over three quarters of proteins, 1{,}797 of
-2{,}300, fall in the two sparsest tiers. Those tiers hold only 36\% of the labelled variants.
-Class balance is not constant across tiers, so AUROC \citep{hanley1982auroc}, being base-rate independent, is
-the primary metric, and comparisons are made within a tier and never across them.
+Every result is stratified by how much real data a protein has. We bin proteins by
+labelled-variant count into \texttt{ultra\_sparse} ($\leq 10$ variants; 881 proteins,
+6{,}030 variants, 37.6\% pathogenic), \texttt{sparse} (11--30; 916, 16{,}218, 40.1\%),
+\texttt{moderate} (31--100; 404, 21{,}305, 50.6\%) and \texttt{rich} ($> 100$; 99,
+18{,}587, 65.6\%). Over three quarters of proteins, 1{,}797 of 2{,}300, fall in the two
+sparsest tiers, which hold only 36\% of the labelled variants. Class balance differs across
+tiers, so AUROC \citep{hanley1982auroc}, being base-rate independent, is the primary
+metric, and comparisons are made within a tier, never across them.
 
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.94\textwidth]{fig2_scarcity}
-\caption{The scarcity this study is about. (a) Labelled variants per protein in the
-benchmark; the median protein carries fourteen. (b) Proteins and variants do not sit in
-the same tiers: the two sparsest tiers hold most of the proteins and a minority of the
-labels, so a method evaluated by pooling variants is scored mostly on genes that are not
-scarce.}
-\label{fig:scarcity}
-\end{figure}
-
-Splits are constructed \emph{within} each protein, not across proteins. The clinical task
-is to classify a new variant in a gene where a handful are already classified, so a
-held-out variant must come from a gene the model has seen; a cross-protein split would
+Splits are constructed \emph{within} each protein. The clinical task is to classify a new
+variant in a gene where a handful are already classified; a cross-protein split would
 measure a different and easier task. Within each protein we stratify by class and allocate
-approximately 20\% to test and 15\% to validation, guaranteeing at least one test example
-per class wherever the protein has two of that class. Leakage is verified rather than
-assumed: no \texttt{(protein, mutant)} pair appears in two splits, every test protein has
-training data, and each \texttt{mutated\_sequence} differs from its wild type at exactly
-the stated position.
+approximately 20\% to test and 15\% to validation, with at least one test example per
+class wherever the protein has two of that class. Tests verify that no
+\texttt{(protein, mutant)} pair appears in two splits, that every test protein has
+training data, and that each mutated sequence differs from its wild type at exactly the
+stated position.
 
 \subsubsection{Label reliability}
 \label{sec:noisefloor}
 
 We join the benchmark to ClinVar \citep{landrum2020clinvar} (GRCh38, retrieved 2026-09-09)
-on gene symbol and protein-level substitution. Of 60{,}461 joinable variants, 54{,}673
-(90.4\%) match a ClinVar record.
-
-The two sources agree on 99.975\% of matched variants with a definite call. This is
+on gene symbol and protein-level substitution; 54{,}673 of 60{,}461 joinable variants
+(90.4\%) match. Agreement on matched variants with a definite call is 99.975\%, which is
 \emph{not} evidence that the labels are sound: ProteinGym's clinical track is
 Invitae-sourced and Invitae is a major ClinVar submitter, so the overlap largely reflects
-the same assertion observed twice. We report it only as a check that the join is correct.
+one assertion observed twice.
 
-A measure that does not depend on source independence is available inside ClinVar itself.
+A measure that does not depend on source independence is available inside ClinVar.
 6{,}617 of 54{,}673 matched variants (12.1\%) carry \texttt{conflicting classifications of
-pathogenicity}: submitting laboratories actively disagree while the benchmark assigns each
-a confident binary label. We take this as the benchmark's reliability floor.
-
-Where that disagreement lives matters as much as its size. Among contested variants the
-benchmark records 4{,}450 benign against 2{,}167 pathogenic, so 67.3\% are called benign
-against a 48.2\% base rate across all matched variants. A classifier scored on these
-variants is therefore rewarded for calling uncertain cases benign. That is the error a
-diagnostic laboratory least wants to make. Disagreement also clusters: among genes with at
-least 20 matched variants, the most contested decile accounts for 30\% of all contested
-variants. It is roughly flat across sparsity tiers (10.4\% to 13.2\%), so label
-disagreement is not what distinguishes the sparse genes; their problem is the amount of
-evidence, not its consistency.
+pathogenicity} while the benchmark assigns each a confident binary label. We take this as
+the benchmark's reliability floor. The contested variants lean one way: the benchmark
+calls 4{,}450 of them benign against 2{,}167 pathogenic, 67.3\% benign against a 48.2\%
+base rate, so a classifier scored on them is rewarded for calling uncertain cases benign,
+the error a diagnostic laboratory least wants to make. Disagreement clusters by gene (the
+most contested decile of genes with at least 20 matched variants holds 30\% of it) but not
+by tier (10.4\% to 13.2\%), so the sparse genes' problem is the amount of evidence, not
+its consistency.
 
 \subsubsection{The unlabelled deployment set}
 \label{sec:deployment-set}
 
-The same ClinVar release contains 626{,}880 variants of uncertain significance in 2{,}360
-of these proteins, ten times the size of the labelled set. These are the variants a
-deployed classifier would be asked to triage, so we score them
-(Section~\ref{sec:results-vus}) while measuring nothing about accuracy, which without
-labels cannot be measured.
-
-Preparing them exposed two obstacles. We have not found either quantified in this
-literature, so we give the numbers. ClinVar records a protein change against the submitting laboratory's transcript, while
-the benchmark pins one RefSeq protein per gene. Where the two disagree on isoform, the
-substitution can land on a different residue, or past the end of the sequence. The result
-is a well-formed mutated sequence for a variant that does not exist in the molecule being
-scored. We verify every row against the reference sequence and discard what fails:
-20{,}673 wild-type mismatches and 5{,}347 out-of-range positions, 4.3\% of the pool. ESM2
-then accepts only 1{,}022 residues, and of the 608{,}699 uncertain variants in proteins
-carrying a sparsity tier just 342{,}528 sit in a protein short enough to embed. That limit
-excludes 43.7\% of the pool; truncating is not an option, because it shifts every position
-by an unknown offset. It is a ceiling on the approach rather than on our implementation,
-and it falls on the large multi-domain proteins rare-disease panels are full of.
-
-After both filters, 316{,}508 variants across 1{,}702 proteins are scorable, of which
-235{,}962 across 1{,}419 proteins fall in the two sparse tiers. Scoring all of them
-exceeded the GPU budget, so the analysis uses a seeded sample of at most 20 per protein:
-27{,}794 variants over all 1{,}419 proteins. Capping per protein keeps every gene
-represented rather than spending the budget on the few heavily sequenced ones.
+The same ClinVar release holds 626{,}880 variants of uncertain significance in 2{,}360 of
+these proteins. We score a seeded sample of 27{,}794 of them, at most 20 per protein over
+1{,}419 sparse-tier proteins, as a deployed classifier would be asked to (Annexure~A.12);
+without labels, nothing about accuracy can be measured. Preparing them exposed two
+obstacles we have not seen quantified, isoform mismatch between ClinVar's transcripts and
+the benchmark's proteins and ESM2's length limit, which Annexure~A.15 sets out.
 
 \subsection{Features and baselines}
 
 For each variant we extract, with ESM2 \citep{lin2023esm2}: \texttt{zero\_shot}, the
-wild-type-marginal log-odds at the masked position of the wild-type sequence, one masked
-forward pass per (protein, position); \texttt{emb\_mut}, the mean-pooled representation of
-the mutated sequence; and \texttt{emb\_delta}, the per-residue representation at the
-mutated position minus the wild-type representation there.
+wild-type-marginal log-odds at the masked position; \texttt{emb\_mut}, the mean-pooled
+representation of the mutated sequence; and \texttt{emb\_delta}, the representation at the
+mutated position minus the wild-type representation there. The wild-type-marginal score is
+\emph{negative} for disruptive substitutions while every metric here assumes higher means
+pathogenic, so it is negated before use; the convention lives in one tested function,
+because getting it backwards produces an AUROC below 0.5 rather than an error.
 
-One sign convention needs stating, because getting it wrong fails quietly. The
-wild-type-marginal score goes \emph{negative} for substitutions the model finds unlikely,
-and those are the disruptive ones, while every metric here assumes higher means
-pathogenic. The score must therefore be negated before use as a classifier output. Get it
-backwards and nothing breaks: you obtain an AUROC below $0.5$, read as a model with
-no signal rather than one running in reverse. The convention lives in one function with a
-test that fails if it is flipped back.
-
-Four baselines are reported in increasing order of what they assume: \texttt{zero\_shot}
-(no training), \texttt{logreg\_mut} and \texttt{logreg\_delta} (regularised logistic
-regression on the respective embedding, as implemented in scikit-learn
-\citep{pedregosa2011sklearn}), and \texttt{logreg\_combo} (both plus the zero-shot
-score). Regularisation is deliberately strong ($C = 0.01$): with of order ten
-training examples against a high-dimensional embedding, anything weaker overfits outright.
-Where a protein has too few training variants, or only one class, no classifier can be fit
-and the method falls back to the zero-shot score.
+Four baselines are reported: \texttt{zero\_shot} (no training), \texttt{logreg\_mut} and
+\texttt{logreg\_delta} (regularised logistic regression on the respective embedding, as
+implemented in scikit-learn \citep{pedregosa2011sklearn}), and \texttt{logreg\_combo}
+(both plus the zero-shot score). Regularisation is deliberately strong ($C = 0.01$): with
+of order ten training examples against a high-dimensional embedding, anything weaker
+overfits. A protein with too few training variants, or only one class, falls back to the
+zero-shot score.
 
 \subsection{Generation and the label channel}
 
 For a protein's training variants we propose new single substitutions at positions that
-already carry a known variant, sampling the substituted residue from ESM2's masked
-distribution there, restricted to the twenty standard amino acids. Because generation
-samples at positions already known to harbour variants, its candidate space overlaps the
-held-out splits by construction: 8 of 2{,}763 synthetic variants collided with the test
-split in an early run. Generation now excludes every held-out \texttt{(protein, mutant)}
-pair, and the training script refuses an augmented set that overlaps the test data.
+already carry a known variant, sampling the residue from ESM2's masked distribution
+restricted to the twenty standard amino acids. That candidate space overlaps the held-out
+splits by construction (8 of 2{,}763 synthetic variants collided with the test split in an
+early run), so generation now excludes every held-out \texttt{(protein, mutant)} pair and
+training refuses an augmented set that overlaps the test data.
 
-A synthetic variant has no observed label. We implement two rules for manufacturing one,
-representing the two natural intuitions. Under \texttt{neighbour} the variant inherits the
-label of the real seed variant it was derived from, assuming what matters is \emph{where}
-a substitution lands rather than which residue it is. This is the assumption SMOTE makes
-when it gives an interpolated point its neighbours' class \citep{chawla2002smote},
-transplanted to a sequence. Under \texttt{threshold} the label
-is assigned by thresholding the ESM2 wild-type-marginal score, with the cut-off calibrated
-per protein as the midpoint between the median scores of that protein's known pathogenic
-and known benign variants, assuming the model's own fitness estimate is a usable proxy.
+A synthetic variant has no observed label, and we implement two rules for manufacturing
+one. Under \texttt{neighbour} the variant inherits the label of the real seed variant it
+was derived from, assuming what matters is \emph{where} a substitution lands; this is the
+assumption SMOTE makes when it gives an interpolated point its neighbours' class
+\citep{chawla2002smote}. Under \texttt{threshold} the label comes from thresholding the
+ESM2 wild-type-marginal score at the midpoint between the median scores of that protein's
+known pathogenic and known benign variants, assuming the model's own fitness estimate is a
+usable proxy.
 
-Both policies are driven by the same seed and sampling distribution, so they propose the
-identical set of sequences and differ only in the label attached. We verify this rather
-than assert it: membership, mutated sequences, embeddings and zero-shot scores are checked
-bit-for-bit equal across policies before any downstream comparison, at ESM2-8M and
-ESM2-150M, which are the two scales at which both policies were generated.
+Both policies are driven by the same seed and sampling distribution, so they propose
+identical sequences and differ only in the label attached. We check this rather than
+assert it: membership, mutated sequences, embeddings and zero-shot scores are compared
+bit-for-bit across policies before any downstream comparison, at ESM2-8M and ESM2-150M.
 Any difference in classifier performance is therefore attributable to label assignment
-alone. Figure~\ref{fig:pipeline} marks the divergence point.
-
-At ESM2-650M only the threshold sets were generated and featurised. Because the two
-policies propose the same molecules, the neighbour arms there need no further model
-time: each threshold feature file is given the neighbour label of every variant, taken
-from the ESM2-150M neighbour set with the same generation seed and ratio. The relabelling
-refuses to run unless every variant is matched, and unless the labels it replaces agree
-with the ESM2-150M threshold set variant for variant, which checks that the two scales
-drew the same molecules. The ESM2-650M arms therefore differ in exactly what the smaller
-scales' arms differ in, and in nothing else.
+alone. At ESM2-650M only the threshold sets were featurised; the neighbour arms there are
+the same feature files given the neighbour labels of the ESM2-150M set with the same seed
+and ratio. The relabelling refuses to run unless every variant matches and the labels it
+replaces agree with the ESM2-150M threshold set variant for variant, which checks that the
+two scales drew the same molecules.
 
 \subsection{Plausibility filters}
 
-Three sequence-level filters are implemented. They match the safeguard this literature
-proposes against generative error, which is to screen the sequence a model produces for
-plausibility \citep{burger2026genai,lacan2023gan}. \texttt{blosum} rejects substitutions scoring below a BLOSUM62
-\citep{henikoff1992blosum} threshold. The cut-off is deliberately permissive ($\geq -3$),
-because genuinely pathogenic variants are often the chemically drastic ones. We verify it
-retains $>95\%$ of real clinical variants. \texttt{score\_floor} rejects proposals whose zero-shot score
-falls outside the range spanned by that protein's real variants. \texttt{embedding}
-rejects proposals further from every real variant of the protein than the real variants
-are from each other. A conservation filter using per-protein alignments is specified but
-not implemented, and we report it absent rather than approximate it.
-
-Note what none of them can do: inspect a label. Every safeguard available acts on the
-channel we can see, while the error we go on to measure enters through the one we cannot.
+Three sequence-level filters implement the safeguard this literature proposes against
+generative error, screening the generated sequence for plausibility
+\citep{burger2026genai,lacan2023gan}. \texttt{blosum} rejects substitutions scoring below
+$-3$ in BLOSUM62 \citep{henikoff1992blosum}, permissive because pathogenic variants are
+often the chemically drastic ones; it retains $>95\%$ of real clinical variants.
+\texttt{score\_floor} rejects proposals whose zero-shot score falls outside the range of
+that protein's real variants. \texttt{embedding} rejects proposals further from every real
+variant than the real variants are from each other. A conservation filter is specified but
+not implemented, and we report it absent rather than approximate it. None of the three can
+inspect a label.
 
 \subsection{Evaluation}
 
-Arms are compared as AUROC differences against the real-data-only baseline on an identical
-test set, stratified by sparsity tier. We also report the macro-average of
-per-protein AUROC, because a few variant-rich proteins otherwise dominate the pooled
-figure and the question is about typical rare genes. Effects carry a paired Wilcoxon signed-rank test \citep{wilcoxon1945} over per-protein
-AUROC and a percentile bootstrap \citep{efron1993bootstrap} that resamples
-\emph{proteins}; resampling variants would give intervals far too narrow, because variants
-within a protein share a sequence, a wild type and a label distribution. Treating each
-gene as one paired observation and testing the differences with a signed-rank test is the
-standard non-parametric comparison of two methods across many datasets
-\citep{demsar2006}, and a gene here plays the part of a dataset: its own variants, its own
-sequence, its own difficulty. Where a table reports several tests we give uncorrected
-$p$-values and state the number of comparisons alongside them, so that a reader may apply
-whichever correction they consider appropriate \citep{benjamini1995fdr}; we flag
-explicitly in Section~\ref{sec:results-ratio} the one result whose interpretation turns on
-that choice.
+Arms are compared as AUROC differences against the real-data-only baseline on one test
+set, stratified by tier, and as the macro-average of per-protein AUROC, because a few
+variant-rich proteins otherwise dominate the pooled figure. Effects carry a paired
+Wilcoxon signed-rank test \citep{wilcoxon1945} over per-protein AUROC and a percentile
+bootstrap \citep{efron1993bootstrap} that resamples \emph{proteins}, since variants within
+a protein share a sequence and a label distribution. Treating each gene as one paired
+observation is the standard non-parametric comparison of two methods across many datasets
+\citep{demsar2006}. Where a table reports several tests we give uncorrected $p$-values with
+the number of comparisons, so a reader may apply whichever correction they prefer
+\citep{benjamini1995fdr}; Section~\ref{sec:results-ratio} flags the one result whose
+reading turns on that choice.
 
-Three details of the paired test change its numbers, and we fix each in advance. Most
-genes' AUROC does not move under a given arm, and the signed-rank test discards those
-zero differences; we report the mean change over \emph{every} evaluable gene, unchanged
-ones included, and state separately how many genes changed, and we repeat each test with
-the zeros kept in the ranking \citep{pratt1959} as a sensitivity check. Per-gene AUROC
-takes a few discrete values, so many genes move by the same step and should tie; the
-differences are rounded at $10^{-10}$ before ranking, so that floating-point noise cannot
-break those ties. And in a gene with two held-out variants a pathogenic and a benign score
-can fall within $10^{-12}$ of each other, so which ranks higher depends on the
-arithmetic of the machine that fitted the classifier; scores are therefore rounded to
-nine decimal places before any AUROC is computed, and closer scores count as tied. Before
-the last two rules were adopted, the same arm gave per-gene changes up to 0.002 apart on
-two runs on different machines. Every paired test reported here was recomputed under them
-on one machine from the same feature files, and those numbers are the ones we report.
+Three details of the paired test change its numbers, and we fix each in advance. The
+signed-rank test discards genes whose AUROC did not move; we report the mean change over
+\emph{every} evaluable gene, state how many changed, and repeat each test with the zeros
+kept in the ranking \citep{pratt1959}. Differences are rounded at $10^{-10}$ before
+ranking, so floating-point noise cannot break ties between genes that moved by the same
+step. And scores are rounded to nine decimal places before any AUROC, because in a
+two-variant gene a pathogenic and a benign score can fall within $10^{-12}$ of each other,
+leaving their order to the arithmetic of the machine; before this rule the same arm's
+per-gene change differed by up to 0.002 between machines. Every paired test reported here
+was recomputed under these rules on one machine from the same feature files.
 
-\paragraph{Published predictors.} Our estimators are also scored against predictors a
-laboratory could use instead. ProteinGym distributes precomputed scores for its clinical
-benchmark, drawn from dbNSFP 4.4a and from its own unsupervised baselines
-\citep{notin2023proteingym}, so each predictor can be evaluated on exactly our held-out
-variants, gene by gene, under the same macro per-gene AUROC. AlphaMissense
-\citep{cheng2023alphamissense}, which those files predate, is taken from its published
-table of every substitution in each canonical UniProt protein, joined to the benchmark
-only where the UniProt sequence is identical to the benchmark's wild type, so that a
-position cannot refer to a different residue in the two. Each predictor's sign is fixed on
-the training split, never the test split. Each is compared on the variants it covers, with
-our classifier rescored on that same subset, so coverage is neither credited nor
-penalised. Predictors fitted to curated clinical labels may have been trained on these
-very test variants; we report them separately as an upper bound rather than as
-competitors.
+\paragraph{Estimators.} Alongside the augmentation arms we compare how the classifier is
+\emph{fitted}, with the evaluation fixed at AUROC within each gene averaged over genes.
+\textbf{Per gene} fits one classifier per protein on its own variants: the configuration
+augmentation targets. \textbf{Across genes} fits one classifier on every gene's training
+variants. \textbf{Across genes, gene unseen} refits once per gene with that gene's variants
+removed: the cold-start case of a newly implicated gene, and the one augmentation cannot
+address at all; it is evaluated on a seeded sample of genes. This is distinct from the
+pooling artefact of Section~\ref{sec:artefact}, which concerns how scores are
+\emph{summarised}.
 
-\paragraph{When the labels were assigned.} Held-out variants are dated by the date on
-which ClinVar last evaluated their classification, and the main comparisons are repeated
-on those evaluated in 2020 or later. Only the evaluation set is partitioned; nothing is
-refitted.
+\paragraph{Published predictors.} ProteinGym distributes precomputed scores for its
+clinical benchmark from dbNSFP 4.4a and its own unsupervised baselines
+\citep{notin2023proteingym}, so each predictor can be scored on exactly our held-out
+variants under the same per-gene measure. AlphaMissense \citep{cheng2023alphamissense},
+which those files predate, is joined from its published substitution table only where the
+UniProt sequence is identical to the benchmark's wild type. Each predictor's sign is fixed
+on the training split; each is compared on the variants it covers, with our classifier
+rescored on that subset. Predictors fitted to curated clinical labels may have been
+trained on these test variants, and we report them separately as an upper bound.
 
-Alongside the augmentation arms we compare how the classifier is \emph{fitted}, holding
-the evaluation fixed at AUROC within each gene averaged over genes. \textbf{Per gene}
-fits one classifier per protein on that protein's own variants: the configuration
-augmentation targets, and the one a laboratory with its own variant history fits.
-\textbf{Across genes} fits one classifier on every gene's training variants and applies it
-to each gene's held-out variants. \textbf{Across genes, gene unseen} refits once per gene
-with that gene's own training variants removed, which is the cold-start case: a newly
-implicated gene with nothing classified in it, and the one situation augmentation cannot
-address at all. Refitting is once per gene, so this estimator is evaluated on a seeded
-random sample of genes. This comparison is distinct from the pooling artefact of
-Section~\ref{sec:artefact}: there the question is how scores are \emph{summarised}, here
-the summary is fixed and the fitting changes.
+\paragraph{When the labels were assigned.} The main comparisons are repeated on held-out
+variants whose ClinVar classification was last evaluated in 2020 or later. Only the
+evaluation set is partitioned; nothing is refitted.
 
-\subsection{Compute environment}
+\subsection{Compute and reproducibility}
 \label{sec:compute}
 
-Every stage that runs a protein language model ran on free, publicly available GPU
-allocations; no model was executed locally, and the development machine has no CUDA
-device. The paired statistics were first computed on the same remote accelerators, and
-then, after the tie-handling rules above were adopted, recomputed from the downloaded
-feature files on the development machine's CPU, so that every paired test in this paper
-comes from one machine and one version of the test. Fitting a logistic regression to
-existing features takes seconds per arm and needs no accelerator.
+Every stage that runs a language model ran on free T4 GPU quotas, the first ESM2-8M grid on
+Google Colab and everything after on Kaggle Kernels, at a total of about 68 GPU-hours
+itemised in Annexure~A.8. No model ran locally. The kernels execute the repository's own
+scripts rather than reimplementations, so the code that produced each number is the code
+the test suite covers. The paired statistics were recomputed from the downloaded feature
+files on a laptop CPU, so every paired test comes from one machine and one version of the
+test. Working within free quotas meant scheduling, rather than method design, set what
+could be attempted; what was deferred on those grounds is listed in
+Section~\ref{sec:limits}.
 
-Two providers were used, for different reasons.
-
-\paragraph{Google Colab, initial grid.} The first complete ESM2-8M grid --- baseline and
-the one-fold arms --- was produced on a free Colab T4 through the Colab CLI, driven by a
-supervising loop that relaunches on session loss and resumes from whichever artefacts
-already exist. The loop was necessary: free-tier accelerators are allocated on
-availability, and the run log records twelve launch attempts of which several returned no
-GPU at all. Stages are therefore written to check for their own output before computing
-it, so an interrupted run resumes rather than restarts.
-
-\paragraph{Kaggle Kernels, everything subsequent.} The ESM2-150M replication, the
-generation replicates, the fivefold and twentyfold sweeps, the ESM2-650M runs, the
-classifier-family comparison and all statistics were run as scripted Kaggle kernels
-against a weekly 30 GPU-hour quota on a T4. Kaggle became the primary platform for a
-practical reason rather than a technical one: a quota that is known in advance can be planned against, whereas an allocation that
-may not arrive cannot. It also allows a run to be pushed and collected without an
-interactive session. That matters for stages measured in hours.
-
-The kernel executes the repository's own scripts from an uploaded archive rather than
-reimplementations of them. This is a deliberate constraint. An earlier feature-extraction
-kernel did reimplement its stage, which was defensible once. Repeating it for generation,
-filtering and training would have created three further opportunities for the executed
-code to diverge silently from the code this manuscript describes and the test suite
-covers.
-
-Total cost is approximately 68 GPU-hours for every result reported here, itemised in the
-annexure. The practical consequence of working within free quotas is that experiment
-scheduling, rather than method design, set what could be attempted; the experiments
-deferred on those grounds are listed in Section~\ref{sec:limits}.
-
-\subsection{Reproducibility}
-
-Dependencies are pinned with a lockfile and the pipeline runs from a single script on
-free commodity GPU time. Most ways this pipeline can be wrong are silent: they produce plausible numbers rather
-than errors. Correctness is therefore established by a test suite rather than by
-inspection. It pins the ESM token-indexing convention, the absence of split
-leakage, and the correspondence between each \texttt{mutated\_sequence} and its stated
-substitution. It pins metric behaviour on inputs whose answer is known by construction,
-the parsing of real ClinVar and ProteinGym records, the generation guard against
-reconstructing held-out variants, the identity of the two policy arms, and the
-resumability of feature extraction. Two real defects were caught this way and are reported
-in Section~\ref{sec:discussion} rather than quietly fixed.
+Dependencies are pinned with a lockfile. Most ways this pipeline can be wrong produce
+plausible numbers rather than errors, so correctness is established by tests: of the ESM
+token-indexing convention, split leakage, the correspondence between each mutated sequence
+and its substitution, metric behaviour on inputs with known answers, record parsing, the
+generation guard, the identity of the two policy arms and resumable feature extraction.
+Two real defects found this way are reported in Annexure~A.16 rather than quietly fixed.

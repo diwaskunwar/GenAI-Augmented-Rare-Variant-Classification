@@ -14,7 +14,7 @@ threshold 1x, unfiltered & $+0.0045$ & $-0.0214$ & $+0.0388$ & $+0.0012$ \\
 threshold 1x, filtered & $-0.0117$ & $-0.0160$ & $+0.0102$ & $-0.0153$ \\
 \bottomrule
 \end{tabular}
-\caption{The same arms at two encoder scales, in the \texttt{ultra\_sparse} tier. \emph{pooled} is the change in AUROC computed over the tier's variants together; \emph{per gene} is the mean paired change in per-gene AUROC. Every arm whose pooled change is positive has a negative per-gene change, at both scales, so the disagreement is a property of the measure rather than of the smaller model.}
+\caption{The same arms at two encoder scales, in the \texttt{ultra\_sparse} tier. \emph{pooled} is the change in AUROC computed over the tier's variants together; \emph{per gene} is the mean paired change in per-gene AUROC. Every pooled change is positive; every per-gene change is negative or, in one arm at ESM2-150M, $+0.001$, so the disagreement is a property of the measure rather than of the smaller model.}
 \label{tab:replication}
 \end{table}
 

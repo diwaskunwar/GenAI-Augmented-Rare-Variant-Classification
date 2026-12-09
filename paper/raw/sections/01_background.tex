@@ -81,46 +81,37 @@ We think it points at the wrong half of the pipeline.
 
 \subsection{The overlooked channel}
 
-A synthetic variant has no experimental or clinical evidence behind it. Whatever label it
-carries was not observed; some rule invented it, and a rule that invents labels leaves
-nothing behind to check.
-
-The asymmetry is the whole problem. A sequence can be scored, compared against known
-variants, tested against a substitution matrix \citep{henikoff1992blosum}. A label
-cannot. To the classifier that consumes it a manufactured label is indistinguishable from
-a real one, and no filter
-operating on sequences will say otherwise. If generative augmentation fails in this
-setting, this is where the failure should be expected to originate, and it is the one
-place current safeguards do not look.
+A synthetic variant has no experimental or clinical evidence behind it: some rule
+invented its label, and a rule that invents labels leaves nothing behind to check. A
+sequence can be scored, compared against known variants and tested against a substitution
+matrix \citep{henikoff1992blosum}. A label cannot, and to the classifier that consumes it
+a manufactured label is indistinguishable from a real one. If generative augmentation
+fails in this setting, this is where the failure should originate, and it is the one place
+current safeguards do not look.
 
 Learning from imperfect labels is itself well studied \citep{frenay2014labelnoise}, and
 there are now standard tools for finding the suspect ones: confident learning estimates a
 dataset's noise structure from where a model and the recorded labels disagree
 \citep{northcutt2021confident}. Every such tool needs an observation to disagree with, and
-a manufactured label offers none. The framing is wrong here too: noise is normally
-something that happened to a dataset, whereas this noise is something the method
-introduces on purpose, at a rate and in a direction fixed by a design choice nobody
-writes down.
+a manufactured label offers none; this noise is introduced on purpose, at a rate and in a
+direction fixed by a design choice nobody writes down.
 
 That design choice has a name outside this field. Assigning labels to unlabelled examples
 with a rule and then training on them as though observed is pseudo-labelling, and its
 characteristic failure is confirmation bias: the model is trained towards whatever the
 rule believed, and errors in the rule are reinforced rather than detected
-\citep{arazo2020pseudolabel}. The semi-supervised literature treats that risk as the
-central design problem and builds machinery against it. The variant-augmentation
-literature inherits the same risk without inheriting the machinery. In the work we have
-read, the labelling step gets a sentence, when it gets anything.
+\citep{arazo2020pseudolabel}. The semi-supervised literature builds machinery against that
+risk; the variant-augmentation literature inherits the risk without the machinery, and in
+the work we have read the labelling step gets a sentence, when it gets anything.
 
 \paragraph{The gap.}
-Three things are missing from the record, and none of them is the question of whether
-pseudo-labelling is risky in general, which is settled. The first is a measurement: how
-far apart two defensible labelling rules fall when applied to the same manufactured
-molecules in a clinical variant setting, how far that carries downstream, and in which
-direction. The second is a test of the safeguard. Sequence plausibility filtering is what
-this literature deploys against generative error. Whether it can see a labelling error has
-not been asked, because nobody has pulled the two channels apart. No study we are aware of
-holds the generated sequences fixed and varies only the labelling rule, which is the one
-design that separates them. The third is a baseline. Augmentation is normally
+Whether pseudo-labelling is risky in general is settled; three things specific to this
+setting are missing. The first is a measurement: how far apart two defensible labelling
+rules fall on the same manufactured molecules, how far that carries downstream, and in
+which direction. The second is a test of the safeguard: whether sequence plausibility
+filtering can see a labelling error has not been asked, because no study we are aware of
+holds the generated sequences fixed and varies only the labelling rule. The third is a
+baseline. Augmentation is normally
 compared against training on the scarce labels alone, the weakest alternative available,
 and rarely against borrowing labels from the rest of the panel, which costs no compute and
 invents no labels, or against the unsupervised predictors a laboratory could run instead.
@@ -140,36 +131,27 @@ We test the hypothesis with a controlled design in which the generated sequences
 byte-identical across conditions and only the label-assignment rule varies.
 
 \begin{enumerate}
-  \item A protocol that isolates the label channel: two labelling policies applied to the
-    same generated variants, with sequences, embeddings and zero-shot scores verified
-    bit-for-bit identical, so any downstream difference is attributable to label
-    assignment alone.
-  \item Evidence that this channel dominates. The two policies disagree on a third to a
-    half of the labels they assign to the same variants, one-sidedly, and their downstream
-    effects differ by an order of magnitude.
-  \item A negative result on plausibility filtering. Across thirty-six filtered/unfiltered
-    pairs spanning three encoder scales and three augmentation ratios, sequence-level
-    filters reduce the benefit of augmentation rather than protecting against its harm,
-    and never convert a harmful arm into a helpful one.
-  \item A measured label-noise floor. In 12.1\% of matched variants ClinVar's submitting
-    laboratories record conflicting classifications while the benchmark assigns a
-    confident binary label --- a floor any reported effect should be read against, given
-    that reducing the uncertain fraction is the stated purpose of these methods
-    \citep{johnson2023vusburden}.
-  \item Two measurement results bearing on how this literature reports effects. Pooling
-    variants across genes inverts the verdict on the same scores; and in the sparsest tier
-    the median gene supplies two held-out variants, too few to measure per-gene
-    discrimination at all.
-  \item A better way to train, placed against what laboratories already use. One
-    classifier fitted across all genes beats one fitted per gene by $+0.125$ macro
-    per-gene AUROC at ESM2-8M, $+0.174$ at ESM2-150M and $+0.204$ at ESM2-650M, two to
-    three times the largest augmentation effect that survives correction, with no
-    generative model and no manufactured label. It does not beat the best published
-    predictors trained without clinical labels: eleven of fifteen rank variants better
-    within genes, and fitting across genes on top of the three strongest adds nothing
-    measurable.
-  \item A reproducible pipeline that runs end-to-end on free commodity GPU time, with each
-    stage's correctness established by tests rather than inspection.
+  \item A protocol that isolates the label channel: two labelling policies applied to
+    generated variants whose sequences, embeddings and zero-shot scores are verified
+    bit-for-bit identical, so any downstream difference is attributable to labels alone.
+  \item Evidence that this channel dominates: the policies disagree on a third to a half
+    of the labels they assign, one-sidedly, and their effects differ by an order of
+    magnitude.
+  \item A negative result on plausibility filtering: across thirty-six filtered/unfiltered
+    pairs spanning three encoder scales and three ratios, filters reduce the benefit of
+    augmentation and never convert a harmful arm into a helpful one.
+  \item A measured label-noise floor: for 12.1\% of matched variants ClinVar's submitters
+    disagree while the benchmark assigns a confident label, a floor any effect should be
+    read against \citep{johnson2023vusburden}.
+  \item Two measurement results: pooling variants across genes inverts the verdict on the
+    same scores, and the sparsest tier's median gene has two held-out variants, too few to
+    measure per-gene discrimination.
+  \item A better way to train, placed against what laboratories already use: one
+    classifier fitted across all genes beats one per gene by $+0.125$ macro per-gene AUROC
+    at ESM2-8M, $+0.174$ at ESM2-150M and $+0.204$ at ESM2-650M, two to three times the
+    largest augmentation effect that survives correction. It does not beat the best
+    published predictors trained without clinical labels: eleven of fifteen rank variants
+    better, and pooling on top of the three strongest adds nothing measurable.
 \end{enumerate}
 
 We do not show that augmentation is useless, nor that it is safe. We show that its sign is

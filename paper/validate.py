@@ -49,9 +49,14 @@ nk = len(k.group(1).split(r"$\cdot$")) if k else 0
 (ok if 3 <= nk <= 10 else bad).append(f"{nk} keywords (3-10)")
 
 # --- section order --------------------------------------------------------------
+# The annexure is supplementary material in its own file (sub_annexure.tex), so the
+# manuscript stops at the declarations and the annexure must be found there instead.
 want = ["01_background", "02_methods", "03_results", "04_discussion",
-        "05_conclusions", "06_abbreviations", "07_declarations", "08_annexure"]
+        "05_conclusions", "06_abbreviations", "07_declarations"]
 got = re.findall(r"\\input\{sections/(\w+)\}", main)
+annex = (RAW / "sub_annexure.tex").read_text()
+(ok if "\\input{sections/08_annexure}" in annex else bad).append(
+    "annexure is built as its own supplementary file")
 (ok if got == want else bad).append(f"section order {'correct' if got == want else got}")
 
 # --- declarations ---------------------------------------------------------------

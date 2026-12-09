@@ -1,6 +1,10 @@
 % Standalone annexure, for journals that take supplementary material as its own file.
 \documentclass[12pt]{article}
 \input{preamble}
+% References into the main text resolve against its .aux, which build.sh keeps in
+% .aux/. Build the manuscript first.
+\usepackage{xr}
+\externaldocument{.aux/main}
 \begin{document}
 \begin{center}
 {\large\bfseries Annexure}\\[0.6em]
@@ -11,8 +15,8 @@
 \onehalfspacing
 \input{sections/08_annexure}
 \nolinenumbers
-% No bibliography here: the annexure cites nothing, and asking BibTeX to run against an
-% .aux with no \citation commands makes it report an error that the build then ignores.
-% If a citation is ever added to sections/08_annexure.tex, restore the three lines:
-%   \begin{singlespace}\bibliographystyle{apalike}\bibliography{references}\end{singlespace}
+\begin{singlespace}
+\bibliographystyle{apalike}
+\bibliography{references}
+\end{singlespace}
 \end{document}

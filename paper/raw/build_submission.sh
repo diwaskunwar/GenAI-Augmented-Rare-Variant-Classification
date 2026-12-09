@@ -51,8 +51,10 @@ docx() {  # docx <texfile> <destination>
 echo "==> manuscript"
 # The main text keeps --number-sections; the standalone tables and figures files must not
 # have it, or their headings acquire section numbers that do not match the manuscript's.
-"$TECTONIC" -X compile main.tex --outdir build >/dev/null
-cp build/main.pdf "$MS/manuscript.pdf"; echo "    manuscript.pdf"
+# Kept intermediates in .aux/ let the annexure resolve references into the main text.
+mkdir -p .aux
+"$TECTONIC" -X compile main.tex --outdir .aux --keep-intermediates >/dev/null
+cp .aux/main.pdf "$MS/manuscript.pdf"; echo "    manuscript.pdf"
 "$PANDOC" main.tex --from=latex --to=docx \
   --bibliography=references.bib --citeproc --csl=template/apa.csl \
   --metadata reference-section-title="References" \

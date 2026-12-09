@@ -8,279 +8,169 @@ We committed each prediction in writing, with a stated falsifier, before the
 experiments ran.
 
 \begin{description}
-  \item[C1, scarcity governs the sign.] \emph{Not supported.} We first read the pooled
-    tier-level table as showing a benefit at the extreme of scarcity. Scored per gene,
-    which is the clinical task, the same arm in the same tier moves from $+0.0637$ to
-    $-0.0241$, with 138 of 187 genes unchanged and $p = 0.55$
-    (Section~\ref{sec:artefact}). The pooled figure averaged across genes. The effects that survive paired testing sit in the adjacent tier and belong to the other
-    policy, and they grow with the ratio --- largest at $20\times$, next at $5\times$ ---
-    while scarcity stays fixed and only the quantity of manufactured labels changes. Scarcity is not what
-    governs the sign; the labelling rule is.
+  \item[C1, scarcity governs the sign.] \emph{Not supported.} Scored per gene, the arm
+    whose pooled gain first suggested a benefit at the extreme of scarcity moves from
+    $+0.0637$ to $-0.0241$, with 138 of 187 genes unchanged and $p = 0.55$
+    (Section~\ref{sec:artefact}). The effects that survive paired testing sit in the
+    adjacent tier, belong to the other policy, and grow with the ratio while scarcity
+    stays fixed. Scarcity is not what governs the sign; the labelling rule is.
 
   \item[C2, the labelling policy dominates.] \emph{Supported, and the strongest result.}
     With sequences, embeddings and zero-shot scores held bit-for-bit identical, the two
     policies disagree on a third to a half of the labels they assign, one-sidedly, and
-    produce downstream effects differing by an order of magnitude. The $5\times$ experiment is the cleanest instance. The molecules are identical and
-retention under filtering is identical. One policy yields nothing ($-0.001$,
-$p = 0.95$); the other yields a per-gene gain of $+0.0398$ (uncorrected $p = 0.0070$)
-that reproduces across four independent draws to within 0.002. At ESM2-650M, on the same
-molecules relabelled, the ordering reverses: the threshold arms fade to non-significance while the neighbour arms, inert at ESM2-150M, gain $+0.028$ to $+0.034$ per gene ($p = 0.006$ to $0.025$, uncorrected). Which rule
-helps is therefore not even a fixed property of the rule.
+    their downstream effects differ by an order of magnitude. At $5\times$, on identical
+    molecules with identical retention under filtering, one policy yields nothing
+    ($-0.001$, $p = 0.95$) and the other a per-gene gain of $+0.0398$ (uncorrected
+    $p = 0.0070$) that reproduces across four independent draws to within 0.002. At
+    ESM2-650M, on the same molecules relabelled, the ordering reverses: the threshold arms
+    fade to non-significance while the neighbour arms, inert at ESM2-150M, gain $+0.028$
+    to $+0.034$ per gene ($p = 0.006$ to $0.025$, uncorrected). Which rule helps is
+    therefore not even a fixed property of the rule.
 
   \item[C3, filtering flips the sign.] \emph{Falsified.} We predicted plausibility
-    filtering would convert a harmful arm into a helpful one somewhere. It never did.
-    The completed study contains thirty-six filtered/unfiltered
-    pairs, each one arm at a given encoder scale, ratio, policy and tier, scored by the
-    paired per-gene test. Augmentation helped in 27 of them and hurt in nine.
-    Filtering reduced the benefit in 24 of the 27, and in four of those it
-    pushed a positive effect below zero. It rescued none of the nine, and in five it
-    made the deficit larger. The
-    filters remove useful synthetic variants along with noisy ones, and they remove
-    nothing that would make a mislabelled one harmless. C3 predicted the flip in the
-    other direction. No pair in the study shows it.
+    filtering would convert a harmful arm into a helpful one somewhere. Across
+    thirty-six filtered/unfiltered pairs, each one arm at a given encoder scale, ratio,
+    policy and tier, augmentation helped in 27 and hurt in nine. Filtering reduced the
+    benefit in 24 of the 27, pushed four of those below zero, rescued none of the nine,
+    and made five worse. The filters remove useful synthetic variants along with noisy
+    ones, and nothing that would make a mislabelled one harmless.
 
-  \item[C4, the ratio curve is non-monotone.] \emph{Falsified.} We predicted that
-    AUROC would rise to an optimum and fall, because at high ratios the manufactured
-    labels would outnumber and outvote the real ones. The registered falsifier was a
-    curve monotone in either direction across the whole sweep, and that is what the
-    completed sweep shows (Table~\ref{tab:ratio-curve}). Measured per gene against one
-    baseline in a single test, the threshold policy rises at every tier and never turns:
-    on all tiers combined $+0.015$, $+0.040$, $+0.062$ at $1\times$, $5\times$ and
-    $20\times$. The neighbour policy rises too, from $-0.010$ through $-0.001$ to
-    $+0.008$. Of the twelve series the sweep completes, two policies by two filter
-    settings by three tiers, nine rise throughout and none falls. The three that turn are
-    all neighbour series, for instance the unfiltered sparse tier at $-0.007$, $+0.007$,
-    $+0.002$, and no point in any of them is distinguishable from the baseline (the
-    smallest $p$ among the nine is 0.43). Each is a path through three values consistent
-    with zero, not an optimum. Where the data can tell a shape, it is monotone; where
-    it turns, there is nothing to turn. Twentyfold is the largest ratio the
-    pre-registration names, so what we can say is bounded by it: more synthetic data did
-    not stop helping anywhere in the swept range, and the predicted crossover, if it
-    exists, lies beyond $20\times$.
+  \item[C4, the ratio curve is non-monotone.] \emph{Falsified.} We predicted AUROC would
+    rise to an optimum and fall as manufactured labels came to outvote real ones; the
+    registered falsifier was a curve monotone across the sweep, and that is what the
+    sweep shows (Table~\ref{tab:ratio-curve}). On all tiers combined the threshold policy
+    rises $+0.015$, $+0.040$, $+0.062$ at $1\times$, $5\times$ and $20\times$, and the
+    neighbour policy from $-0.010$ through $-0.001$ to $+0.008$. Of the twelve series, two
+    policies by two filter settings by three tiers, nine rise throughout and none falls.
+    The three that turn are neighbour series, such as the unfiltered sparse tier at
+    $-0.007$, $+0.007$, $+0.002$, and no point in any of them is distinguishable from the
+    baseline (the smallest $p$ among the nine is 0.43): paths through values consistent
+    with zero, not optima. The predicted crossover, if it exists, lies beyond $20\times$.
 
   \item[C5, gains exceed the benchmark's label noise.] \emph{Not testable as posed.} A
     contested-label fraction and an AUROC difference are different units. The valid form
-    is the sensitivity analysis of Section~\ref{sec:results-sensitivity}, where we remove
-    contested variants and ask whether the ranking of arms survives. In the sparsest tier
-    it does not. This is not peculiar to ProteinGym. When laboratories compare their own ClinVar
-    submissions directly, a minority of variants are classified differently, and some of
-    those differences persist after reassessment against shared criteria
+    asks whether the ranking of arms survives removing contested variants
+    (Annexure~A.11); in the sparsest tier it does not. Laboratories comparing their own
+    ClinVar submissions find the same kind of persistent disagreement
     \citep{harrison2017clinvar,rehm2015clingen}.
 \end{description}
 
-\subsection{What the fivefold result does and does not overturn}
+\subsection{What the augmentation results do and do not establish}
 
-The fivefold threshold effect does not overturn the label-channel finding. That result is
-a statement about disagreement between rules, and is unaffected by whether either rule
-eventually helps. If anything the fivefold experiment sharpens it: on molecules identical
-variant for variant, surviving filtering identically, one labelling rule produces no
-measurable effect ($-0.001$, $p = 0.95$) and the other produces a nominally significant
-per-gene gain. The same sequences, filters, encoder and classifier; only the manufactured labels
-differ, and the entire difference in outcome follows from them. Nor does it overturn the
-finding that the one-fold headline was a pooling artefact, which remains what the
-one-fold data show.
+The threshold effects sharpen the label-channel finding rather than overturning it: on
+identical molecules one rule produces nothing and the other a gain, and at the larger
+encoder the two trade places. They suggest, without establishing, that augmentation is not
+uniformly inert; the fivefold effect reproduces across draws and the twentyfold one
+survives a correction specified in advance. But the effect grows with ratio and fades with
+scale while the policy that helps changes, and nothing in the data a laboratory holds would
+have told it which rule to choose.
 
-What it suggests, without establishing, is that generative augmentation is not uniformly
-inert. Under the policy manufacturing fewer pathogenic labels, and at five times the ratio of
-our own one-fold arms, the effect is large enough and consistent enough across tiers to
-be worth a dedicated experiment, and it reproduces across independent draws of the
-generator. Whether it is established is a separate question from whether it
-is reproducible, and the twentyfold sweep and the larger encoder answer it in opposite
-directions: the effect grows with ratio and disappears with encoder scale. The larger
-encoder adds a second complication. There the neighbour policy, inert at ESM2-150M,
-gains $+0.034$ per gene at fivefold and $+0.028$ at twentyfold, nominally ($p = 0.006$ and $0.025$; nothing at that scale survives correction), so the rule that helps depends on the encoder the labels are
-attached to. That is the label-channel result in its sharpest form: identical molecules,
-and not even the sign of the benefit is a property of the rule alone.
+Filtering is the safeguard this literature reaches for first, and the choice is inherited
+rather than argued. Augmentation in genomics has largely been built around transformations
+whose label preservation is assumed from the domain, such as reverse complements and
+shifts in regulatory DNA \citep{lee2023evoaug}, or around generative samplers whose
+outputs are screened for plausibility \citep{lacan2023gan}. Neither tradition needed a
+check on the label, because the label was carried over by a transformation known to
+preserve it. A synthetic sequence can be scored, compared and run past a substitution
+matrix; a synthetic label is a claim about a biological fact nobody has observed, and no
+inspection of the artefact can validate it.
 
-C3 deserves more than a line, and it follows from C2 rather than sitting beside it.
-Filtering is the safeguard this literature reaches for first, and it acts on sequences.
-That choice is inherited rather than argued: augmentation in genomics has largely been
-built around transformations whose label-preservation is assumed from the domain, such as
-reverse complements and shifts in regulatory DNA \citep{lee2023evoaug}, or around
-generative samplers whose outputs are screened for plausibility
-\citep{lacan2023gan}. Neither tradition inherits a mechanism for checking the label
-itself, because in those settings the label is carried over by a transformation that is
-known to preserve it. A
-synthetic sequence is an object you can examine: score it, compare it against known
-variants, run it past a substitution matrix. A synthetic \emph{label} is a claim about a
-biological fact nobody has observed, so inspecting the artefact, however carefully, cannot
-validate it. A filter that inspects sequences cannot see a wrong label.
-
-The safeguards worth building are therefore not better sequence filters. Three
-alternatives suggest themselves. Avoid manufacturing labels at all, treating synthetic
-variants as unlabelled data for representation learning. Propagate label uncertainty, so
-a classifier discounts a synthetic example in proportion to how confidently its label was
-assigned --- the move confident learning makes for observed labels
-\citep{northcutt2021confident}, which has no counterpart here because a manufactured label
-has no observation to be confident about. Or ground the label in a signal independent of
-the model that generated the sequence. None of these is novel in machine learning. Semi-supervised learning developed each of
-them against exactly the failure we observe \citep{vanengelen2020ssl}; confidence
-thresholding and uncertainty-weighted losses are its standard defences against a rule's
-errors being reinforced \citep{arazo2020pseudolabel}. The literature on learning under
-label noise has separately characterised how a classifier degrades as the noise rate and
-its asymmetry grow \citep{song2023labelnoise,frenay2014labelnoise}. The gap is not that these
-tools are missing; it is that variant augmentation has not imported them, because the
-labelling step is rarely treated as a modelling decision at all.
+The safeguards worth building are therefore not better sequence filters. Synthetic
+variants can be used without labels, for representation learning. Label uncertainty can be
+propagated, so a classifier discounts a synthetic example by how confidently its label was
+assigned, the move confident learning makes for observed labels
+\citep{northcutt2021confident}. Or the label can be grounded in a signal independent of
+the model that generated the sequence. None of these is new: semi-supervised learning
+developed each against exactly this failure \citep{vanengelen2020ssl}, with confidence
+thresholding and uncertainty-weighted losses as its standard defences
+\citep{arazo2020pseudolabel}, and the label-noise literature has characterised how
+classifiers degrade as noise rate and asymmetry grow
+\citep{song2023labelnoise,frenay2014labelnoise}. Variant augmentation has not imported
+them, because the labelling step is rarely treated as a modelling decision at all.
 
 \subsection{A better way to train, not a better predictor}
 
-The result in Section~\ref{sec:results-estimator} was not predicted, and we flag it as
-post-hoc. It came from re-examining a column every metrics table had carried from the
-first run: one classifier fitted across all genes, applied to each gene's held-out
-variants.
+The estimator result was not predicted, and we flag it as post hoc. It is paired gene by
+gene under the measure this paper argues for, so the artefact of
+Section~\ref{sec:artefact} does not reach it, and it survives restriction to genes that
+can carry a per-gene AUROC. The weaker companion claim, that pooling also beats not
+training at all, does not survive that restriction and fails outright at ESM2-650M, where
+the margin is $+0.011$ ($p = 0.17$); we withdraw it.
 
-The comparison is paired gene by gene under exactly the measure this paper argues for, so
-the artefact of Section~\ref{sec:artefact} does not reach it. It survives restriction to
-the genes that can carry a per-gene AUROC on their own. The weaker companion claim, that
-pooling also beats not training at all, does not, and it fails outright at ESM2-650M,
-where the margin is $+0.011$ ($p = 0.17$) over every gene; we withdraw it.
+The obvious explanation is starvation, a classifier fitted on three variants in a
+640-dimensional space being rescued most where it is hungriest. That is wrong: the
+correlation between a gene's training-set size and its gain from pooling is $-0.023$ at
+ESM2-150M ($p = 0.48$) and $-0.016$ at ESM2-8M ($p = 0.77$). What pooling adds is not
+evidence about any one gene, whose own variants can be deleted without cost, but a
+constraint: that what separates pathogenic from benign is largely shared between genes.
+That is the oldest explanation for why fitting one model across related tasks beats
+fitting one per task \citep{caruana1997multitask}. Manufactured labels supply neither the
+evidence nor the prior, and the scarcity problem, posed as a shortage of labels \emph{in
+the gene of interest}, is not the binding one.
 
-The obvious explanation is starvation: a classifier fitted on three variants in a
-640-dimensional space estimates far more parameters than the data can identify, so
-borrowing should rescue it most where it is hungriest. That is wrong. The correlation
-between a gene's training-set size and its gain from pooling is $-0.023$ at ESM2-150M
-($p = 0.48$) and $-0.016$ at ESM2-8M ($p = 0.77$).
-
-What pooling adds is not evidence about any one gene: a gene's own variants can be
-deleted without cost. It adds a constraint --- that whatever separates pathogenic from
-benign is largely shared between genes. That is a strong prior, and on this benchmark a
-correct one. It is also the oldest explanation in the literature for why fitting one model
-across related tasks beats fitting one model per task: the shared fit restricts the
-hypothesis space in a way each task's own data cannot \citep{caruana1997multitask}. A
-per-gene fit discards it to be gene-specific, and over this range the specificity is not
-worth its cost. Manufactured labels supply neither the
-evidence nor the prior. This reframes the scarcity problem: it was posed as a shortage of
-labelled variants \emph{in the gene of interest}, and if that were the binding shortage
-the genes with fewest labels would gain most from borrowing. They do not.
-
-This does not establish that a pooled model is clinically preferable. A per-gene model is
-auditable in a way a panel-wide one is not, and that matters for reasons accuracy figures
-do not capture. It also inherits a known hazard: a model fitted across genes can score
-well by learning which \emph{genes} carry pathogenic variants rather than which
-\emph{variants} do, and gene-level information leaking between training and evaluation is
-a documented way to inflate variant-effect benchmarks \citep{grimm2015circularity,
-tabet2024benchmarking}. Our evaluation is paired within gene and holds out variants rather
-than genes, so a gene-level shortcut cannot produce the gain we report; but a laboratory
-deploying such a model on a new gene is in a different position from our held-out
-variants, and should expect less.
-
-Nor is the pooled classifier a predictor a laboratory should adopt. Section~\ref{sec:results-external}
-places it below eleven of fifteen published predictors that never saw a clinical label,
-and below AlphaMissense, PoET and TranceptEVE by 0.07 to 0.08 AUROC per gene. The
-recommendation is therefore about how to use a small labelled set, not about which score
-to report: fitted across genes, the labels add to a mid-ranked unsupervised predictor in
-ten cases of thirteen, and to none of the three strongest measurably. Generative
-augmentation, which manufactures labels to fit within genes, is attempting the step that
-this ordering ranks lowest. A study of augmentation that compares only against the
-per-gene classifier it set out to rescue is comparing against the weakest option on the
-table, and ours did so until this section.
-
-\subsection{What execution taught us}
-
-Two defects in our own pipeline were found by running it rather than reading it, and both
-were silent. The zero-shot score's sign was inverted in the first complete run: the
-wild-type-marginal score is negative for disruptive substitutions while every metric
-assumes higher-means-pathogenic, so the baseline reported an AUROC of $0.366$. That reads
-as a model with no signal rather than one exactly backwards. It was caught by noticing
-that $0.366$ and $0.634$ are complements. Separately, generation reconstructed held-out
-variants: proposals are sampled at positions that already carry known variants, so the
-candidate space overlaps the test split by construction, and 8 of 2{,}763 synthetic
-variants in an early run were test variants. That is 0.3\% contamination at $1\times$ and
-grows with the ratio. Both are easy to reproduce accidentally, neither raises an error, and both inflate
-results in the direction an author would prefer. The second belongs to a recognised family. Overlap between the data a variant-effect
-method is fitted on and the data it is scored against is the standard way performance in
-this field is overstated, whether the overlap is of variants or of the genes containing
-them \citep{grimm2015circularity,livesey2023benchmarking,tabet2024benchmarking}. Augmentation
-introduces a new route to it, because the generator proposes substitutions at positions
-chosen precisely because they already carry known variants.
+None of this makes the pooled classifier the predictor a laboratory should adopt. A
+per-gene model is auditable in a way a panel-wide one is not. A model fitted across genes
+can score well by learning which \emph{genes} carry pathogenic variants, a documented way
+to inflate variant-effect benchmarks \citep{grimm2015circularity, tabet2024benchmarking};
+our evaluation is paired within gene, so that shortcut cannot produce the gain we report,
+but a laboratory applying the model to a new gene should expect less. Above all,
+Section~\ref{sec:results-external} places it below eleven of fifteen published predictors
+that never saw a clinical label, and below AlphaMissense, PoET and TranceptEVE by 0.07 to
+0.08 AUROC per gene. The recommendation concerns how to use a small labelled set, not
+which score to report: fitted across genes, the labels add to a mid-ranked unsupervised
+predictor in ten cases of thirteen and to none of the three strongest measurably.
+Generative augmentation, which manufactures labels to fit within genes, attempts the step
+this ordering ranks lowest. A study that compares augmentation only against the per-gene
+classifier it set out to rescue compares it against the weakest option on the table, as
+ours did until this analysis.
 
 \subsection{Limitations}
 \label{sec:limits}
 
-\paragraph{Scale.} The complete four-arm grid uses ESM2-8M over 539 proteins of at most
-400 residues, and was repeated in full at ESM2-150M over 1{,}512 proteins. The pooled and
-per-gene measures disagree at both, filtering damps at both, and no per-gene effect in
-\texttt{ultra\_sparse} is distinguishable from noise at either
-(Table~\ref{tab:replication}); the one positive effect that survived testing reproduces
-at about a quarter of its magnitude. At a third scale, ESM2-650M, we ran the baseline and
-both policies at five- and twentyfold on the same 14{,}857 variants, the neighbour arms by
-relabelling the threshold molecules. The gap between the untrained score and the per-gene
-classifier widens again (Table~\ref{tab:scale-trend}), the twentyfold threshold effect
-that cleared Bonferroni at ESM2-150M falls from $+0.062$ to $+0.026$ and out of
-significance, and the neighbour arms --- flat at ESM2-150M --- carry seven of the eight nominally significant results at the larger scale, none of which survives correction
+\paragraph{Scale.} The complete four-arm grid was run at ESM2-8M over 539 proteins of at
+most 400 residues and repeated at ESM2-150M over 1{,}512 proteins, and its qualitative
+findings hold at both. At ESM2-650M we ran both policies at five- and twentyfold on the
+same 14{,}857 variants. The gap between the untrained score and the per-gene classifier
+widens again (Table~\ref{tab:scale-trend}), the twentyfold threshold effect that cleared
+Bonferroni at ESM2-150M falls from $+0.062$ to $+0.026$, and the neighbour arms carry seven
+of the eight nominally significant results, none of which survives correction
 (Table~\ref{tab:scale-replication}). Across three scales the augmentation effects shrink
-and change hands between policies, so we report what each scale shows and decline to
-extrapolate past them. Nothing was run above ESM2-650M, and no non-ESM2 generator was run
-at all; whether a genome-scale model such as Evo \citep{nguyen2024evo} manufactures labels
-with different failure characteristics is untested.
+and change hands between policies, so we report what each scale shows and do not
+extrapolate. Nothing was run above ESM2-650M.
 
-\paragraph{Generation variance.} Every effect carries a paired test and a bootstrap
-interval over proteins; refitting variance is zero by construction, because the estimator
-is deterministic. Generation variance was measured rather than assumed: four independent
-draws under the neighbour policy at $1\times$ (Section~\ref{sec:results-variance}) give
-tier-level gains reproducible to within 0.004, and a per-gene quantity whose sign is not
-stable across draws. The threshold policy at $5\times$ was drawn four times
-(Section~\ref{sec:results-ratio}); the per-gene gain reproduces to within 0.002, with a
-standard deviation of 0.0008 and no tier changing sign. No
-replicates exist for the $1\times$ threshold sets, the neighbour arms beyond $1\times$
-or any arm at ESM2-650M, so the spread for those remains assumed rather than shown. What
-replication cannot supply for any of them is protection against selection: the $5\times$
-threshold arm was chosen as the smallest of twelve $p$-values, and redrawing a chosen cell
-does not correct that.
+\paragraph{Generation variance.} Refitting variance is zero by construction, because the
+estimator is deterministic. Four draws of the neighbour policy at $1\times$ give
+tier-level gains reproducible to within 0.004 and a per-gene quantity whose sign is not
+stable (Annexure~A.10); four draws of the threshold policy at $5\times$ reproduce the
+per-gene gain to within 0.002 with no tier changing sign. The $1\times$ threshold sets, the
+neighbour arms beyond $1\times$ and the ESM2-650M arms rest on one draw each. Redrawing
+cannot correct selection: the $5\times$ threshold arm was chosen as the smallest of twelve
+$p$-values.
 
 \paragraph{Per-gene AUROC is numerically fragile.} In a gene with two held-out variants,
-per-gene AUROC is 0, 0.5 or 1, and it can turn on a difference between two scores far
-below anything the model resolves. Before scores were rounded, the same arm's per-gene
-change differed by up to 0.002 between machines, and the one-fold threshold arm's
-ultra-sparse change was $-0.001$ on one and $+0.001$ on another. Rounding removes the
-machine dependence; it cannot remove the fragility, which is one more reason the sparsest
-tier cannot carry a per-gene claim. The ESM2-8M tables predate the rule: their feature
-files were not retained, so their paired tests could not be recomputed, and their
-$p$-values may differ from a recomputation in the second decimal place. One ESM2-8M result
-sits close enough to the line for that to matter, the filtered threshold arm in the
-sparse tier at $p = 0.037$, and it is not used for any claim that the unfiltered arm
-beside it ($p = 0.010$) does not already carry.
+per-gene AUROC is 0, 0.5 or 1, and can turn on a score difference far below anything the
+model resolves. Before scores were rounded, the one-fold threshold arm's ultra-sparse change
+was $-0.001$ on one machine and $+0.001$ on another. Rounding removes the machine
+dependence but not the fragility, one more reason the sparsest tier cannot carry a
+per-gene claim. The ESM2-8M feature files were not retained, so those paired tests predate
+the rule and could not be recomputed; the one ESM2-8M result near the line, the filtered
+threshold arm in the sparse tier at $p = 0.037$, carries no claim that the unfiltered arm
+beside it ($p = 0.010$) does not.
 
-\paragraph{Published predictors.} The comparison of Section~\ref{sec:results-external}
-inherits each predictor's own training history. Predictors marked as trained without
-clinical labels were fitted to evolutionary, population or structural signal, but some,
-AlphaMissense among them, used clinical data to calibrate thresholds; the raw scores used
-here are unaffected by thresholds, but the tools' authors had ClinVar in view. AlphaMissense
-covers 87\% of the held-out variants, those in proteins whose UniProt sequence is
-identical to the benchmark's, and is compared on that subset only.
+\paragraph{Labels, proxies and predictors.} 12.1\% of matched variants are classified
+inconsistently by the submitting laboratories, a ceiling on any test set built from them.
+``Low homology'' is approximated by labelled-variant count, for want of an alignment-depth
+statistic. Some label-free predictors, AlphaMissense among them, used clinical data to set
+thresholds, which leaves their raw scores unaffected; AlphaMissense is compared on the
+87\% of variants it covers.
 
-\paragraph{The labels themselves.} 12.1\% of matched benchmark variants are classified
-inconsistently by the submitting laboratories. A test set built on such labels has an
-irreducible ceiling, and the ranking of arms in the sparsest tier does not survive their
-removal.
-
-\paragraph{Unbuilt components.} ``Low homology'' is approximated by labelled-variant
-count, because the benchmark's reference files carry alignment filenames but no depth
-statistic; the two are correlated but not identical.
-
-\paragraph{Deferred for resource reasons, not design.} This study was run entirely on
-free GPU quotas (Section~\ref{sec:compute}), and several experiments that would
-strengthen it are specified, implemented where possible, and left unrun because the
-compute was not available rather than because the question was uninteresting. We list
-them with their cost so that the boundary between what we concluded and what we could
-afford to ask is explicit, and so that a reader with more compute can finish them.
-
-\begin{description}
-  \item[A non-ESM2 generator.] Whether a genome-scale model such as Evo
-    \citep{nguyen2024evo} manufactures labels with different failure characteristics is
-    untested. This one is deferred for engineering effort as much as compute: it is a
-    different modality and a separate pipeline, not a parameter change.
-  \item[A conservation filter.] Specified in Section~\ref{sec:methods} and unimplemented,
-    because it needs per-protein alignments that the benchmark distribution does not
-    include at a size we could retrieve and store. We report it absent rather than
-    approximate it, and it is the filter most likely to behave differently, because
-    conservation is evidence about a position that is independent of the model doing the
-    generating.
-\end{description}
-
-None of these affects the result the paper is named for. The label-channel finding is a
-statement about disagreement between two rules applied to identical molecules, and it is
-established at two encoder scales and all three ratios of the sweep. What the deferred
-experiments would
-change is the confidence attached to the secondary findings, and we have tried to report
-those at the strength the evidence supports rather than at the strength we would like.
+\paragraph{Deferred.} Two experiments that would strengthen the study are left unrun.
+A non-ESM2 generator: whether a genome-scale model such as Evo \citep{nguyen2024evo}
+manufactures labels with different failure characteristics is untested, and needs a
+separate pipeline rather than a parameter change. A conservation filter: it needs
+per-protein alignments we could not retrieve and store on free quotas
+(Section~\ref{sec:compute}), and it is the filter most likely to behave differently,
+because conservation is evidence about a position independent of the generating model.
+Neither affects the result the paper is named for, which is a statement about two rules
+applied to identical molecules, established at two encoder scales and all three ratios of
+the sweep.

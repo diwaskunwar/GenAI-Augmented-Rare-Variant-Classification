@@ -5,43 +5,29 @@
 All arms share one test set, one seed and one feature extraction. The headline classifier
 is per-gene logistic regression on the mutant embedding, the position-wise delta and the
 zero-shot score: the clinical configuration, and the one augmentation is meant to rescue.
-We ran the complete four-arm grid twice: with ESM2-8M over the 539 benchmark proteins of
-at most 400 residues, and with ESM2-150M over 1{,}512 proteins. A third pass at ESM2-650M
-covered the baseline and both policies at five- and twentyfold, on the same variants as
-the second. Every qualitative finding below holds at both scales that carry the full grid.
-One does not survive the third. We say where it fails rather than leave a reader to infer
-it.
-
-\input{sections/generated/05_results_generated}
+We ran the complete four-arm grid with ESM2-8M over the 539 benchmark proteins of at most
+400 residues and with ESM2-150M over 1{,}512 proteins; a third pass at ESM2-650M covered
+both policies at five- and twentyfold on the same variants as the second. Every
+qualitative finding below holds at both scales that carry the full grid. One does not
+survive the third, and we say where.
 
 \subsection{Training on a dozen examples is worse than not training}
 \label{sec:results-scale}
 
-The baseline table contains a result that frames everything after it. Averaged over
-proteins, the untrained zero-shot score outperforms the per-protein trained classifier.
-With of order ten labelled examples, fitting a classifier on top of the representation is
-worse than reading the representation directly.
-
-Scale makes the gap worse, not better (Table~\ref{tab:scale}). Averaged over proteins, the untrained score
-gains roughly 0.15 AUROC from the larger model while the per-protein classifier does not
-follow, ending 0.14 behind. The bottleneck is the number of labels, not the quality of the
-features, which is why augmentation is attractive and why how it manufactures labels
-decides whether it works.
-
-\paragraph{Three scales, one direction.}
-Two scales fix a slope and leave a reader to supply the third point. We ran it instead.
-All three were measured on the same 14{,}857 variants, matched by key, so what differs
-between the columns is the encoder and nothing else. The gap between reading the representation and training on it widens
-monotonically: $+0.078$ at ESM2-8M, $+0.138$ at ESM2-150M, $+0.193$ at ESM2-650M (Table~\ref{tab:scale-trend}). The mechanism is visible in the
-last step. From 150M to 650M the untrained score gains $+0.061$ while the per-gene
-classifier gains $+0.005$: the representation improves and the classifier cannot use it,
-because what limits it is a dozen labels rather than the features those labels describe.
-A practitioner moving to a larger encoder should therefore expect the per-gene
-supervised route to fall further behind, not catch up.
+Averaged over proteins, the untrained zero-shot score outperforms the per-protein trained
+classifier: with of order ten labelled examples, fitting a classifier on top of the
+representation is worse than reading it directly. Scale makes the gap worse. All three
+encoders were measured on the same 14{,}857 variants, matched by key, and the gap widens
+monotonically: $+0.078$ at ESM2-8M, $+0.138$ at ESM2-150M, $+0.193$ at ESM2-650M
+(Table~\ref{tab:scale-trend}). From 150M to 650M the untrained score gains $+0.061$ while
+the per-gene classifier gains $+0.005$. The representation improves and the classifier
+cannot use it, because what limits it is a dozen labels rather than the features. That is
+why augmentation is attractive, and why how it manufactures labels decides whether it
+works.
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.98\textwidth]{fig5_scale}
+\includegraphics[width=0.80\textwidth]{fig5_scale}
 \caption{Three encoder scales on the same 14{,}857 held-out variants. (a) Macro per-gene
 AUROC for the untrained score, a classifier fitted on each gene's own labels, and one
 classifier fitted across all genes. (b) The two differences behind panel (a). Both widen
@@ -53,98 +39,63 @@ representation without improving what a dozen labels can do with it.}
 
 \input{sections/generated/05_scale_trend_generated}
 
-
-The third row is the one to hold on to. A single classifier fitted across all 1{,}512
-genes and applied to each gene's held-out variants beats both the per-gene classifier and
-the untrained score, in every tier. We return to it in
-Section~\ref{sec:results-estimator}.
-
 \subsection{The label channel}
 \label{sec:results-label}
 
-Before evaluating anything we verified that the two arms' generated sequences, embeddings
-and zero-shot scores were bit-for-bit identical. That identity is checked rather than
-assumed, because the whole design rests on it and nothing in the generator enforces it.
+The two arms' generated sequences, embeddings and zero-shot scores were verified
+bit-for-bit identical before anything was evaluated. On those identical molecules the two
+policies assign \emph{different} labels to 49.9\% of the 2{,}763 shared variants at
+ESM2-8M and to 30.6\% of the 10{,}992 at ESM2-150M. The two runs cover protein sets with
+different label prevalence (66.4\% pathogenic against 44.2\%), so the gap between those
+rates is not an encoder effect. What both show is that a third to a half of the labels
+attached to the same molecules depend on nothing but which defensible rule was chosen.
 
-On identical molecules the two policies assign \emph{different} labels to 49.9\% of the
-2{,}763 shared variants at ESM2-8M and to 30.6\% of the 10{,}992 shared variants at
-ESM2-150M. The two runs cover different protein sets with different label prevalence
-(66.4\% pathogenic against 44.2\%), so the gap between those rates is not an encoder
-effect and we do not read it as one. What both share is the finding: a third to a half of
-the labels attached to the same molecules depend on nothing but which defensible rule was
-chosen.
-
-Magnitude alone conceals a second property: the disagreement runs one way. At ESM2-150M, 81.6\%
-of it is \texttt{neighbour} calling a variant pathogenic where \texttt{threshold} calls it
-benign; at ESM2-8M, 73.3\%. Two policies disagreeing at random would split near half.
-Across the full sets \texttt{neighbour} labels 31.4\% of the larger synthetic set
-pathogenic and \texttt{threshold} 12.1\%, a factor of 2.6. Choosing between two reasonable
-rules therefore does not add noise to the training set so much as shift its class balance
-in a particular clinical direction, and a laboratory adopting one has no way to see that
-it has done so.
-
-Because every input to the classifier is identical across the two arms, the difference in
-the delta table is caused by label assignment alone. The design admits no alternative
-explanation.
+The disagreement also runs one way. At ESM2-150M, 81.6\% of it is \texttt{neighbour}
+calling a variant pathogenic where \texttt{threshold} calls it benign; at ESM2-8M, 73.3\%.
+Across the full sets \texttt{neighbour} labels 31.4\% of the synthetic set pathogenic and
+\texttt{threshold} 12.1\%, a factor of 2.6. Choosing between two reasonable rules does not
+so much add noise as shift the training set's class balance in a particular clinical
+direction, and a laboratory adopting one has no way to see that it has done so. Because
+every input to the classifier is identical across the arms, any difference between them is
+caused by label assignment alone.
 
 \subsection{Filtering damps rather than protects}
 
-Plausibility filtering never converted a harmful arm into a helpful one. It consistently
-reduced the magnitude of whatever effect was present: where augmentation helped, filtering
-removed part of the benefit; where it hurt, filtering did not rescue it. At ESM2-150M the
-unfiltered neighbour arm's pooled gain in the sparsest tier falls from $+0.0416$ to
-$+0.0136$ under filtering and the unfiltered threshold arm's from $+0.0387$ to $+0.0101$,
-the same damping seen at ESM2-8M. The filters remove useful
+Plausibility filtering never converted a harmful arm into a helpful one; it reduced the
+magnitude of whatever effect was present. At ESM2-150M the unfiltered neighbour arm's
+pooled gain in the sparsest tier falls from $+0.0416$ to $+0.0136$ under filtering and the
+threshold arm's from $+0.0387$ to $+0.0101$, as at ESM2-8M. Across all thirty-six
+filtered/unfiltered pairs in the study, each one arm at a given scale, ratio, policy and
+tier, filtering reduced the benefit in 24 of the 27 where augmentation helped, turned four
+of those negative, and rescued none of the nine where it hurt. The filters remove useful
 synthetic variants along with noisy ones, which is what a filter acting on the wrong
-channel would be expected to do. The whole study offers thirty-six
-filtered/unfiltered pairs, each one arm at a given encoder scale, ratio, policy and tier,
-scored by the paired per-gene test. Filtering reduced the benefit in 24 of the
-27 where augmentation helped, and turned four of those positive effects negative.
-It rescued none of the nine where augmentation hurt.
+channel would be expected to do.
 
 \subsection{The apparent benefit is a pooling artefact}
 \label{sec:artefact}
 
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.94\textwidth]{fig4_arm_effects}
-\caption{The four one-fold arms scored the way this literature usually scores them:
-AUROC over all variants of a tier, pooled across genes. Read this way, augmentation
-appears to help most where labels are scarcest, and the labelling policy appears to
-decide how much. Figure~\ref{fig:artefact} shows what the same arms do when each gene is
-scored separately and the genes are then averaged.}
-\label{fig:arm-effects}
-\end{figure}
-
 The arm with the largest apparent gain is \texttt{neighbour}, unfiltered, in
 \texttt{ultra\_sparse}: AUROC over that tier's variants rises from 0.6110 to 0.6747,
-$+0.0637$. Computed per gene and then averaged, the same scores on the same variants move
-in the opposite direction, from 0.6230 to 0.5989, $-0.0241$ (Figure~\ref{fig:artefact}a).
+$+0.0637$ (Annexure~A.4). Computed per gene and then averaged, the same scores on the same
+variants move the other way, from 0.6230 to 0.5989, $-0.0241$
+(Figure~\ref{fig:artefact}a). Gene by gene, 22 proteins improved, 27 worsened and 138 were
+unchanged ($p = 0.55$). The pooled gain comes from augmentation shifting score calibration
+\emph{between} proteins, which tidies the cross-gene ranking without helping any
+individual gene. The pooled metric is the one an augmentation study reaches for by
+default, and here it points the wrong way.
 
-Gene by gene, 22 proteins improved, 27 worsened and 138 were unchanged. A paired Wilcoxon
-signed-rank test gives $p = 0.55$. The pooled gain comes from augmentation shifting score
-calibration \emph{between} proteins, which tidies the cross-gene ranking without helping
-any individual gene. We report this prominently: the pooled metric is the one an
-augmentation study reaches for by default, and here it points the wrong way.
-
-\paragraph{Not a small-model accident.}
-Repeating all four arms at ESM2-150M over 1{,}512 proteins reproduces the disagreement
-(Table~\ref{tab:replication}). Every arm's pooled change in the sparsest tier is
-positive; three of the four paired per-gene changes are negative and the fourth is
-$+0.001$. The unfiltered neighbour arm gains $+0.0416$ pooled while losing $-0.0142$ per
-gene ($p = 0.50$; 88 of 424 genes changed). The unfiltered threshold arm gains $+0.0387$
-pooled and $+0.0012$ per gene ($p = 0.86$), a pooled gain thirty times what the typical
-gene receives. No per-gene change in \texttt{ultra\_sparse} at ESM2-150M is
-distinguishable from noise. A nineteen-fold larger encoder over three times as many
-proteins gives the same answer, so the artefact belongs to the measure rather than to the
-model.
-
+Repeating the four arms at ESM2-150M reproduces the disagreement (Annexure~A.4). Every
+arm's pooled change in the sparsest tier is positive; three of the four per-gene changes
+are negative and the fourth is $+0.001$. The unfiltered neighbour arm gains $+0.0416$
+pooled while losing $-0.0142$ per gene ($p = 0.50$; 88 of 424 genes changed); the
+unfiltered threshold arm gains $+0.0387$ pooled and $+0.0012$ per gene ($p = 0.86$). No
+per-gene change in \texttt{ultra\_sparse} at ESM2-150M is distinguishable from noise. A
+nineteen-fold larger encoder gives the same answer, so the artefact belongs to the measure.
 
 \subsection{The sparsest tier cannot support per-gene evaluation}
 \label{sec:results-floor}
 
-Correcting the metric exposes a second problem that no better statistic can fix. Every
-protein in the \texttt{ultra\_sparse} test split contributes between one and three
+Every protein in the \texttt{ultra\_sparse} test split contributes between one and three
 variants, with a median of two (Figure~\ref{fig:artefact}b). A gene with one test variant
 has no defined AUROC; a gene with two, one of each class, can only score 0 or 1. Per-gene
 discrimination in this tier is a coin flip by construction, whatever the model does. The
@@ -153,7 +104,7 @@ it worked.
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.92\textwidth]{fig6_pooled_vs_protein}
+\includegraphics[width=0.80\textwidth]{fig6_pooled_vs_protein}
 \caption{(a) The same scores under the \texttt{neighbour} arm summarised two ways: pooled
 over the \texttt{ultra\_sparse} tier's variants, and averaged over per-gene AUROCs. The
 change between baseline and augmented is printed above each pair; the two summaries
@@ -166,179 +117,98 @@ only two or three possible values.}
 \subsection{What survives significance testing}
 \label{sec:significance}
 
-Effects are reported with confidence intervals from bootstrap resampling \emph{of
-proteins} rather than variants, and with paired Wilcoxon tests over per-protein AUROC.
-Each arm was also refitted under several seeds. The spread is exactly zero. That is a
-property of the estimator rather than a reassuring result, since L-BFGS logistic
-regression on a fixed design matrix is deterministic. The stochasticity that would matter
-is in generation, which costs a full feature-extraction pass per replicate. We paid that
-cost; Section~\ref{sec:results-variance} reports what it bought.
+Refitting each arm under several seeds gives a spread of exactly zero, a property of the
+deterministic estimator rather than a reassurance; the stochasticity that matters is in
+generation, and Annexure~A.10 measures it. The one-fold grid is twelve comparisons. At
+ESM2-8M two reach $p < 0.05$, both in \texttt{sparse} under the threshold rule
+(Annexure~A.5), so the arm with the largest pooled gain is indistinguishable from noise and
+the effects that survive belong to the other policy. At ESM2-150M the unfiltered threshold
+arm still gains in \texttt{sparse}, $+0.0248$ per gene ($p = 0.039$; 181 of 579 genes
+changed), roughly a quarter of the $+0.0893$ it gained at ESM2-8M, and its filtered
+counterpart falls from $+0.0661$ to $+0.0146$ ($p = 0.27$).
 
-The complete one-fold grid is four arms across three tiers, twelve comparisons in all. Two
-reach $p < 0.05$, and both are in \texttt{sparse} rather than \texttt{ultra\_sparse};
-Table~\ref{tab:significance} prints the eight that fall in the two sparse tiers.
-
-
-This inverts the reading the pooled table invited. The arm with the largest pooled gain,
-neighbour in \texttt{ultra\_sparse}, is indistinguishable from noise and negative per gene.
-The effects that do survive belong to the other policy, in the adjacent tier. The direction
-of the label-channel result is untouched: the two policies still differ from each other,
-sharply, and still on labels alone.
-
-\paragraph{One of the two survives the larger encoder.}
-At ESM2-150M the unfiltered \texttt{threshold} arm still gains in \texttt{sparse},
-$+0.0248$ per gene ($p = 0.039$; 181 of 579 genes changed), but that is roughly a quarter
-of the $+0.0893$ it gained at ESM2-8M. Its filtered counterpart falls from $+0.0661$ to
-$+0.0146$ ($p = 0.27$) and no longer survives. The single place where augmentation helped is
-therefore reproducible, and small enough that a fourfold attenuation is sufficient to
-remove it from one of the two arms that showed it.
-
-\subsection{Five-fold augmentation, and the one arm that works}
+\subsection{More synthetic data, and the arm that works}
 \label{sec:results-ratio}
 
-Claim~C4 --- that more synthetic data helps --- had not been tested, since only the
-one-fold ratio was run. We generated five-fold sets under both policies. The controlled
-design holds exactly at the larger ratio: both policies propose the same 54{,}152
-molecules, and the plausibility filters retain the same 42{,}090 of them, to the variant.
-What differs is the labelling, and it differs substantially: the neighbour rule calls
-31.2\% of the set pathogenic where the threshold rule calls 17.5\% pathogenic.
+The pre-registration named three ratios, $1\times$, $5\times$ and $20\times$. The
+controlled design holds at the larger ratios: at fivefold both policies propose the same
+54{,}152 molecules and the filters retain the same 42{,}090, to the variant, while the
+neighbour rule calls 31.2\% of the set pathogenic and the threshold rule 17.5\%. The
+neighbour arms stay flat at fivefold. The unfiltered threshold arm improves per-gene
+discrimination by $+0.0398$ across all tiers, averaged over all 1{,}003 evaluable genes of
+which 364 changed, at a nominal $p = 0.0070$ (Annexure~A.6). It does not survive correction
+for the twelve tests of that table: Bonferroni requires $p < 0.0042$, and controlling the
+false discovery rate \citep{benjamini1995fdr} rejects nothing. Only \texttt{sparse}
+reaches nominal significance on its own ($+0.034$, $p = 0.046$; \texttt{ultra\_sparse}
+$+0.047$, $p = 0.059$). And the two summaries disagree in the opposite direction to
+everything else here: pooled AUROC falls to 0.7713 from 0.7859 while the paired per-gene
+test calls the arm better.
 
-The outcomes differ accordingly (Table~\ref{tab:ratio}).
-
-
-Five times as much synthetic data does not rescue the neighbour policy. Both neighbour
-arms are flat and non-significant at every tier, as they were at one-fold; the additional
-data simply supplies more of the same manufactured labels.
-
-The threshold policy behaves differently. Its unfiltered arm improves per-gene
-discrimination by $+0.0398$ across all tiers combined, averaged over all 1{,}003 evaluable
-genes of which 364 changed, at a nominal $p = 0.0070$. At this point in the study it was the only augmentation result to reach
-even nominal significance under a paired per-gene test on the combined set; extending the
-sweep to twentyfold later changed that, as the end of this section reports. We
-report it here with three qualifications that together determine how much weight it can
-bear.
-
-First, the individual tiers are weaker than the aggregate: \texttt{sparse} reaches
-nominal significance on its own ($+0.034$, $p = 0.046$) and \texttt{ultra\_sparse} does
-not ($+0.047$, $p = 0.059$), which is what one expects when a consistent effect is split
-across two underpowered strata. Second, it does not survive correction for the twelve
-tests of that table: Bonferroni requires $p < 0.0042$, and controlling the false
-discovery rate instead \citep{benjamini1995fdr} rejects no hypothesis in the table at
-all. The quoted $p = 0.0070$ is a nominal, uncorrected value. Third, the two estimators
-disagree about this arm in the direction opposite to everything else reported here:
-pooled AUROC falls to 0.7713 from a baseline of 0.7859, so pooling calls the arm worse
-while the paired per-gene test calls it better. Elsewhere pooling flattered augmentation
-and the per-gene view withdrew the gain; here the per-gene view supplies a gain pooling
-conceals.
-
-\paragraph{Redrawn three more times.}
-The first of those qualifications --- that the result rested on a single sample from the
-generator --- can now be removed. We drew the fivefold threshold set three further times
-under independent generation seeds and carried each draw through filtering,
-featurisation, training and evaluation unchanged
-(Tables~\ref{tab:ratio-replication} and~\ref{tab:ratio-draws}). The paired per-gene gain
-is $+0.0398$, $+0.0402$, $+0.0386$ and $+0.0387$ across the four draws: a standard
-deviation of 0.0008 against an effect of 0.039, and no tier changes sign in any draw.
-Whatever this arm measures, it is not the luck of one sample. That matters here more than
-it would elsewhere, because Section~\ref{sec:results-variance} reports the per-gene
-measure flipping sign across draws of the \emph{neighbour} arm; the same test applied to
-this arm does not.
-
-
-Replication does not address multiplicity. The four draws re-test one cell of one table,
-the cell selected for having the smallest $p$-value among twelve, and redrawing a
-selected hypothesis cannot correct for the selection. Nor are the four
-$p$-values independent evidence that could be pooled: every draw is scored against the
-same held-out variants and the same baseline, so their errors are shared by construction.
-Applying Benjamini--Hochberg across the replicate draws would reject seven of twelve
-hypotheses, and we do not report that as a corrected result, because twelve correlated
-re-tests of one arm are not twelve hypotheses. The twelve-test correction that applies is
-the one in Table~\ref{tab:ratio}, and it still rejects nothing. What the replication
-establishes is narrower and still worth having: the size and the direction of this effect
-are properties of the method rather than of the sample that produced it.
-
-The per-tier pattern runs against the obvious expectation. The tier with the largest point
-estimate, \texttt{ultra\_sparse}, is the one that reaches significance in no draw at all
-($p = 0.059$, $0.139$, $0.151$, $0.088$), while \texttt{sparse} reaches it in all four.
-The ultra-sparse tier's 424 genes each hold three or fewer held-out variants, and only 116
-to 131 of them change in a given draw, making it the least powered stratum in the study;
-this is therefore a statement about power rather than about where augmentation acts. It does mean
-that the tier the method exists to serve is the tier where its benefit is least
-demonstrable, which is the uncomfortable shape this result has throughout.
-
-What settles the selection problem is the rest of the sweep, which the pre-registration
-specified before any of this was measured.
+Three further draws of the fivefold threshold set, each carried through filtering,
+featurisation, training and evaluation unchanged, give per-gene gains of $+0.0398$,
+$+0.0402$, $+0.0386$ and $+0.0387$: a standard deviation of 0.0008 against an effect of
+0.039, with no tier changing sign (Annexure~A.6). Whatever this arm measures, it is not the
+luck of one sample. Replication does not address multiplicity, though: the four draws
+re-test the cell selected for having the smallest of twelve $p$-values, against the same
+held-out variants and baseline, so their errors are shared and a correction across them
+would mean nothing. Across the draws \texttt{ultra\_sparse} reaches significance in none
+($p = 0.059$, $0.139$, $0.151$, $0.088$) and \texttt{sparse} in all four; with only 116 to
+131 of its 424 genes changing in a draw, the tier the method exists to serve is the tier
+where its benefit is least demonstrable.
 
 \paragraph{The whole sweep, tested together.}
-The ratio sweep was registered as $1\times$, $5\times$ and $20\times$, so the three
-ratios form one pre-specified family rather than a table assembled after the fact.
-Testing all twelve of its arms against a single baseline in one run
-(Table~\ref{tab:ratio-curve}) gives thirty-six paired tests, and the selection objection
-that defeats the fivefold cell does not apply to a family named in advance. The
-twentyfold threshold arm gains $+0.0622$ per gene averaged over the 1{,}003 evaluable
-genes, 409 of which changed, at $p = 0.0001$; its filtered counterpart gains $+0.0535$ at
-$p = 0.0005$. Both clear a Bonferroni threshold of $0.05/36 = 0.0014$, and both still do
-when the unchanged genes are kept in the ranking (Pratt's variant, $p < 0.0004$). Six of
-the thirty-six clear Benjamini--Hochberg. This is
-the first augmentation effect in the study that survives correction rather than merely
-reaching nominal significance, and it is larger than the fivefold effect that preceded
-it, not smaller.
+Because the three ratios were registered in advance, testing all twelve arms against one
+baseline in one run (Table~\ref{tab:ratio-curve}) gives a family of thirty-six paired tests
+to which the selection objection does not apply. The twentyfold threshold arm gains
+$+0.0622$ per gene averaged over the 1{,}003 evaluable genes, 409 of which changed, at
+$p = 0.0001$; its filtered counterpart gains $+0.0535$ at $p = 0.0005$. Both clear a
+Bonferroni threshold of $0.05/36 = 0.0014$, and both still do with the unchanged genes kept
+in the ranking (Pratt's variant, $p < 0.0004$); six of the thirty-six clear
+Benjamini--Hochberg. This is the first augmentation effect in the study to survive
+correction, and it is larger than the fivefold effect, not smaller. It also widens the
+pooling artefact to its maximum: the same arm's pooled AUROC on all tiers falls from 0.7859
+to 0.7643. A reader with only the pooled table would report that twentyfold augmentation
+degrades performance; one with only the per-gene table would report the study's strongest
+positive result.
 
 \input{sections/generated/05_ratio_curve_generated}
 
 \paragraph{It does not reproduce at a larger encoder, and the policies trade places.}
-The twentyfold arms are the only results in this study to survive correction, so the
-first question they invite is whether they transfer. We ran both policies at five- and
-twentyfold at ESM2-650M, on the same held-out variants, and the threshold effect does not
+At ESM2-650M, on the same held-out variants, the threshold effect does not transfer
 (Table~\ref{tab:scale-replication}). The unfiltered twentyfold arm falls from $+0.0622$
-($p = 0.0001$) to $+0.0257$ ($p = 0.11$); its filtered counterpart falls from $+0.0535$
-to $+0.0141$ ($p = 0.39$), and the filtered fivefold arm to $-0.001$. Only the sparse tier
-of the unfiltered twentyfold arm stays nominally significant, at $+0.038$ ($p = 0.019$).
-
-The neighbour policy moves the other way. Flat at every ratio at ESM2-150M, at ESM2-650M
-it gains $+0.034$ per gene at fivefold ($p = 0.006$) and $+0.028$ at twentyfold
+($p = 0.0001$) to $+0.0257$ ($p = 0.11$), its filtered counterpart from $+0.0535$ to
+$+0.0141$ ($p = 0.39$), and the filtered fivefold arm to $-0.001$; only the sparse tier of
+the unfiltered twentyfold arm stays nominally significant, at $+0.038$ ($p = 0.019$). The
+neighbour policy moves the other way. Flat at every ratio at ESM2-150M, at ESM2-650M it
+gains $+0.034$ per gene at fivefold ($p = 0.006$) and $+0.028$ at twentyfold
 ($p = 0.025$), and seven of the eight nominally significant results at this scale are
 neighbour arms. None of the twenty-four tests clears Bonferroni ($0.05/24 = 0.0021$) or
-Benjamini--Hochberg, so this is a pattern in uncorrected values rather than a finding,
-and we did not pre-specify it. What it does show, on molecules identical to those the
-threshold arms were trained on, is that which labelling rule helps depends on the encoder
-the labels are attached to.
+Benjamini--Hochberg, and we did not pre-specify the pattern. What it shows, on molecules
+identical to those the threshold arms were trained on, is that which labelling rule helps
+depends on the encoder the labels are attached to.
 
-We report this as a replication failure across encoder scale rather than as a
-qualification on the original result. The effect was real at ESM2-150M under a test
-specified in advance, and it is substantially smaller at the scale a laboratory adopting
-this method would more plausibly use. Both facts belong in the same paragraph. The
-direction is the one the rest of this section predicts: as the untrained score improves
-with scale and the supervised per-gene route does not, the deficit augmentation exists to
-close is itself shrinking, and with it the room for any single rule's labels to help.
+We report this as a replication failure across encoder scale rather than a qualification:
+the effect was real at ESM2-150M under a test specified in advance, and it is
+substantially smaller at the scale a laboratory would more plausibly use. The direction is
+the one the scale trend predicts: as the untrained score improves and the per-gene route
+does not, the deficit augmentation exists to close shrinks, and with it the room for any
+rule's labels to help.
 
 \input{sections/generated/05_scale_replication_generated}
-
-The same arm sharpens the paper's central point rather than softening it. Its pooled
-AUROC on all tiers combined falls from 0.7859 to 0.7643 while its per-gene AUROC rises
-by 0.0622. One arm, one set of test variants, two estimators, opposite signs, and the
-gap between them is the widest in this study. A reader with only the pooled table would
-report that twentyfold augmentation degrades performance; a reader with only the
-per-gene table would report the study's strongest positive result. Both tables are
-computed from the same predictions.
 
 \subsection{What does work: borrowing across genes}
 \label{sec:results-estimator}
 
-Augmentation sets out to solve a shortage of labelled variants in one gene by
-manufacturing more of them. There is a cheaper move. The baseline tables have carried it
-from the start: use the labelled variants that already exist in \emph{other} genes.
-
-We compare three estimators under one evaluation, AUROC computed within each gene and then
-averaged over genes, so what varies is how the classifier is fitted and nothing else. That
-is a different question from Section~\ref{sec:artefact}. There the concern was how scores
-are \emph{summarised}; here the summary is fixed and the fitting changes.
+Augmentation sets out to cure a shortage of labelled variants in one gene by manufacturing
+more of them. The cheaper move is to use the labelled variants that already exist in
+\emph{other} genes. We compare three estimators under one evaluation, AUROC within each
+gene averaged over genes, so only the fitting changes.
 
 \input{sections/generated/05_estimator_generated}
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.92\textwidth]{fig7_estimator}
+\includegraphics[width=0.80\textwidth]{fig7_estimator}
 \caption{(a) Macro per-gene AUROC under the three estimators fitted on all genes, at both
 encoder scales; lighter bars are ESM2-8M, darker ESM2-150M. (b) The paired per-gene
 differences behind the ESM2-150M column, with the mean marked: 334 genes improve, 105
@@ -349,128 +219,92 @@ at all. Bars are $\pm 2$ standard errors over genes.}
 \label{fig:estimator}
 \end{figure}
 
-Over all genes the ordering is the same at the two smaller scales, on two independent
-feature extractions: pooling across genes beats not training, and not training beats
-fitting per gene. At ESM2-650M the second half holds and the first does not. At
-ESM2-150M the pooled estimator gains $+0.1739$ macro per-gene AUROC over the per-gene one
-(95\% CI $+0.144$ to $+0.203$; 334 genes better, 105 worse, 564 unchanged;
+At ESM2-150M the pooled estimator gains $+0.1739$ macro per-gene AUROC over the per-gene
+one (95\% CI $+0.144$ to $+0.203$; 334 genes better, 105 worse, 564 unchanged;
 $p = 8 \times 10^{-26}$), and $+0.0359$ over the untrained score
 ($p = 1.3 \times 10^{-4}$). At ESM2-8M the same comparisons give $+0.1245$
-($p = 1.4 \times 10^{-4}$) and $+0.0467$ ($p = 0.048$). Restricted to the sparsest tier at
-ESM2-150M, the pooled advantage is larger still, $+0.2028$. At ESM2-650M, on the same
-variants, it is $+0.2041$ (95\% CI $+0.176$ to $+0.233$; $p = 5 \times 10^{-35}$), and
-it holds for genes that contribute no labels ($+0.2123$ over 300 sampled genes,
-$p = 3 \times 10^{-13}$). Against the untrained score the larger encoder tells a
-different story: pooling leads by only $+0.0108$, which is not distinguishable from zero
-($p = 0.17$). As the representation improves, what a dozen labels per gene add on top of
-it shrinks, at ESM2-650M to nothing measurable; Section~\ref{sec:results-external} finds
-the same thing from the other side.
+($p = 1.4 \times 10^{-4}$) and $+0.0467$ ($p = 0.048$). In the sparsest tier at ESM2-150M
+the advantage is larger still, $+0.2028$. At ESM2-650M it is $+0.2041$ (95\% CI $+0.176$
+to $+0.233$; $p = 5 \times 10^{-35}$), and it holds for genes that contribute no labels
+($+0.2123$ over 300 sampled genes, $p = 3 \times 10^{-13}$). Against the untrained score
+the larger encoder tells a different story: pooling leads by only $+0.0108$, not
+distinguishable from zero ($p = 0.17$). As the representation improves, what a dozen labels
+per gene add on top of it shrinks, at ESM2-650M to nothing measurable.
 
-\paragraph{Does this rest on the genes we said cannot be evaluated?}
-Resting a headline claim on those genes would be incoherent, so we repeated every
-comparison on genes with at least four held-out variants. That removes
-\texttt{ultra\_sparse} entirely, since no gene in it has more than three, leaving 279
-\texttt{sparse} genes. Pooling beats per-gene fitting by $+0.1431$ there (95\% CI $+0.099$
-to $+0.189$; $p = 8 \times 10^{-9}$), undiminished on genes that can be measured
-individually. The comparison against the \emph{untrained} score is not: it falls to
-$+0.0234$ ($p = 0.061$) with a bootstrap interval spanning zero. We claim that fitting across genes
-beats fitting per gene; we do not claim it beats not training at all. The \texttt{ultra\_sparse} comparison cannot be checked this way, because the genes that
-would check it do not exist. It remains valid nonetheless: a coarse two-variant AUROC is
-noise both estimators carry equally, so a paired test over 424 such genes costs power
-rather than validity.
+\paragraph{Does this rest on the genes we said cannot be evaluated?} Restricted to genes
+with at least four held-out variants, 279 \texttt{sparse} genes and no
+\texttt{ultra\_sparse} ones, pooling beats per-gene fitting by $+0.1431$ (95\% CI $+0.099$
+to $+0.189$; $p = 8 \times 10^{-9}$). The comparison against the \emph{untrained} score
+falls to $+0.0234$ ($p = 0.061$), its interval spanning zero. We claim that fitting across
+genes beats fitting per gene, not that it beats not training. The ultra-sparse comparison
+cannot be checked this way, but a coarse two-variant AUROC is noise both estimators carry
+equally, so a paired test over 424 such genes costs power rather than validity.
 
-\paragraph{The gene with no labels at all.}
-The pooled model above saw each gene's own training variants, so it does not yet answer
-the question rare-disease genetics asks. A newly implicated gene arrives with nothing
-classified in it, and that gene is also the one case augmentation cannot address even in
-principle: with no real variants, there is nothing to generate from.
+\paragraph{The gene with no labels at all.} A newly implicated gene arrives with nothing
+classified in it, and it is the one case augmentation cannot address even in principle.
+Refitting the pooled model once per gene with that gene's variants removed, over 300
+sampled genes at ESM2-150M, gives 0.8422 macro per-gene AUROC, beating the per-gene
+classifier by $+0.1296$ (95\% CI $+0.078$ to $+0.181$; 87 genes better, 34 worse;
+$p = 4 \times 10^{-6}$) and the untrained score by $+0.0377$ ($p = 0.042$). At ESM2-8M over
+120 genes the direction repeats, $+0.1345$ ($p = 0.013$); on genes with at least four
+held-out variants, all 279 refitted, the gain is $+0.1397$ ($p = 2 \times 10^{-8}$). A gene
+contributing no labels of its own is scored \emph{better} than one contributing its full
+dozen.
 
-We therefore refitted the pooled model once per gene with that gene's variants removed.
-Over 300 sampled genes at ESM2-150M the cold-start estimator reaches 0.8422 macro per-gene
-AUROC, beating the per-gene classifier by $+0.1296$ (95\% CI $+0.078$ to $+0.181$; 87
-genes better, 34 worse; $p = 4 \times 10^{-6}$) and the untrained score by $+0.0377$
-($p = 0.042$). At ESM2-8M over 120 genes the direction repeats, $+0.1345$ against the
-per-gene classifier ($p = 0.013$). Restricted to genes with at least four held-out
-variants, where every one of the 279 genes was refitted rather than a sample, cold start
-gains $+0.1397$ on the per-gene classifier ($p = 2 \times 10^{-8}$). A gene contributing no labels of its own is therefore scored
-\emph{better} than a gene contributing its full dozen.
-
-The advantage does not concentrate in the smallest genes. Across the 1{,}003 evaluable
-genes the correlation between a gene's training-set size and its gain from pooling is
-$-0.023$ ($p = 0.48$); mean gain runs $+0.20$ for genes with a median of three training
-variants and $+0.15$ for those with fifteen. Over the range this benchmark spans, the
-per-gene estimator is not merely starved, it is the wrong estimator.
-
-Set that against the augmentation results. The largest augmentation effect anywhere in
-the study is $+0.0893$, in one tier, under one policy, at one encoder scale. It is a
-nominal result and does not survive correction. The largest that does survive is the
-$+0.0622$ of the twentyfold arm, which then fails to reproduce at ESM2-650M. Fitting one
-classifier across genes is worth $+0.1245$ at ESM2-8M, $+0.1739$ at ESM2-150M and
-$+0.2041$ at ESM2-650M, between one and a half and three times those two effects.
-Restricted to the sparsest tier at ESM2-150M it is worth $+0.2028$. None of it needs a
-generative model or a manufactured label.
-
-Two qualifications. The per-gene estimator is not a straw man: it is what a laboratory
-with its own variant history fits, and our finding is that the configuration, not the
-quantity of data inside it, limits accuracy. And pooling assumes the genes share enough
-structure for one boundary to serve them all. That holds here, but it is an empirical
-question for any other panel.
+The advantage does not concentrate in the smallest genes: across the 1{,}003 evaluable
+genes the correlation between training-set size and gain from pooling is $-0.023$
+($p = 0.48$), with mean gains of $+0.20$ at a median of three training variants and $+0.15$
+at fifteen. The per-gene estimator is not merely starved; over this range it is the wrong
+estimator. Against it, the largest augmentation effect anywhere in the study is a nominal
+$+0.0893$ in one tier, and the largest to survive correction is $+0.0622$, which fails to
+reproduce at ESM2-650M. Fitting across genes is worth $+0.1245$, $+0.1739$ and $+0.2041$
+at the three scales, between one and a half and three times those effects, with no
+generative model and no manufactured label. It assumes the genes share enough structure
+for one boundary to serve them all; that holds here, and is an empirical question for any
+other panel.
 
 \subsection{Better than training per gene, not better than what laboratories use}
 \label{sec:results-external}
 
-Fitting across genes is the better of the two ways to train on these labels. That is
-a narrower claim than it may sound, and a laboratory deciding what to run needs the
-comparison it does not make: against the predictors it could use instead. We scored
-fifteen published predictors that were never fitted to clinical labels, and sixteen that
-were, on the same held-out variants under the same per-gene measure
-(Table~\ref{tab:external}).
+A laboratory deciding what to run needs a comparison the estimator result does not make:
+against the predictors it could use instead. We scored fifteen published predictors never
+fitted to clinical labels, and sixteen that were, on the same held-out variants under the
+same per-gene measure (Table~\ref{tab:external}).
 
 \input{sections/generated/05_external_generated}
 
-The pooled classifier loses that comparison. Eleven of the fifteen predictors trained
-without clinical labels rank variants better within genes, and it beats only two of them.
-The strongest are AlphaMissense \citep{cheng2023alphamissense} at 0.9494, on the 87\% of
-variants it covers, PoET \citep{truong2023poet} at 0.9393 and TranceptEVE
-\citep{notin2022trancepteve} at 0.9317, against 0.86 to 0.87 for the pooled classifier on
-the same variants; EVE
-\citep{frazer2021eve}, GEMME \citep{laine2019gemme} and CADD \citep{rentzsch2019cadd}
-also clear it by more than 0.05 ($p < 10^{-6}$ for each). The pooled classifier's 0.8615
-is closer to ESM1b's 0.8955, a language-model score that, like our own zero-shot score,
-needed no labels. Predictors fitted on curated clinical labels score higher still, up to
-0.9879, but they may have been trained on these very test variants, and we read them as a
-ceiling rather than as competitors.
+The pooled classifier loses. Eleven of the fifteen label-free predictors rank variants
+better within genes, and it beats only two. The strongest are AlphaMissense
+\citep{cheng2023alphamissense} at 0.9494, on the 87\% of variants it covers, PoET
+\citep{truong2023poet} at 0.9393 and TranceptEVE \citep{notin2022trancepteve} at 0.9317,
+against 0.86 to 0.87 for the pooled classifier on the same variants; EVE
+\citep{frazer2021eve}, GEMME \citep{laine2019gemme} and CADD \citep{rentzsch2019cadd} also
+clear it by more than 0.05 ($p < 10^{-6}$ for each). Predictors fitted on curated clinical
+labels score higher still, up to 0.9879, but may have been trained on these test variants;
+we read them as a ceiling rather than as competitors.
 
-The two findings fit together once the question is asked the other way: whether fitting
-across genes adds anything to a strong predictor rather than replacing it. We refitted the
-pooled classifier with each predictor's score as one further feature, mapped to its
-training-split quantile so that outlying scores cannot swamp it, and compared it gene by
-gene with the predictor alone (Table~\ref{tab:stacked}). It never made a predictor worse.
-For ten of thirteen it made it significantly better, from $+0.014$ for EVE to $+0.099$ for
-LRT. The three it could not improve are the three strongest: AlphaMissense ($+0.0003$,
-$p = 0.93$), PoET ($+0.004$, $p = 0.49$) and TranceptEVE ($+0.006$, $p = 0.26$). On this
-benchmark, a dozen labels per gene, pooled, add measurably to a mid-ranked unsupervised
-score and nothing detectable to the best ones.
+The two findings fit together once the question is turned round: does fitting across genes
+add anything to a strong predictor? We refitted the pooled classifier with each
+predictor's score as one further feature, mapped to its training-split quantile so that
+outlying scores cannot swamp it, and compared it gene by gene with the predictor alone
+(Annexure~A.17). It never made a predictor worse. For ten of thirteen it made it
+significantly better, from $+0.014$ for EVE to $+0.099$ for LRT. The three it could not
+improve are the three strongest: AlphaMissense ($+0.0003$, $p = 0.93$), PoET ($+0.004$,
+$p = 0.49$) and TranceptEVE ($+0.006$, $p = 0.26$). At ESM2-650M the pooled classifier
+reaches 0.8971, still significantly worse than six of the fifteen, AlphaMissense by 0.048
+and PoET by 0.042; stacked, it again harms none and adds nothing measurable to any of the
+five strongest (all $p > 0.16$). A dozen labels per gene, pooled, add to a mid-ranked
+unsupervised score and nothing detectable to the best ones, and their share of the result
+shrinks as the representation grows.
 
-The larger encoder narrows the gap without closing it. At ESM2-650M the pooled classifier
-reaches 0.8971, significantly better than four of the fifteen label-free predictors and
-still significantly worse than six, AlphaMissense by 0.048 and PoET by 0.042 on the
-variants each covers. Fitted on top of them it again harms none, and now adds nothing
-measurable to any of the five strongest, AlphaMissense, PoET, TranceptEVE, GEMME and EVE
-(all $p > 0.16$). Everything a stronger encoder gives this classifier it gives through
-the representation; the labels' share of the result shrinks as the representation grows.
-
-\paragraph{When the labels were assigned.} A benchmark whose labels were partly assigned
-with the help of computational predictors could flatter any score resembling those
-predictors. Restricting the held-out set to the 2{,}919 variants whose ClinVar
-classification was last evaluated in 2020 or later (675 genes) leaves the estimator result
-in place: pooling beats per-gene fitting by $+0.146$ ($p = 6 \times 10^{-14}$) and the
+\paragraph{When the labels were assigned.} Labels assigned partly with the help of
+computational predictors could flatter any score resembling them. On the 2{,}919 held-out
+variants whose ClinVar classification was last evaluated in 2020 or later (675 genes),
+pooling still beats per-gene fitting by $+0.146$ ($p = 6 \times 10^{-14}$) and the
 untrained score by $+0.035$ ($p = 0.005$), against $+0.165$ and $+0.034$ on every dated
-variant (Table~\ref{tab:annex-temporal}). The augmentation effects shrink: the twentyfold
-threshold arm gains $+0.039$ ($p = 0.046$) on recently evaluated variants against $+0.056$
-($p = 0.001$) on all dated ones, and the fivefold arm $+0.025$ ($p = 0.18$) against
-$+0.038$ ($p = 0.022$). The dates come from a later ClinVar release than the benchmark, so
-a recent date can postdate the label the benchmark carries, and the older era holds only
-13 evaluable genes; the check can show that a result survives on recent labels, not that
-it would fail on old ones.
-
+variant (Annexure~A.14). The augmentation effects shrink: the twentyfold threshold arm
+gains $+0.039$ ($p = 0.046$) on recently evaluated variants against $+0.056$ ($p = 0.001$)
+on all dated ones, and the fivefold arm $+0.025$ ($p = 0.18$) against $+0.038$
+($p = 0.022$). The dates come from a later ClinVar release than the benchmark, and the
+older era holds only 13 evaluable genes, so the check shows that a result survives on
+recent labels, not that it would fail on old ones.
