@@ -214,10 +214,10 @@ The claims in this paper are falsifiable with the released material, and we stat
 \subsection*{A.10 Redrawing the same experiment}
 \label{sec:results-variance}
 
-Every augmentation number reported so far rests on a single sample. The generator proposes
-substitutions stochastically, so a second draw yields different molecules, a different
-trained model and a different AUROC, and until now the size of that difference was
-unmeasured. We drew three further samples under the neighbour policy at one-fold, each
+Every augmentation number in the one-fold grid rests on a single sample. The generator
+proposes substitutions stochastically, so a second draw yields different molecules, a
+different trained model and a different AUROC, and the one-fold grid alone cannot say how
+large that difference is. We drew three further samples under the neighbour policy at one-fold, each
 generated, filtered, featurised, trained and evaluated exactly as the original, and
 compared all four against the same baseline (Table~\ref{tab:variance}).
 

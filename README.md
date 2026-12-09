@@ -243,13 +243,16 @@ that eventually do reach the clinic are not quietly trained on labels somebody i
 |---|---|
 | **Benchmark** | ProteinGym clinical substitution set — real variants, real labels |
 | **Clinical database** | ClinVar (GRCh38), for the unclassified variants and for label-reliability checks |
-| **AI model** | ESM2, two sizes: 8M parameters and 150M (19× larger) |
-| **Classifier** | Logistic regression on ESM2 embeddings + the zero-shot score |
+| **AI model** | ESM2, three sizes: 8M, 150M (19× larger) and 650M |
+| **Classifier** | Logistic regression on ESM2 embeddings + the zero-shot score; the central comparison repeated with gradient boosting, a random forest and a small neural network |
 | **Compute** | Free Kaggle GPU kernels (Tesla T4). The whole project cost £0 |
 | **Language** | Python 3.11, dependencies via `uv`, 151 automated tests |
 
-Everything is run four ways (`neighbour`/`threshold` × filtered/unfiltered) at both model sizes,
-giving a complete grid, and measured with proper statistics: paired tests gene by gene, and
+Everything is run four ways (`neighbour`/`threshold` × filtered/unfiltered) at 8M and 150M,
+giving a complete grid. At 150M the grid is also run at 5× and 20× augmentation, and two arms
+are regenerated under three further seeds to measure how much one draw of the generator
+matters. At 650M we ran the baseline and the `threshold` arms. All of it is measured with
+proper statistics: paired tests gene by gene, and
 confidence intervals that resample **proteins** rather than variants (variants inside one protein
 are not independent — they share a sequence).
 
@@ -283,6 +286,12 @@ testing, both using `threshold` in the second-sparsest tier (+0.089 and +0.066 a
 larger model only one of the two is still there, at **+0.025** — roughly a quarter of its former
 size — and the other disappears. Real and reproducible, but far smaller than the pooled numbers
 advertised.
+
+> Raising the ratio changes this. At 20×, `threshold` gains **+0.062** per gene at 150M
+> (p = 0.0001), and it and its filtered counterpart are the only results in the study that
+> survive correction across the thirty tests of the pre-registered 1×/5×/20× sweep. Rerun at
+> 650M on the same variants, the gain falls to **+0.023** and is no longer significant. The
+> `neighbour` arms stay flat at every ratio.
 
 **5. Something cheaper works far better.** Stop fitting one classifier *per gene* and fit **one
 classifier across all genes**: **+0.173** AUROC per gene (p = 1e-25) — roughly twice the best
@@ -376,9 +385,11 @@ of every claim we had to correct, including the ones that went against our first
 
 ## 9. Status, and what is still open
 
-Complete: the four-arm grid at both model sizes, the estimator comparison with its cold-start and
-evaluable-gene checks, the label-reliability analysis, the contested-label sensitivity check, and
-the deployment run over 27,794 VUS. The manuscript runs to 23 pages of text and declarations plus three of references; 151 tests pass.
+Complete: the four-arm grid at 8M and 150M; the 1×/5×/20× ratio sweep at 150M; the baseline and
+`threshold` arms at 650M; the estimator comparison with its cold-start and evaluable-gene checks,
+repeated under four classifier families; generation variance from four independent draws each of
+`neighbour` 1× and `threshold` 5×; the label-reliability analysis; the contested-label sensitivity
+check; and the deployment run over 27,794 VUS. The manuscript runs to 23 pages of text and declarations plus three of references; 151 tests pass.
 
 Open, and stated as such in the paper:
 
@@ -386,14 +397,19 @@ Open, and stated as such in the paper:
    with enough held-out variants to judge properly, it is marginal (+0.023, confidence interval
    crosses zero). This is the sharpest open question, and more compute will not settle it — it
    needs a benchmark with deeper per-gene coverage.
-2. **One classifier family.** Everything here is logistic regression. If the per-gene failure is
-   partly an artefact of that choice, the central negative result softens. CPU-only to check.
-3. **Generation variance.** One synthetic sample per rule. A different draw would give a slightly
-   different arm, and that spread is not characterised.
-4. **Ratio sweep.** Only 1× augmentation was run; 5× is untested.
+2. **Generation variance, partly covered.** Four draws of `neighbour` 1× show a per-gene sign
+   that flips between draws; four draws of `threshold` 5× show none. The `threshold` 1× and 20×
+   arms, and every arm at 650M, rest on one draw each.
+3. **Selection.** The 5× `threshold` result was picked as the smallest of twelve p-values, and
+   redrawing it does not correct that. The 20× arms survive correction at 150M but not at 650M.
+4. **No neighbour arms at 650M**, so the policy comparison itself is replicated at two scales,
+   not three.
 5. **One generator.** All generation is ESM2. Evo and other models are cited but unused, so
    "the label, not the sequence" currently rests on one generator's evidence.
 6. **The conservation filter** is specified but unimplemented (needs an MSA download).
+
+No longer open: the classifier-family check (the per-gene estimator loses under all four
+families) and the ratio sweep (1×, 5× and 20× all run).
 
 Before submission: ORCIDs for all three authors, and each author confirming their own line in the
 contributions statement — both tracked in [`COLLABORATION.md`](COLLABORATION.md).
