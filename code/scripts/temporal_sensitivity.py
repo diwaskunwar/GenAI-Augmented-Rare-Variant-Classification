@@ -31,7 +31,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.stats import wilcoxon
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -44,6 +43,7 @@ from models.train_eval import (  # noqa: E402
     pooled_scores,
     safe_auroc,
 )
+from scripts.significance import paired_test  # noqa: E402
 
 RAW = ROOT / "data" / "raw" / "clinvar"
 PROCESSED = ROOT / "data" / "processed"
@@ -112,12 +112,9 @@ def paired(a: dict[str, float], b: dict[str, float]) -> tuple[float, float, int]
     keys = [k for k in a if k in b]
     if len(keys) < 6:
         return (np.nan, np.nan, len(keys))
-    x = np.array([a[k] for k in keys])
-    y = np.array([b[k] for k in keys])
-    diff = x - y
-    p = (float(wilcoxon(x, y, zero_method="wilcox").pvalue)
-         if (diff != 0).sum() >= 6 else np.nan)
-    return (float(diff.mean()), p, len(keys))
+    delta, _, p = paired_test(np.array([a[k] for k in keys]),
+                              np.array([b[k] for k in keys]))
+    return (delta, p, len(keys))
 
 
 def main() -> None:

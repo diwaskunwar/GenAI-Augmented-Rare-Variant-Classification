@@ -510,6 +510,19 @@ def ratio_replicates() -> None:
         print(f"only {len(trained)} draw(s) trained; no spread computed", flush=True)
 
 
+def ratio20_redraw(seed: int) -> None:
+    """One further draw of the threshold policy at twentyfold.
+
+    The twentyfold threshold arms are the only results in the study that survive
+    correction, and they rest on one draw each. One draw is roughly 7.7 hours of
+    generation and featurisation, so three do not fit a twelve-hour session; each draw is
+    its own stage and its own kernel, and they run side by side. Training and the paired
+    tests run afterwards on the laptop, which holds every other arm already.
+    """
+    link_mounted()
+    generate(f"threshold_20x_seed{seed}", "threshold", 20, seed)
+
+
 def ratio20() -> None:
     """The twentyfold arm, which is the third point C4's prediction was registered on.
 
@@ -754,6 +767,8 @@ run_stage("temporal", temporal)
 # Generation before training: an arm must exist before it can be fitted, and in a kernel
 # that does both, any other order would score the previous kernel's arms as this one's.
 run_stage("ratio20", ratio20)
+for _seed in (1, 2, 3):
+    run_stage(f"ratio20_seed{_seed}", lambda s=_seed: ratio20_redraw(s))
 run_stage("train_arms", train_arms)
 run_stage("stats", stats)
 

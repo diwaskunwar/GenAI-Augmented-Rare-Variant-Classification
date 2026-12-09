@@ -41,10 +41,13 @@ kg() { uv run kaggle "$@"; }
 
 USER_SLUG="${KAGGLE_USERNAME:-witcherrr}"
 DATASET="${USER_SLUG}/rare-variant-extras-inputs"
-KERNEL="${USER_SLUG}/rare-variant-extras"
+# KERNEL_TAG gives a run its own kernel, so independent stages (one twentyfold draw each)
+# can run at the same time instead of one push replacing the other.
+KERNEL_NAME="rare-variant-extras${KERNEL_TAG:+-$KERNEL_TAG}"
+KERNEL="${USER_SLUG}/${KERNEL_NAME}"
 STAGE="$HERE/kaggle_extras_data"
 KERNELDIR="$HERE/kaggle_extras"
-OUTDIR="$HERE/kaggle_extras_output"
+OUTDIR="$HERE/kaggle_extras_output${KERNEL_TAG:+_$KERNEL_TAG}"
 STAGES="${STAGES:-families,seeds,ratio}"
 # Which encoder's features this run trains on. It selects the staging directory below
 # and every path and arm tag inside the kernel, so the two scales cannot mix in a table.
@@ -167,7 +170,7 @@ push_kernel() {
   # Kaggle does not carry the caller's environment into a kernel, so STAGES is baked into
   # a copy of the script at push time rather than exported. The copy is what gets pushed;
   # the committed run.py keeps its own default.
-  local build="$HERE/.kaggle_extras_build"
+  local build="$HERE/.kaggle_extras_build${KERNEL_TAG:+_$KERNEL_TAG}"
   rm -rf "$build"; mkdir -p "$build"
   sed -e "s|^STAGES = os.environ.get(\"STAGES\", \"[^\"]*\")|STAGES = os.environ.get(\"STAGES\", \"$STAGES\")|" \
       -e "s|^SCALE = os.environ.get(\"SCALE\", \"[^\"]*\")|SCALE = os.environ.get(\"SCALE\", \"$SCALE\")|" \
@@ -184,7 +187,7 @@ push_kernel() {
   cat > "$KERNELDIR/kernel-metadata.json" <<JSON
 {
   "id": "$KERNEL",
-  "title": "rare variant extras",
+  "title": "${KERNEL_NAME//-/ }",
   "code_file": "run.py",
   "language": "python",
   "kernel_type": "script",

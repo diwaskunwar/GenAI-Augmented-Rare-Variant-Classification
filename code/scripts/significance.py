@@ -57,6 +57,27 @@ def per_protein_auroc(test: dict, scores: np.ndarray) -> dict[str, float]:
     return out
 
 
+def paired_test(arm: np.ndarray, base: np.ndarray) -> tuple[float, int, float]:
+    """Mean paired difference, number of genes that changed, and the Wilcoxon p-value.
+
+    The differences are rounded before ranking. Per-gene AUROC lives on a grid of
+    1/(n_pos * n_neg), so two genes that moved by the same step should tie. Floating
+    point breaks those ties: 0.5 - 0.4 and 0.3 - 0.2 differ in the last bit, and
+    averaging identical seed fits moves values by ~1e-16. Broken ties change the ranks
+    and so the p-value while leaving the delta untouched, which is how one arm came to
+    report two different p-values in two tables. Rounding at 1e-10 sits far below any
+    real AUROC step, so it restores the ties without merging distinct values.
+
+    The delta is the mean over every gene passed in, unchanged genes included; the count
+    is of changed genes only, since the signed-rank test discards zeros.
+    """
+    diff = np.round(np.asarray(arm, float) - np.asarray(base, float), 10)
+    n_changed = int(np.sum(diff != 0))
+    delta = float(np.mean(diff))
+    p = float(wilcoxon(diff, zero_method="wilcox").pvalue) if n_changed >= 6 else np.nan
+    return delta, n_changed, p
+
+
 def bootstrap_ci(test: dict, scores: np.ndarray, mask: np.ndarray,
                  n_boot: int, rng: np.random.Generator) -> tuple[float, float]:
     """Percentile CI for pooled AUROC, resampling proteins with replacement.
@@ -148,11 +169,7 @@ def main() -> None:
                 if len(keep) >= 6:
                     b = np.array([base[k] for k in keep])
                     a = np.array([arm[k] for k in keep])
-                    diff = a - b
-                    n_pairs = int(np.sum(diff != 0))
-                    delta = float(np.mean(diff))
-                    if n_pairs >= 6:
-                        p = float(wilcoxon(a, b, zero_method="wilcox").pvalue)
+                    delta, n_pairs, p = paired_test(a, b)
 
             rows.append({
                 "arm": name, "tier": tier,

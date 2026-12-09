@@ -10,7 +10,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from scripts.significance import bootstrap_ci, per_protein_auroc
+from scripts.significance import bootstrap_ci, paired_test, per_protein_auroc
 
 
 def make_test(n_proteins: int, per_protein: int, separable: bool, seed: int = 0) -> dict:
@@ -91,3 +91,25 @@ def test_pooled_and_per_protein_can_disagree():
     assert pooled > 0.5, pooled
     assert per_gene < 0.5, per_gene
     assert pooled - per_gene > 0.5, "the two averages should disagree sharply here"
+
+
+def test_paired_p_value_does_not_depend_on_float_noise_from_seed_averaging():
+    # Per-gene AUROC sits on a coarse grid, so many genes move by the same step and
+    # should tie. Averaging three identical seed fits perturbs the last bit; the
+    # p-value must not move with it. Before the fix one arm reported p = 0.0065 in one
+    # table and p = 0.0078 in another from exactly this.
+    rng = np.random.default_rng(1)
+    k = rng.integers(2, 12, 1003)
+    base = rng.integers(0, k + 1) / k
+    arm = np.clip(base + rng.choice([0, 0, 0, 1, -1, 2, 1], 1003) / k, 0, 1)
+    avg3 = lambda x: np.array([np.mean([v, v, v]) for v in x])  # noqa: E731
+    assert (avg3(arm) != arm).any(), "fixture must actually perturb some values"
+    assert paired_test(arm, base) == paired_test(avg3(arm), avg3(base))
+
+
+def test_paired_delta_averages_over_unchanged_genes_too():
+    arm = np.array([0.6, 0.5, 0.5, 0.5, 0.7, 0.8, 0.9, 0.6])
+    base = np.array([0.5, 0.5, 0.5, 0.5, 0.6, 0.7, 0.8, 0.5])
+    delta, n_changed, _ = paired_test(arm, base)
+    assert n_changed == 5
+    assert delta == pytest.approx(0.5 / 8)
