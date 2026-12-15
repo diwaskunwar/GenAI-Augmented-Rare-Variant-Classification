@@ -40,7 +40,7 @@ pdf() {  # pdf <texfile> <destination>
 docx() {  # docx <texfile> <destination>
   "$PANDOC" "$1.tex" --from=latex --to=docx \
     --bibliography=references.bib --citeproc --csl=template/apa.csl \
-    --metadata reference-section-title="References" \
+    --metadata reference-section-title="References" --metadata link-citations=true \
     --lua-filter=unnumber-paragraphs.lua --lua-filter=figures-png.lua \
     --reference-doc=template/reference-submission.docx \
     --resource-path=.:figures:../../code/results/figures \
@@ -57,7 +57,7 @@ mkdir -p .aux
 cp .aux/main.pdf "$MS/manuscript.pdf"; echo "    manuscript.pdf"
 "$PANDOC" main.tex --from=latex --to=docx \
   --bibliography=references.bib --citeproc --csl=template/apa.csl \
-  --metadata reference-section-title="References" \
+  --metadata reference-section-title="References" --metadata link-citations=true \
   --number-sections --lua-filter=unnumber-paragraphs.lua --lua-filter=figures-png.lua \
   --reference-doc=template/reference-submission.docx \
   --resource-path=.:figures:../../code/results/figures \
