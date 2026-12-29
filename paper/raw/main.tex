@@ -17,12 +17,12 @@
 \graphicspath{{figures/}{../../code/results/figures/}}
 
 % Journal-style run-in paragraph headings.
-\titleformat{\paragraph}[runin]{\normalfont\bfseries}{}{0pt}{}[.]
+\titleformat{\paragraph}[runin]{\normalfont\bfseries}{}{0pt}{}
 \titlespacing*{\paragraph}{0pt}{1.2ex}{1em}
 
 \title{The Label, Not the Sequence: Locating the Failure Mode of\\
        Generative Data Augmentation for Rare-Variant Classification}
-\author{Diwas Kunwar\textsuperscript{1} \and Anil Bhusal\textsuperscript{2} \and Shashwot Rimal\textsuperscript{3}}
+\author{Diwas Kunwar\textsuperscript{1} \and Shashwot Rimal\textsuperscript{2} \and Anil Bhusal\textsuperscript{3}}
 \date{\today}
 
 \begin{document}
@@ -36,8 +36,8 @@
 \raggedright\normalsize
 
 \textbf{Affiliations.}\ \ \textsuperscript{1}Artificial intelligence engineering,
-independent researcher, Kathmandu, Nepal. \textsuperscript{2}Pharmaceutical sciences
-(B.Pharm), independent researcher, Kathmandu, Nepal. \textsuperscript{3}Independent
+independent researcher, Kathmandu, Nepal. \textsuperscript{2}Independent researcher,
+Kathmandu, Nepal. \textsuperscript{3}Pharmaceutical sciences (B.Pharm), independent
 researcher, Kathmandu, Nepal.
 
 \smallskip
@@ -55,15 +55,15 @@ classification, draw on both.
 Email: \texttt{diwas.kuwar@gmail.com}.
 
 \smallskip
-\textbf{Co-authors.}\ \ Anil Bhusal, B.Pharm; Shashwot Rimal.
+\textbf{Co-authors.}\ \ Shashwot Rimal; Anil Bhusal, B.Pharm.
 
 \smallskip
 \textbf{Article type.}\ \ Research article.
 
 \smallskip
-\textbf{Word count.}\ \ 7{,}135 words in the main text, Background through Conclusions,
+\textbf{Word count.}\ \ 7{,}464 words in the main text, Background through Conclusions,
 excluding the abstract, references, tables, figure legends, declarations and annexure.
-Abstract 350 words.
+Abstract 349 words.
 
 \smallskip
 \textbf{Declarations summary.}\ \ The authors declare no competing interests. This
@@ -95,36 +95,35 @@ appear under \emph{Statements and Declarations}.
 % ---------------------------------------------------------------- structured abstract
 \begin{abstract}
 \noindent\textbf{Background}\quad
-Variants of uncertain significance are the usual outcome of clinical sequencing in rare
-disease genes, and the obstacle is labelled data: in a standard benchmark the median
-protein carries fourteen classified variants. Generative protein language models promise a remedy by synthesising
-training variants, and the risk usually attached is that they produce implausible
-sequences. We argue it lies elsewhere: a synthetic variant carries no observed label, so a
-rule manufactures one, and unlike a sequence that label cannot be inspected or filtered.
+In rare disease genes, clinical sequencing usually returns a variant of uncertain
+significance, and the main obstacle is a shortage of labelled data: the median protein in a standard
+benchmark has fourteen classified variants. Generative protein language
+models could help by synthesising training variants, and the usual concern is implausible
+sequences. We argue the main risk is elsewhere: a synthetic variant has no observed label, so a rule has to
+assign one, and that label, unlike the sequence, cannot be inspected or filtered.
 
 \noindent\textbf{Results}\quad
-We isolate the labelling step: generated sequences, embeddings and model scores are held
-identical across conditions and only the labelling rule varies.
-Two defensible rules disagree on 49.9\% of the labels they assign the same molecules at
-ESM2-8M and 30.6\% at ESM2-150M, four fifths of it one rule calling pathogenic what the
-other calls benign. Pooling variants across genes reports $+0.064$ in the sparsest tier where the
-per-gene task it serves reports $-0.024$, in a tier whose median protein offers two test
-variants. At a twentyfold ratio one rule raises mean per-gene AUROC by $+0.062$, the only
-augmentation effect to survive Bonferroni correction over the pre-registered sweep. It does
-not transfer: at ESM2-650M, on the same variants, it falls to $+0.026$, the other rule
-becomes the one that helps, and nothing survives correction. Fitting one classifier across
-all genes rather than one per gene improves per-gene discrimination by $+0.174$ at
-ESM2-150M and $+0.204$ at ESM2-650M, and holds when the scored gene contributes no
-labels. It still trails published predictors trained without clinical labels:
-AlphaMissense, PoET and EVE reach 0.92 to 0.95 against its 0.86, and pooling on top of the
-strongest adds nothing measurable.
+We isolated the labelling step by holding generated sequences, embeddings and model scores
+identical across conditions and varying only the labelling rule. Two defensible rules
+disagreed on 49.9\% of the labels they assigned to the same molecules at ESM2-8M and
+30.6\% at ESM2-150M; in four fifths of cases one rule called pathogenic what the
+other called benign. Pooled across genes, the sparsest tier gained $+0.064$, whereas the per-gene task it serves showed $-0.024$; the median protein in
+that tier has two test variants. At a twentyfold ratio one rule raised mean per-gene AUROC
+by $+0.062$, the only augmentation effect to survive Bonferroni correction over the
+pre-registered sweep. It did not transfer: at ESM2-650M, on the same variants, it fell to
+$+0.026$, the other rule became the helpful one, and nothing survived correction. Fitting
+one classifier across all genes instead of one per gene improved per-gene discrimination
+by $+0.174$ at ESM2-150M and $+0.204$ at ESM2-650M, including when the scored gene
+contributed no labels. It still trailed published predictors trained without clinical
+labels: AlphaMissense, PoET and EVE reach 0.92 to 0.95 against 0.86, and pooling on top of
+the strongest added nothing measurable.
 
 \noindent\textbf{Conclusions}\quad
-Whether generative augmentation helps is decided by the labelling rule rather than by
-sequence realism, and no sequence filter can inspect a manufactured label. Pooling
-across genes flatters augmentation, and the genes that most need help supply too few
-held-out variants to evaluate. Where labels are scarce, sharing those that exist across
-genes is a better use of them than manufacturing more, and an established unsupervised
+Whether generative augmentation helps depends on the labelling rule and not on sequence
+realism, and no sequence filter can inspect a manufactured label. Pooling across genes
+makes augmentation look better than it is, and the genes that most need help provide too
+few held-out variants to evaluate. When labels are scarce, sharing existing labels across
+genes uses them better than manufacturing new ones, and an established unsupervised
 predictor is a better starting point than either.
 \end{abstract}
 

@@ -1,0 +1,37 @@
+% 05_conclusions
+\section{Conclusion}
+\label{sec:conclusions}
+
+Rare-variant classification has a circular problem at its center: the genes that most need
+a predictor are the genes with fewest labels to build one. Generative augmentation offers
+a way out, and the objection usually raised against it is that these models hallucinate
+sequences. Our results put the risk elsewhere. A synthetic variant arrives without a
+label; a rule supplies one, and a supplied label leaves nothing to inspect. With
+sequences, embeddings, and zero-shot scores held bit-for-bit identical, two defensible
+rules disagreed on 49.9\% of the same molecules at ESM2-8M and 30.6\% at ESM2-150M,
+overwhelmingly in one direction. The sequences were never the variable.
+
+Whether augmentation helps is decided in the labeling step, which no sequence filter can
+inspect and which this literature documents least. Two measurement problems compound it:
+pooling variants across genes reports gains the per-gene task does not have, and the
+sparsest genes supply too few held-out variants to evaluate individually at all. One arm
+does better: at a twentyfold ratio, the threshold rule raises the mean per-gene AUROC by
+$+0.062$, and it and its filtered counterpart alone clear a correction for the
+36 tests of the pre-registered sweep. At ESM2-650M, it falls to $+0.026$ and out
+of significance. It is real where it was measured, and not something a laboratory should
+expect to keep.
+
+Generative augmentation is therefore not ready for this use. Adopted on the strength of a
+pooled tier-level improvement, it would have done nothing, gene by gene, for 138 of 187
+genes and made 27 of them worse. The arm that worked was identifiable only by running
+its counterpart on identical molecules and finding nothing, an experiment a laboratory
+will not run and the published record does not supply.
+
+The alternative that works is unglamorous and partial. Fitting one classifier across the
+panel's existing labels beats fitting one per gene by a wider margin than augmentation
+achieved anywhere, and the margin grows with the encoder scale. Yet however it is fitted, a
+classifier trained on these labels still ranks variants below the best published
+unsupervised predictors and adds nothing measurable on top of them. The evidence supports
+the reverse of the order in which this literature reaches for tools: an established
+unsupervised predictor first, labels borrowed across genes to refine a weaker one, and
+manufactured labels last.

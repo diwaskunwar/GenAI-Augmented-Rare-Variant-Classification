@@ -1,0 +1,122 @@
+# Copy-edits for the IEEE build only, taken from IEEE's own language check (Enago report,
+# 2026-12-29). One edit per line: text-before ¦ flagged text ¦ replacement ¦ text-after.
+# make_ieee.py finds each place by its surrounding words and applies it to sections_ieee/;
+# the canonical sections/ are not touched. Suggestions that would change meaning, that
+# came from stripped LaTeX, or that concern the policy name "neighbour" were left out.
+, and for rare disease genes¦ this¦, this¦ is the most common result a
+fication is also provisional¦, because¦ because¦ many such variants are late
+the median protein has only ¦fourteen¦14¦ classified variants.
+Among these models¦ ESM2¦, ESM2¦ lin2023esm2 is the most wid
+dd, REVEL ioannidis2016revel¦ and¦, and¦ MVP qi2021mvp, combine many
+ection~sec:results-external)¦, because¦ because¦ advice on training with a d
+In our view¦ the¦, the¦ more serious weakness lies 
+compared with known variants¦ and¦, and¦ tested against a substituti
+In other fields¦ this¦, this¦ practice has a name.
+ same manufactured molecules¦, and¦ and¦ of how far that difference 
+ whose sequences, embeddings¦ and¦, and¦ zero-shot scores have been 
+In ¦thirty-six¦36¦ filtered/unfiltered pairs c
+or 12.1% of matched variants¦ the¦, the¦ laboratories submitting to 
+ at ESM2-8M, by at ESM2-150M¦ and¦, and¦ by at ESM2-650M, two to thr
+scores variants, embeds them¦ and¦, and¦ generates new ones (Fig.~fi
+are made within each protein¦, because¦ because¦ the clinical task is a new 
+sifications of pathogenicity¦ while¦, while¦ the benchmark gives each a 
+for disruptive substitutions¦ while¦, while¦ every metric here assumes h
+e every metric here assumes ¦higher¦that higher¦ means pathogenic, so it is 
+ protein’s training variants¦ we¦, we¦ propose new single substitu
+tribution restricted to the ¦twenty¦20¦ standard amino acids.
+Under threshold¦ the¦, the¦ label comes from thresholdi
+utated sequences, embeddings¦ and¦, and¦ zero-shot scores are compar
+At ESM2-650M¦ only¦, only¦ the threshold sets were fea
+ a table holds several tests¦ we¦, we¦ give uncorrected-values and
+AUROC: in a two-variant gene¦ a¦, a¦ pathogenic and a benign sco
+Before this rule¦ the¦, the¦ same arm’s per-gene change 
+ngside the augmentation arms¦ we¦, we¦ compare how the classifier 
+ntity of the two policy arms¦ and¦, and¦ resumable feature extractio
+share one test set, one seed¦ and¦, and¦ one feature extraction.
+ing, the position-wise delta¦ and¦, and¦ the zero-shot score: the cl
+From 150M to 650M¦ the¦, the¦ untrained score gains while
+The representation improves¦ and¦, and¦ the classifier cannot use i
+We verified ¦the¦that the¦ two arms’ generated sequenc
+erated sequences, embeddings¦ and¦, and¦ zero-shot scores bit-for-bi
+embeddings and zero-shot scores¦ bit¦ were bit¦-for-bit identical before evaluating
+On those identical molecules¦ the¦, the¦ two policies assign differe
+Across all ¦thirty-six¦36¦ filtered/unfiltered pairs i
+oteins improved, 27 worsened¦ and¦, and¦ 138 were unchanged ().
+Here¦ it¦, it¦ points the wrong way.
+er-gene changes are negative¦ and¦, and¦ the fourth is.
+ultra_sparse tier’s variants¦, and¦ and¦ averaged over per-gene AURO
+ protein has more than three¦ and¦, and¦ 98% have two or fewer, so a
+ed design holds: at fivefold¦ both¦, both¦ policies propose the same 5
+propose the same 54{,}152 molecules¦ and¦, and¦ the filters retain the same
+ survive correction for the ¦twelve¦12¦ tests of that table: Bonfer
+ falls to 0.7713 from 0.7859¦ while¦, while¦ the paired per-gene test ca
+None of the ¦twenty-four¦24¦ tests clears Bonferroni () 
+ a test specified in advance¦, and¦ and¦ is substantially smaller at
+34 genes improve, 105 worsen¦ and¦, and¦ 564 are unchanged, so the mean
+At ESM2-150M¦ the¦, the¦ pooled estimator gains macr
+At ESM2-8M¦ the¦, the¦ same comparisons give () an
+e sparsest tier at ESM2-150M¦ the¦, the¦ advantage is larger still,.
+At ESM2-650M¦ it¦, it¦ is (95% CI to;), and it hol
+Against the untrained score¦ its¦, its¦ margin falls to (), the int
+At ESM2-8M over 120 genes¦ the¦, the¦ direction repeats, (); on g
+ the 1{,}003 evaluable genes¦ the¦, the¦ correlation between trainin
+ds here; for any other panel¦ it¦, it¦ is an empirical question.
+We scored ¦fifteen¦15¦ published predictors never 
+er fitted to clinical labels, and¦ sixteen¦ 16¦ that were, on the same held
+oET truong2023poet at 0.9393¦ and¦, and¦ TranceptEVE notin2022trance
+021eve, GEMME laine2019gemme¦ and¦, and¦ CADD rentzsch2019cadd also 
+For ¦ten of thirteen¦10 of 13¦ it made it significantly be
+rongest, AlphaMissense, PoET¦ and¦, and¦ TranceptEVE.
+At ESM2-650M¦ the¦, the¦ pooled classifier reaches 0
+, belong to the other policy¦ and¦, and¦ grow with the ratio at fixe
+With sequences, embeddings¦ and¦, and¦ zero-shot scores held bit-f
+Of ¦thirty-six¦36¦ filtered/unfiltered pairs, 
+ro, rescued none of the nine¦ and¦, and¦ made five worse.
+We predicted ¦AUROC¦that AUROC¦ would rise to an optimum an
+On all tiers combined¦ the¦, the¦ threshold policy rises,, at
+Of the ¦twelve¦12¦ series (two policies by two
+e~A.6); in the sparsest tier¦ it¦, it¦ does not.
+ence can be scored, compared¦ and¦, and¦ run past a substitution mat
+tation has not imported them¦, because¦ because¦ it rarely treats labelling 
+ts-external places it below ¦eleven of fifteen¦11 of 15¦ published predictors that n
+nd below AlphaMissense, PoET¦ and¦, and¦ TranceptEVE by 0.07 to 0.08
+, the filtered threshold arm¦ and¦, and¦ the ESM2-650M arms rest on 
+ts, per-gene AUROC is 0, 0.5¦ or¦, or¦ 1, and can turn on a score 
+Labels, proxies¦ and¦, and¦ predictors.
+likely to behave differently¦, because¦ because¦ conservation is evidence ab
+etter: at a twentyfold ratio¦ the¦, the¦ threshold rule raises mean 
+o the threshold rule raises ¦mean¦the mean¦ per-gene AUROC by, and it a
+ clear a correction for the ¦thirty-six¦36¦ tests of the pre-registered
+At ESM2-650M¦ it¦, it¦ falls to and out of signifi
+s are pinned with a lockfile¦ and¦, and¦ correctness is covered by 1
+n participants, human tissue¦ or¦, or¦ animals were involved and n
+sue or animals were involved¦ and¦, and¦ no individual-level data wa
+ipeline, ran the experiments¦ and¦, and¦ drafted the manuscript. S.R
+iners of ProteinGym, ClinVar¦ and¦, and¦ ESM for making their resour
+cy in the public, commercial¦ or¦, or¦ not-for-profit sectors.
+aselines use ESM2 as both ¦zero¦a zero¦-shot scorer and featu
+Under neighbour¦ the¦, the¦ variant inherits the la
+At the larger ratios¦ the¦, the¦ controlled design holds: at
+In clinical genetics¦ a¦, a¦ large share of sequen
+Across the proteome¦ this¦, this¦ score separates known
+ applies the same idea at ¦genome¦the genome¦ scale.
+volutionary or structural ¦constraint¦constraints¦.
+ve augmentation fails, we ¦would expect¦expect¦ it to fail at the lab
+¦The present¦This¦ study provides all th
+human proteins, each labelled ¦Pathogenic or Benign¦as pathogenic or benign¦ (32{,}000 / 30{,}727
+s a measure that does not ¦need¦require¦ independent sources: 
+neighbour arm summarised¦ two¦ in two¦ ways: pooled over the
+¦So¦Thus,¦ the arm with the larg
+At ¦the larger¦larger¦ ratios, the controlle
+gree the other way round: ¦pooled¦the pooled¦ AUROC falls to 0.7713
+ged through the pipeline, ¦give¦yield¦ per-gene gains of
+eplication failure across ¦encoder¦the encoder¦ scale rather than a q
+UROC under four estimators¦, at¦ at¦ each encoder scale
+ fitted to clinical labels¦, and¦ and¦ 16 that were, on the 
+iant and its wild type in ¦protein¦the protein¦ language model embedd
+t the fragility, which is ¦one more¦another¦ reason the sparsest t
+homology'' is approximated by¦ labelled¦ the labelled¦-variant count, for
+ds per-protein alignments ¦we¦that we¦ could not retrieve an
+The arm that ¦did work¦worked¦ was identifiable only
+ that works is unglamorous¦, and¦ and¦ partial.
+and the margin grows with ¦encoder¦the encoder¦ scale.

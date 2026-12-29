@@ -1,0 +1,429 @@
+% 08_annexure
+\appendix
+\section*{Annexure}
+\addcontentsline{toc}{section}{Annexure}
+\label{sec:annexure}
+\renewcommand{\thetable}{A\arabic{table}}
+% hyperref builds its anchors from \theHtable, which is unaffected by the line above, so
+% resetting the counter would mint a second @table.1 and warn on every annexure table.
+\renewcommand{\theHtable}{annex.\arabic{table}}
+\setcounter{table}{0}
+
+This annexure holds material that supports the body without belonging in it. Sections
+A.1 to A.3 give the complete tables behind the headline comparisons; A.4 to A.8 are the
+robustness checks whose conclusions the text quotes; A.9 and A.10 follow the method onto
+unlabeled variants and through one gene; A.11 to A.13 say what it cost, what went wrong
+and how a reader could overturn it. Every table here is generated from the result files
+by \texttt{paper/make\_results.py}; none is transcribed.
+
+\subsection*{A.1 Every arm, at the larger encoder}
+
+Section~\ref{sec:results} reports the arms that bear on a claim. Table~\ref{tab:annex-arms}
+gives all of them. The quantities are pooled within tier, the measurement
+Section~\ref{sec:artefact} argues should not be read as a per-gene effect. They appear
+anyway, because the gap between this table and the paired tests is itself one of the
+paper's results and a reader should be able to see both.
+
+\input{sections_ieee/generated/08_annex_arms_generated}
+
+\subsection*{A.2 Baselines, the smaller encoder and the pooled view}
+
+The baseline table at ESM2-150M, and the four-arm grid repeated from ESM2-8M. The main
+text reports the trend across all three encoder scales
+(Supplementary Table~S1); these are the per-scale tables behind it, with the
+one-fold grid at ESM2-8M scored the way this literature usually scores it and the
+scarcity it was run against.
+
+\input{sections_ieee/generated/05_results_generated}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=364.5pt]{fig4_arm_effects}
+\caption{The four one-fold arms scored the way this literature usually scores them:
+AUROC over all variants of a tier, pooled across genes. Read this way, augmentation
+appears to help most where labels are scarcest, and the labeling policy appears to
+decide how much. Fig.~\ref{fig:artefact} in the main text shows what the same arms do when each gene is
+scored separately and the genes are then averaged.}
+\label{fig:arm-effects}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=410.6pt]{fig2_scarcity}
+\caption{The scarcity this study is about. (a) Labeled variants per protein in the
+benchmark; the median protein carries fourteen. (b) Proteins and variants do not sit in
+the same tiers: the two sparsest tiers hold most of the proteins and a minority of the
+labels, so a method evaluated by pooling variants is scored mostly on genes that are not
+scarce.}
+\label{fig:scarcity}
+\end{figure*}
+
+\input{sections_ieee/generated/05_scale_generated}
+
+\input{sections_ieee/generated/05_replication_generated}
+
+\subsection*{A.3 Paired tests at the one-fold ratio}
+
+The complete one-fold grid is twelve comparisons, four arms across three tiers, each with
+its paired per-gene test and bootstrap interval; the table prints the eight in the two
+sparse tiers, which are the ones the body discusses. Two reach nominal significance, both
+in the sparse tier under the threshold rule, and neither survives correction for the
+twelve tests.
+
+\input{sections_ieee/generated/05_significance_generated}
+
+\subsection*{A.4 Does the central result depend on logistic regression?}
+
+Every supervised number in the body comes from one estimator. If the per-gene failure were
+a property of that choice rather than of the regime, the central negative result would be
+much weaker. Tables~\ref{tab:annex-families} and~\ref{tab:annex-families-min4} repeat the
+comparison under a linear model, two tree ensembles and a small neural network, both on all
+genes with a defined per-gene AUROC and on the 311 genes with at least four held-out
+variants. Of those 311, the 279 with both classes present are the ones a per-gene AUROC
+exists for and the ones the paired tests run over; that is the figure
+Section~\ref{sec:results-estimator} quotes.
+
+\input{sections_ieee/generated/08_annex_families_generated}
+
+The pooled estimator leads under every family, by $+0.13$ to $+0.30$, with $p$ below
+$10^{-7}$ in all eight comparisons. The conclusion in Section~\ref{sec:results-estimator}
+is therefore a property of fitting a classifier to roughly a dozen labeled points in a
+space of several hundred dimensions, not of the particular classifier used.
+
+One row of those tables is deliberately not claimed in the body. The margin of the pooled
+estimator over the \emph{untrained} zero-shot score, restricted to evaluable genes, is
+positive under all four families, but its $p$-value runs from 0.001 to 0.066: the neural
+network and gradient boosting clear conventional significance, logistic regression and the
+random forest do not. A result that depends on which of four arbitrary estimators was
+chosen is not a result, and we report the comparison rather than resolve it. The two tree
+ensembles and the network are not bit-for-bit reproducible across machines, and their rows
+moved by up to 0.012 when recomputed; the logistic-regression rows did not move.
+
+\subsection*{A.5 Redrawing the same experiment}
+\label{sec:results-variance}
+
+Every augmentation number in the one-fold grid rests on a single sample. The generator
+proposes substitutions stochastically, so a second draw yields different molecules, a
+different trained model and a different AUROC, and the one-fold grid alone cannot say how
+large that difference is. We drew three further samples under the neighbour policy at one-fold, each
+generated, filtered, featurized, trained and evaluated exactly as the original, and
+compared all four against the same baseline (Table~\ref{tab:variance};
+Table~\ref{tab:annex-variance} gives the extremes behind it).
+
+The tier-level quantities are stable. The \texttt{ultra\_sparse} gain reproduces at
+$+0.043 \pm 0.004$ across four draws, a range of 0.009. That is reassuring for the
+descriptive claim that pooled augmentation appears to help in that tier. The per-gene
+quantity is not stable: its mean is $-0.005$ with a standard deviation of 0.005, and its
+sign changes between draws. One of the four samples reports augmentation helping the
+typical gene; the other three report it hurting.
+
+Benchmark comparisons that vary only the training seed are known to understate the
+variance that matters, because the larger sources sit in data sampling rather than in
+optimization \citep{bouthillier2021variance}. That is exactly the situation here, in an
+acute form: the estimator contributes no variance at all, and the data sampling is the
+generator itself.
+
+This is worth stating precisely, because it is a stronger statement than a large $p$-value.
+A non-significant result says the data cannot distinguish the effect from zero. A sign that
+flips under resampling of the generator says that the experiment, rerun with nothing
+changed but a random seed, would have reported the opposite direction. Any single-draw
+per-gene claim in this literature --- including the one this study would have made had we
+stopped at one sample --- carries that exposure whether or not it is acknowledged.
+
+The measurement also puts the one-fold threshold result in proportion. The $+0.0248$ that
+the unfiltered \texttt{threshold} arm retains in \texttt{sparse} at ESM2-150M is roughly
+five times the largest draw-to-draw standard deviation observed here, so it stands clear of
+generator resampling noise. That is the comparison that licenses reporting it at all.
+
+The same check was then applied to the two larger effects. The fivefold threshold arm was
+redrawn three times (Tables~\ref{tab:ratio-replication} and~\ref{tab:ratio-draws}): its per-gene gain reproduces as
+$+0.0398$, $+0.0402$, $+0.0386$ and $+0.0387$, with no tier changing sign. The twentyfold
+threshold arm, the only augmentation result that survives correction, was redrawn three
+times as well (Supplementary Table~S2 in the main text): its gain on all genes runs
+from $+0.0561$ to $+0.0652$, at $p \leq 0.0003$ in every draw, and every tier stays
+nominally significant in every draw. Neither effect is an accident of one sample. Redrawing
+cannot address selection, which is the remaining weakness of the fivefold arm
+(Section~A.13).
+
+\input{sections_ieee/generated/05_variance_generated}
+
+\input{sections_ieee/generated/08_annex_variance_generated}
+
+For the per-gene measure the range in Table~\ref{tab:annex-variance} spans zero, which is
+the basis for the statement above that a reseeded run would have reported the opposite
+direction.
+
+\input{sections_ieee/generated/05_ratio_generated}
+
+\input{sections_ieee/generated/05_ratio_replication_generated}
+
+\subsection*{A.6 Sensitivity to contested labels}
+\label{sec:results-sensitivity}
+
+12.1\% of matched benchmark variants are classified inconsistently by the submitting
+laboratories. The right use of that number is not to compare it against an AUROC
+difference, a unit error, but to ask whether the \emph{ordering of arms} survives
+when the disputed variants are removed from the test set.
+
+Removing them preserves the ranking of arms overall
+(neighbour $>$ threshold $>$ baseline) and in \texttt{sparse} (baseline $>$ neighbour $>$
+threshold), but changes it in \texttt{ultra\_sparse}, where threshold falls below
+baseline. The ranking changes in exactly the tier where the headline effect lives.
+
+The neighbour policy keeps its lead everywhere, so the central comparison of
+Section~\ref{sec:results-label} is robust, but the marginal advantage of
+\texttt{threshold} in \texttt{ultra\_sparse} exists only because of variants whose correct
+label clinical laboratories dispute. This check should be routine for any augmentation
+result on a clinically derived benchmark: it is cheap, and it separates an effect from an
+artifact of who happened to submit which classification.
+
+\subsection*{A.7 When the labels were assigned}
+\label{sec:annex-temporal}
+
+Section~\ref{sec:results-external} repeats the main comparisons on held-out variants whose
+ClinVar classification was last evaluated in 2020 or later. Table~\ref{tab:annex-temporal}
+gives every comparison in both eras. The estimator result is unchanged in size; every
+augmentation effect is smaller on the recently evaluated variants.
+
+\input{sections_ieee/generated/08_annex_temporal_generated}
+
+\subsection*{A.8 Pooling on top of published predictors}
+\label{sec:annex-stacked}
+
+Section~\ref{sec:results-external} reports what fitting across genes adds to each published
+predictor trained without clinical labels. Table~\ref{tab:stacked} gives every predictor,
+at ESM2-150M.
+
+\input{sections_ieee/generated/08_annex_stacked_generated}
+
+\subsection*{A.9 Variants of uncertain significance}
+\label{sec:results-vus}
+\label{sec:annex-deployment}
+
+\par\textit{Preparing the deployment set.}\hspace{0.5em}This step (Section~\ref{sec:deployment-set}) exposed two obstacles. We have not found
+either quantified in this literature, so we give the numbers. ClinVar records a protein change against the submitting laboratory's transcript, while
+the benchmark pins one RefSeq protein per gene. Where the two disagree on isoform, the
+substitution can land on a different residue, or past the end of the sequence. The result
+is a well-formed mutated sequence for a variant that does not exist in the molecule being
+scored. We verify every row against the reference sequence and discard what fails:
+20,673 wild-type mismatches and 5,347 out-of-range positions, 4.3\% of the pool. ESM2
+then accepts only 1,022 residues, and of the 608,699 uncertain variants in proteins
+carrying a sparsity tier just 342,528 sit in a protein short enough to embed. That limit
+excludes 43.7\% of the pool; truncating is not an option, because it shifts every position
+by an unknown offset. It is a ceiling on the approach rather than on our implementation,
+and it falls on the large multi-domain proteins rare-disease panels are full of.
+
+After both filters, 316,508 variants across 1,702 proteins are scorable, of which
+235,962 across 1,419 proteins fall in the two sparse tiers. Scoring all of them
+exceeded the GPU budget, so the analysis uses a seeded sample of at most 20 per protein:
+27,794 variants over all 1,419 proteins. Capping per protein keeps every gene
+represented rather than spending the budget on the few heavily sequenced ones.
+
+\par\textit{Scoring it.}\hspace{0.5em}Every other section measures variants that already carry a label.
+The situation the method exists for is the other one. We score the 27,794 variants under
+the baseline and under each $1\times$ arm. There is no ground truth, so no accuracy claim
+is possible and we make none. Three things can still be measured:
+how much of each model's ranking is inherited from the untrained zero-shot score rather
+than learned; whether augmentation reorders a gene's uncertain variants, computed
+\emph{within} each gene and then summarized across genes; and how many variants cross the
+decision threshold. That is the number a laboratory would notice.
+
+The movement is substantial. Under the unfiltered \texttt{threshold} arm the call changes
+on 22.1\% of the 27,794 variants, 4,731 from pathogenic to benign against 1,404 the
+other way, at a median within-gene rank agreement of 0.75. Filtering cuts that by about a
+third without changing its direction. That same arm tracks the untrained
+score most closely (0.33 against 0.20), so part of the reordering is a regression toward
+the signal the model already had. Against held-out results in which no arm improves the
+typical gene, this is the uncomfortable combination: augmentation reorders one variant in
+five on a real worklist with no evidence the new order is better.
+
+\input{sections_ieee/generated/05_vus_generated}
+
+\subsection*{A.10 Case study: \textit{SDHC}}
+\label{sec:case}
+
+Aggregate differences are hard to interpret, so we follow one protein through the
+pipeline. The numbers are from the complete ESM2-8M grid.
+
+\textit{SDHC} (RefSeq NP\_002992.1, 169 residues) is a hereditary
+paraganglioma--pheochromocytoma gene and a fair representative of the target regime. In
+our splits it has seven labeled training variants, six pathogenic and one benign, and two
+held-out test variants. Generation at a $1\times$ ratio produced seven synthetic variants
+from three seed positions. The seven sequences are identical across both arms; the labels
+are not (Table~\ref{tab:case-synth}).
+
+\begin{table}[!t]
+\centering
+\small
+\caption{The same seven synthetic \textit{SDHC} variants under both policies, which
+disagree on five of seven. \texttt{neighbour} inherits the seed's label and every seed
+here was pathogenic, so it labels everything pathogenic. \texttt{threshold} reads the ESM2
+score and flips to benign as the substitution becomes less disruptive.}
+\label{tab:case-synth}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\adjustbox{max width=\columnwidth}{%
+\begin{tabular}{llrcc}
+\toprule
+synthetic & seed & ESM2 score & neighbour & threshold \\
+\midrule
+S68W  & S68P  & $-0.791$ & pathogenic & pathogenic \\
+G75T  & G75R  & $-0.553$ & pathogenic & pathogenic \\
+S68E  & S68P  & $-0.266$ & pathogenic & \textbf{benign} \\
+G75A  & G75D  & $+0.282$ & pathogenic & \textbf{benign} \\
+G75L  & G75D  & $+0.384$ & pathogenic & \textbf{benign} \\
+H127I & H127R & $+0.954$ & pathogenic & \textbf{benign} \\
+H127L & H127Y & $+2.073$ & pathogenic & \textbf{benign} \\
+\bottomrule
+\end{tabular}}
+
+\end{table}
+
+Both policies are defensible in the abstract and both are wrong in an instructive way.
+\texttt{neighbour} assumes the position is what matters, so here it labels essentially
+every synthetic variant pathogenic, including \texttt{H127L}, which ESM2 scores at
+$+2.073$, more favorable than the wild-type residue. The \texttt{threshold} rule
+avoids that absurdity but replaces the label with the feature: a classifier trained on labels the
+threshold rule assigned is taught to reproduce the zero-shot score it already has as an
+input. Neither rule is checkable, because neither produces anything a filter can inspect.
+
+\subsection*{A.11 Reproducing the computation}
+
+\par\textit{What runs where.}\hspace{0.5em}Every stage that runs a language model ran on a free,
+publicly available NVIDIA T4; none ran on local hardware, which has no CUDA device. The
+initial ESM2-8M grid was produced on Google Colab through its CLI under a supervising
+relaunch loop, and everything subsequent on Kaggle Kernels against a weekly 30 GPU-hour
+quota (Section~\ref{sec:compute}). The paired tests, the estimator comparisons and the
+comparison with published predictors were then recomputed on a laptop CPU (Apple M1)
+from the downloaded feature files, with one version of the test, by
+\texttt{code/\allowbreak scripts/\allowbreak rerun\_\allowbreak paired\_\allowbreak tables.sh}; those are the numbers reported. The kernel executes the repository's own scripts from an
+uploaded archive rather than reimplementations of them, so the code that produced every
+number in this manuscript is the code the test suite covers.
+
+\par\textit{Cost, itemised.}\hspace{0.5em}Measured wall-clock on a T4:
+
+\filbreak
+\begin{center}
+\small
+\begin{tabular}{lrl}
+\toprule
+stage & GPU-hours & platform \\
+\midrule
+ESM2-8M four-arm grid & 3.0 & Colab \\
+ESM2-150M replication & 11.0 & Kaggle \\
+Generation replicates (3 draws) & 2.8 & Kaggle \\
+Fivefold sweep (both policies) & 4.4 & Kaggle \\
+Classifier families (all genes, and $\geq 4$) & 0.3 & Kaggle \\
+Training 13 arms & 8.4 & Kaggle \\
+Significance and variance reports & 1.3 & Kaggle \\
+Fivefold threshold replicates (3 draws) & 6.0 & Kaggle \\
+Twentyfold sweep (both policies) & 9.4 & Kaggle \\
+Twentyfold threshold replicates (3 draws) & 14.6 & Kaggle \\
+Ratio-curve paired tests & 0.5 & Kaggle \\
+ESM2-650M real splits & 8.0 & Kaggle \\
+ESM2-650M twentyfold arm (8 shards) & 12.8 & Kaggle \\
+ESM2-650M training and tests & 0.2 & Kaggle \\
+\midrule
+total & $\approx$83 & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Featurization dominates the fivefold sweep: 54,152 synthetic variants per policy at
+roughly 102 minutes each. Training is dominated instead by the per-gene refits, one fit
+per gene per arm. Replicating the fivefold threshold arm costs 6.0 hours for the same
+reason, three draws at 99 minutes of featurization each accounting for 4.9 of them. The
+twentyfold arms are the largest single item in the table, 138,184 synthetic variants
+per policy; redrawing the threshold arm three times cost 14.6 hours, 4.7 to 5.0 per draw,
+almost all of it featurization. All of it
+reproduces in roughly three and a half days of a single commodity accelerator, the free weekly quota
+of one Kaggle account spread across three weeks.
+
+Of those hours, 21 belong to the third encoder scale. It ran across three accounts in
+parallel, two concurrent sessions each, because one account's weekly quota would not cover
+it inside a week. Its twentyfold arm is 138,184 synthetic variants and does not fit a
+twelve-hour session, so we split it into eight shards by protein rather than by row: a
+variant's features cost a masked pass over its protein's whole sequence, and splitting a
+protein across shards would pay that twice. The eight reassemble to the arm exactly, with
+no variant duplicated or missing.
+
+\par\textit{Why the platform changed.}\hspace{0.5em}Colab's free tier allocates accelerators on
+availability, and the supervising log for the initial grid records twelve launch attempts
+of which several returned no GPU. Every stage therefore checks for its own output before
+computing it, so an interrupted run resumes rather than restarts --- a property worth
+keeping regardless of platform. Kaggle's quota is fixed and known in advance, which is
+what makes a multi-hour stage plannable, and a kernel can be pushed and collected without
+an interactive session. The experiments deferred in Section~\ref{sec:limits} are deferred
+against that quota, and their costs there are drawn from this table.
+
+\par\textit{Determinism.}\hspace{0.5em}Splits are built with a fixed seed and are byte-identical across
+runs. Generation is seeded explicitly, and the four draws of each arm in
+Section~A.5 are seeds 0 through 3. Classifier fitting is
+deterministic: L-BFGS logistic regression on a fixed design matrix returns the same
+solution regardless of the seed, so the paired tables are computed with one seed and their
+seed-variance column is zero by construction. That column bounds nothing and should not be
+read as if it did. Scores are rounded to nine decimal places before any AUROC is
+computed, so that two scores the classifier cannot tell apart are not ranked by
+floating-point accident; with that rule the per-gene results are identical across the
+machines we ran them on.
+
+\par\textit{Verification rather than assumption.}\hspace{0.5em}The controlled design --- that both
+labeling policies receive bit-identical molecules --- is the premise the central result
+rests on, and nothing in the implementation enforces it; it holds only because the proposal
+sampler consumes the same random draws under either policy. It is therefore checked rather
+than assumed, by \texttt{scripts/\allowbreak verify\_\allowbreak policy\_\allowbreak identity.py}, which compares the two
+policies' variant sets and their feature matrices and fails the run on any difference. At
+the fivefold ratio the check is visible in the outputs themselves: both policies propose
+54,152 variants and both retain 42,090 under the plausibility filters, to the variant.
+
+\subsection*{A.12 What execution taught us}
+\label{sec:annex-execution}
+
+Two defects in our own pipeline were found by running it rather than reading it, and both
+were silent. The zero-shot score's sign was inverted in the first complete run: the
+wild-type-marginal score is negative for disruptive substitutions while every metric
+assumes higher-means-pathogenic, so the baseline reported an AUROC of $0.366$. That reads
+as a model with no signal rather than one exactly backwards. It was caught by noticing
+that $0.366$ and $0.634$ are complements. Separately, generation reconstructed held-out
+variants: proposals are sampled at positions that already carry known variants, so the
+candidate space overlaps the test split by construction, and 8 of 2,763 synthetic
+variants in an early run were test variants. That is 0.3\% contamination at $1\times$ and
+grows with the ratio. Both are easy to reproduce accidentally, neither raises an error, and both inflate
+results in the direction an author would prefer. The second belongs to a recognized family. Overlap between the data a variant-effect
+method is fitted on and the data it is scored against is the standard way performance in
+this field is overstated, whether the overlap is of variants or of the genes containing
+them \citep{grimm2015circularity,livesey2023benchmarking,tabet2024benchmarking}. Augmentation
+introduces a new route to it, because the generator proposes substitutions at positions
+chosen precisely because they already carry known variants.
+
+\subsection*{A.13 What a reader would need to challenge this}
+
+The claims in this paper are falsifiable with the released material, and we state how.
+
+\begin{itemize}
+  \item \textbf{The label-channel result} fails if the two policies can be shown to
+        receive different molecules. Look at the verification script above, and at the
+        synthetic variant tables, which are released so the comparison can be redone
+        independently.
+  \item \textbf{The pooling artifact} fails if the per-gene and pooled quantities can be
+        reconciled --- that is, if the pooled gain survives a paired test over genes. We release the
+        per-gene AUROC for every gene under every estimator, so the test can be rerun
+        without refitting anything.
+  \item \textbf{The estimator result} fails if a per-gene classifier can be configured to
+        beat a pooled one on this benchmark. We tested four families and one
+        regularization setting per family; a stronger per-gene configuration would
+        overturn the recommendation, and we would regard that as the most useful possible
+        response to this paper.
+  \item \textbf{The fivefold result} would have failed if it had not survived redrawing.
+        It was first reported from a single draw, justified only by its margin over the
+        measured draw-to-draw spread. We have since run the three further draws this
+        route called for, at a cost of 6.0 GPU-hours: the per-gene gain reproduces as
+        $+0.0398$, $+0.0402$, $+0.0386$ and $+0.0387$, with no tier changing sign. The
+        route the result can still fail by is the remaining one: it was selected as the
+        smallest of twelve $p$-values, and only an arm specified in advance can clear
+        that.
+  \item \textbf{The twentyfold result} is that arm: specified in advance, it clears a
+        correction for thirty-six tests and holds in four draws (Section~A.5). It fails
+        if it does not transfer, and at ESM2-650M on the same variants it already falls
+        to $+0.026$ ($p = 0.11$). What remains open is whether it holds for another
+        generator or another benchmark, which this study did not test.
+\end{itemize}

@@ -37,6 +37,9 @@ C_GREY = "#8A8A8A"
 C_LIGHT = "#D8DEE6"
 
 plt.rcParams.update({
+    # TrueType, not Type 3: publisher PDF checks flag Type 3 fonts in figures.
+    "pdf.fonttype": 42,
+    "ps.fonttype": 42,
     "font.size": 9,
     "axes.titlesize": 10,
     "axes.labelsize": 9,
@@ -447,8 +450,10 @@ def fig_pooled_vs_protein() -> None:
     # Headroom so the line's label sits above the bars rather than on top of one. The
     # consequence of the distribution is stated in the caption, where a reader expects it.
     ax.set_ylim(0, max(np.histogram(sizes, bins=edges)[0]) * 1.18)
+    # Offset to the right of the line: centred on it, the dashes strike through the text.
     ax.annotate(f"median {med:.0f}", xy=(med, ax.get_ylim()[1] * 0.97),
-                ha="center", va="top", fontsize=7.5, color=C_NEIGH)
+                xytext=(5, 0), textcoords="offset points",
+                ha="left", va="top", fontsize=7.5, color=C_NEIGH)
     fig.tight_layout()
     save(fig, "fig6_pooled_vs_protein")
 

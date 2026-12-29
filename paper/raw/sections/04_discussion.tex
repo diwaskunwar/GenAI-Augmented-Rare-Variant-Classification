@@ -69,6 +69,17 @@ synthetic sequence can be scored, compared and run past a substitution matrix; a
 label is a claim about a biological fact nobody has observed, and no inspection of the
 artefact can validate it.
 
+A third line of work avoids the problem rather than filtering it. Fitness translocation
+augments a target protein by transferring experimentally measured fitness from homologous
+proteins, computing the offset between each homolog variant and its wild type in protein
+language model embedding space \citep{mialland2026fitness}. The synthetic variants it
+produces carry labels that were measured somewhere, in another protein, rather than
+assigned by a rule. That is the distinction this study isolates: what separates
+augmentation that survives scrutiny from augmentation that does not is whether a
+measurement stands behind the label, not whether the sequence looks plausible. Whether
+translocated fitness survives the move from assay readouts to clinical pathogenicity,
+where the label is a committee's classification rather than a measurement, is open.
+
 The safeguards worth building are therefore not better sequence filters. Synthetic
 variants can be used without labels, for representation learning. Label uncertainty can
 be propagated, so a classifier discounts each synthetic example by how confidently its
@@ -131,7 +142,9 @@ three scales, we report what each scale shows and do not extrapolate. Nothing wa
 above ESM2-650M.
 
 \paragraph{Generation variance.} The estimator is deterministic, so refitting variance is
-zero by construction. Four draws of the neighbour policy at $1\times$ give tier-level
+zero by construction; the variance that matters is the generator's rather than the fit's,
+and benchmark conclusions that rest on a single source of variation are known to be
+fragile \citep{bouthillier2021variance}. Four draws of the neighbour policy at $1\times$ give tier-level
 gains reproducible to within 0.004 but a per-gene quantity whose sign is not stable
 (Annexure~A.5). Four draws of the threshold policy at $5\times$ reproduce the per-gene
 gain to within 0.002 with no tier changing sign, and four of the unfiltered threshold arm

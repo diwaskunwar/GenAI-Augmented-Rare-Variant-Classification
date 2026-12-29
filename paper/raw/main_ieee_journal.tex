@@ -1,0 +1,100 @@
+% IEEE Transactions build (standard IEEEtran journal format). Sections come from
+% sections_ieee/, which make_ieee.py derives from the canonical sections/; edit those, not
+% the derived copies.
+\documentclass[journal]{IEEEtran}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{adjustbox}
+\usepackage{amsmath,amssymb}
+\usepackage{textcomp}
+\usepackage[numbers,sort&compress]{natbib}
+% natbib replaces IEEEtran's reference list; restore IEEE's own setting (footnotesize, no
+% extra space between entries)
+\renewcommand{\bibfont}{\footnotesize}
+\setlength{\bibsep}{0pt plus 0.5pt}
+\usepackage[colorlinks=true,citecolor=blue,linkcolor=blue,urlcolor=blue]{hyperref}
+\hypersetup{pdftitle={The Label, Not the Sequence: Locating the Failure Mode of Generative Data Augmentation for Rare-Variant Classification},pdfauthor={Diwas Kunwar, Shashwot Rimal, Anil Bhusal}}
+\usepackage{microtype}
+\usepackage{stfloats}
+\setcounter{topnumber}{4}\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{0.95}\renewcommand{\textfraction}{0.05}\renewcommand{\floatpagefraction}{0.8}
+
+\graphicspath{{figures/}{../../code/results/figures/}}
+
+% Kept out of the body so that the text between \begin{document} and \end{document} is
+% prose only: the reference-style switch, the running head, and the opening drop capital
+% (written in the text as "\DropCap In clinical ...").
+\AtBeginDocument{\bstctlcite{IEEEexample:BSTcontrol}%
+\markboth{IEEE Transactions on Computational Biology and Bioinformatics}%
+  {Kunwar \MakeLowercase{\textit{et al.}}: The Label, Not the Sequence}}
+\def\DropCap#1#2 {\IEEEPARstart{#1}{#2} }
+
+\begin{document}
+
+\title{The Label, Not the Sequence: Locating the Failure Mode of Generative Data
+Augmentation for Rare-Variant Classification}
+
+\author{Diwas~Kunwar, Shashwot~Rimal, and~Anil~Bhusal%
+\thanks{D. Kunwar is with Artificial Intelligence Engineering, independent researcher,
+Kathmandu, Nepal (e-mail: diwas.kuwar@gmail.com; ORCID: 0009-0001-6524-6867).}%
+\thanks{S. Rimal is an independent researcher, Kathmandu, Nepal.}%
+\thanks{A. Bhusal is with Pharmaceutical Sciences, independent researcher, Kathmandu,
+Nepal (ORCID: 0009-0000-4205-3635).}%
+\thanks{The authors declare no competing interests. This research received no external
+funding.}}
+
+\maketitle
+
+\begin{abstract}
+In rare disease genes, clinical sequencing most often returns a variant of uncertain
+significance, and the main obstacle to classification is the shortage of labeled data.
+Generative protein language models could help by synthesizing training variants, and
+the usual concern is implausible sequences. We
+argue that the main risk lies elsewhere: a synthetic variant has no observed label, so a
+rule has to assign one, and that label, unlike the sequence, cannot be inspected or
+filtered. We isolated the labeling step by keeping the generated sequences, embeddings, and
+model scores identical across conditions and varying only the labeling rule. Two
+defensible rules disagreed on 49.9\% of the labels they assigned to the same molecules at
+ESM2-8M and on 30.6\% at ESM2-150M. At a twentyfold ratio, one rule increased the mean per-gene
+AUROC by 0.062, the only augmentation effect that survived Bonferroni correction, and the
+effect did not transfer to ESM2-650M. Fitting a single classifier across all genes in
+place of one per gene improved per-gene discrimination by 0.174 at ESM2-150M. Whether
+generative augmentation helps depends on the labeling rule and not on the
+realism of the sequences, and a sequence filter cannot inspect a manufactured label.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Clinical variant classification, data augmentation, label noise, protein language models,
+rare disease genomics, variant of uncertain significance.
+\end{IEEEkeywords}
+
+\IEEEpeerreviewmaketitle
+
+\input{sections_ieee/01_background}
+\input{sections_ieee/02_methods}
+\input{sections_ieee/03_results}
+\input{sections_ieee/04_discussion}
+\input{sections_ieee/05_conclusions}
+\input{sections_ieee/07_declarations}
+
+\bibliographystyle{IEEEtran}
+\bibliography{ieee_ctl,references_ieee}
+
+\begin{IEEEbiographynophoto}{Diwas Kunwar}
+is an artificial intelligence engineer and independent researcher based in Kathmandu,
+Nepal. Research interests include machine learning for clinical genomics, protein language
+models, and the evaluation of predictive models.
+\end{IEEEbiographynophoto}
+\vskip -2\baselineskip plus -1fil
+\begin{IEEEbiographynophoto}{Shashwot Rimal}
+is an independent researcher based in Kathmandu, Nepal.
+\end{IEEEbiographynophoto}
+\vskip -2\baselineskip plus -1fil
+\begin{IEEEbiographynophoto}{Anil Bhusal}
+is a pharmacy graduate (B.Pharm) and independent researcher based in Kathmandu, Nepal.
+Research interests include clinical variant interpretation and the use of computational
+prediction in laboratory practice.
+\end{IEEEbiographynophoto}
+
+\end{document}
